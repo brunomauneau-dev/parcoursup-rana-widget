@@ -353,7 +353,7 @@ async function chargerGrist() {
   // Familles disponibles pour la comparaison inter-académique : déduites des données (filière → famille)
   const famGrp = Object.fromEntries(Object.entries(parFam).map(([fam, x]) => [fam, x.grp]));
   for (const k of Object.keys(FIL2FAM)) delete FIL2FAM[k];
-  forms.forEach(f => { if (f.fam && acad[f.fam] && f.voie !== "Apprentissage") FIL2FAM[f.fl] = f.fam; });
+  forms.forEach(f => { if (f.fam && acad[f.fam] && f.voie !== "Apprentissage" && reg[f.g] && reg[f.g].grp === famGrp[f.fam]) FIL2FAM[f.fl] = f.fam; });
   return [{forms, pts, hist, reg, nat, acad, famGrp, jum: {}}, FI];
 }
 let RG_TABLE = null;
@@ -384,14 +384,14 @@ const PR={hi:["Haute","hi"],mid:["Moyenne","mid"],lo:["Basse","lo"]};
 const SU={"À voir":"grey","Échange à prévoir":"mid","Échange en cours":"blue","Clos":"ok","":"grey"};
 const ch=(t,c)=>t?`<span class="ch ${c}">${E(t)}</span>`:"";
 function suiviSel(p,i){return `<select class="cell" data-i="${i}" aria-label="Statut de suivi">${["À voir","Échange à prévoir","Échange en cours","Clos"].map(o=>`<option${o===p.suivi?" selected":""}>${o}</option>`).join("")}</select>`;}
-let fType="", fFil="", fVoie="", fQ="", fCat="", ctx=null, fSort={k:null,dir:1};
+let fType="", fFil="", fVoie="", fQ="", fCat="", ctx=null, fSort={k:null,dir:1}, pSort={k:null,dir:1};
 function goFromPoint(i,dest){
   const p=D.pts[i]; ctx={pi:i,g:p.g,e:p.e,a:p.a,fam:p.fam,ref:p.ref,cat:p.cat,voie:(D.forms.find(f=>f.g===p.g)||{}).voie};
   if(dest==="acad"){ famA=p.fam; const ff=D.forms.find(f=>f.g===p.g); if(ff){acType=ff.tf; acFil=ff.fl; acForm=D.reg[p.g]?p.g:"";} const m=(p.val||"").match(/^(.+?) : \d+ %/); if(m&&CATS.includes(m[1])) critA=m[1]; page="acad"; }
   else { fAcad="";fType="";fFil="";fVoie="";fFam="";fQ=""; selF=p.g; page="forms"; }
   render(); document.getElementById("view").scrollTop=0; if(dest==="reg") document.getElementById("cmp-reg")?.scrollIntoView();
 }
-const CATN={B:"Cadre de la procédure",A:"La fiche elle-même",C:"La région",D:"Les autres académies",E:"Les autres sites",G:"Qualité de rédaction"};
+const CATN={B:"Cadre de la procédure",A:"La fiche elle-même",C:"La région",D:"Les autres académies",E:"Les autres sites",G:"Qualité de rédaction",F:"Évolution 2026 → 2027"};
 const CATC={B:"hi",A:"blue",C:"ok",D:"mid",E:"grey",G:"lo"};
 const CATCOL={B:"#d8463b",A:"#3b6fd8",C:"#16a772",D:"#e08a1a",E:"#8b6a3e",G:"#6d7a86",F:"#8a5bd0"};
 const catChip=c=>`<span class="dot" style="--c:${CATCOL[c]}">${c==="F"?"Évolution 2026 → 2027":CATN[c]}</span>`;
@@ -524,11 +524,16 @@ function widget(p){
     </div>`;
 }
 function pts(){
-  const P=filt(D.pts).filter(p=>!fCat||p.cat===fCat).map(p=>({p,i:D.pts.indexOf(p)})).sort((a,b)=>"hml".indexOf(a.p.prio[0])-"hml".indexOf(b.p.prio[0])||a.p.e.localeCompare(b.p.e));
+  const PRK={hi:0,mid:1,lo:2}, SUK={"À voir":0,"Échange à prévoir":1,"Échange en cours":2,"Clos":3};
+  const defP=(a,b)=>PRK[a.p.prio]-PRK[b.p.prio]||a.p.e.localeCompare(b.p.e,"fr");
+  const PK={prio:(a,b)=>PRK[a.p.prio]-PRK[b.p.prio],cat:(a,b)=>CATN[a.p.cat].localeCompare(CATN[b.p.cat],"fr"),e:(a,b)=>a.p.e.localeCompare(b.p.e,"fr"),
+    pt:(a,b)=>a.p.pt.localeCompare(b.p.pt,"fr"),suivi:(a,b)=>(SUK[a.p.suivi]??0)-(SUK[b.p.suivi]??0)};
+  const P=filt(D.pts).filter(p=>!fCat||p.cat===fCat).map(p=>({p,i:D.pts.indexOf(p)})).sort(pSort.k?(a,b)=>pSort.dir*PK[pSort.k](a,b)||defP(a,b):defP);
+  const THP=(k,l)=>`<th class="fsort${pSort.k===k?" sorted":""}" data-ps="${k}" title="Trier (clic : croissant, décroissant, puis tri par défaut)">${l}${pSort.k===k?(pSort.dir>0?" ↑":" ↓"):""}</th>`;
   if(selP==null||!P.find(x=>x.i===selP)) selP=P[0]?.i;
   return `<div class="w"><div class="wt">Filtres · ${P.length} point${P.length>1?"s":""}${filters()}</div><div class="wt" style="border-bottom:none;justify-content:flex-start;gap:6px;flex-wrap:wrap"><span>Par rapport à</span>${["",...Object.keys(CATN)].map(k=>`<button type="button" class="catb${fCat===k?" on":""}" data-k="${k}">${k?catChip(k):"Tous"} <span style="color:var(--muted)">${k?filt(D.pts).filter(p=>p.cat===k).length:filt(D.pts).length}</span></button>`).join("")}</div></div>
   <div class="split" style="grid-template-columns:minmax(0,2.2fr) minmax(0,1fr);align-items:start">
-    <div class="w" style="max-height:78vh"><div class="wt">Points d'attention</div><div class="wb"><table class="g" id="tp"><thead><tr><th class="rn"></th><th>Priorité</th><th>Par rapport à</th><th>Établissement</th><th>Constat</th><th>Suivi</th></tr></thead><tbody>${P.map(({p,i},n)=>`<tr data-pt="${i}" class="${i===selP?"on":""}"><td class="rn">${n+1}</td><td>${prioC(p.prio)}</td><td>${catChip(p.cat)}</td><td class="wrap2" style="min-width:150px">${E(p.e)}<br><span class="s" style="color:var(--muted)">${p.g}</span></td><td class="wrap2" style="min-width:180px">${E(p.pt)}</td><td>${suiviSel(p,i)}${p.date?`<div style="font-size:11px;color:var(--muted);white-space:normal">${E(p.date)}${p.agent?" · "+E(p.agent):""}</div>`:""}${p.corrige?`<div style="font-size:11px;color:#0b6b46;font-weight:600">Plus constaté depuis le ${E(p.corrige)}</div>`:""}</td></tr>`).join("")}</tbody></table></div></div>
+    <div class="w" style="max-height:78vh"><div class="wt">Points d'attention</div><div class="wb"><table class="g" id="tp"><thead><tr><th class="rn"></th>${THP("prio","Priorité")}${THP("cat","Par rapport à")}${THP("e","Établissement")}${THP("pt","Constat")}${THP("suivi","Suivi")}</tr></thead><tbody>${P.map(({p,i},n)=>`<tr data-pt="${i}" class="${i===selP?"on":""}"><td class="rn">${n+1}</td><td>${prioC(p.prio)}</td><td>${catChip(p.cat)}</td><td class="wrap2" style="min-width:150px">${E(p.e)}<br><span class="s" style="color:var(--muted)">${p.g}</span></td><td class="wrap2" style="min-width:180px">${E(p.pt)}</td><td>${suiviSel(p,i)}${p.date?`<div style="font-size:11px;color:var(--muted);white-space:normal">${E(p.date)}${p.agent?" · "+E(p.agent):""}</div>`:""}${p.corrige?`<div style="font-size:11px;color:#0b6b46;font-weight:600">Plus constaté depuis le ${E(p.corrige)}</div>`:""}</td></tr>`).join("")}</tbody></table></div></div>
     <div class="w"><div class="wt">Fiche de la formation</div><div class="wb" id="wid">${widget(D.pts[selP])}</div></div></div>`;
 }
 function hist(){
@@ -890,6 +895,7 @@ Diagnostic : ${E(JSON.stringify({familles:Object.keys(D.acad||{}),groupes_nation
   const ft=document.getElementById("ftog"); if(ft) ft.onclick=()=>{fOpen=!fOpen;render();};
   document.querySelectorAll(".syn sup").forEach(x=>x.onclick=()=>{const ids=(x.textContent.match(/[IJRN]\d/g)||[]);document.querySelectorAll(".ind").forEach(i=>i.classList.toggle("hl",ids.includes(i.id.slice(4))));});
   v.querySelectorAll("#tf tr[data-g]").forEach(r=>r.onclick=()=>{selF=r.dataset.g;render();});
+  v.querySelectorAll("th[data-ps]").forEach(h=>h.onclick=()=>{const k=h.dataset.ps; if(pSort.k!==k) pSort={k,dir:1}; else if(pSort.dir===1) pSort.dir=-1; else pSort={k:null,dir:1}; render();});
   v.querySelectorAll("th[data-fs]").forEach(h=>h.onclick=()=>{const k=h.dataset.fs; if(fSort.k!==k) fSort={k,dir:1}; else if(fSort.dir===1) fSort.dir=-1; else fSort={k:null,dir:1}; render();});
   v.querySelectorAll("tr[data-pt]").forEach(r=>r.onclick=e=>{if(e.target.closest("select,input"))return; selP=+r.dataset.pt; if(page!=="pts"){page="pts";render();return;} v.querySelectorAll("#tp tr").forEach(x=>x.classList.toggle("on",x===r)); document.getElementById("wid").innerHTML=widget(D.pts[selP]); bindNav(document.getElementById("wid"));});
   v.querySelectorAll("select.cell").forEach(s=>s.onchange=()=>{const p=D.pts[+s.dataset.i];p.suivi=s.value;p.agent="Vous";p.date="aujourd'hui";ecrire("Points",p._rid,[[["Suivi"],s.value]]);render();});
@@ -897,7 +903,7 @@ Diagnostic : ${E(JSON.stringify({familles:Object.keys(D.acad||{}),groupes_nation
 }
 document.querySelectorAll(".left button").forEach(b=>b.onclick=()=>{page=b.dataset.p;ctx=null;render();});
 document.getElementById("btog").onclick=()=>{bOpen=!bOpen;document.getElementById("banner").classList.toggle("open",bOpen);};
-const VERSION_WIDGET="30/11/2026 00:24";
+const VERSION_WIDGET="30/11/2026 00:28";
 function synEcrire(k,statut,note){
   if(k.startsWith("I:")){const ch=[];if(statut!=null)ch.push([["Relecture"],statut]);if(note!=null)ch.push([["Note de relecture","Note"],note]);ecrire("Syntheses_familles",GX.synf&&GX.synf[k.slice(2)],ch);return;}
   const g=k.slice(2), r=D.reg[g]; if(!r) return; const nat=k.startsWith("N:");
