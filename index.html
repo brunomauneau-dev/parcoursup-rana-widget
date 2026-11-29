@@ -177,6 +177,7 @@ td input.cell:focus{border-color:var(--cursor);background:#fff;outline:none}
 .empty{color:var(--muted);padding:16px;font-style:italic}
 @media (max-width:860px){.banner .bshort{display:block}.banner:not(.open) .blong{display:none}.banner.open .bshort .btog{display:none}.ftog{display:inline-block}.fwrap:not(.open) .ctl{display:none}.fwrap{display:flex;flex-direction:column;align-items:flex-end;gap:6px}.w>.wt{flex-wrap:wrap}.main{grid-template-columns:1fr}.left{flex-direction:row;overflow-x:auto;padding:4px;border-right:none;border-bottom:1px solid var(--line)}.left .h,.left .tbls{display:none}.left button{white-space:nowrap}.split{grid-template-columns:1fr!important}.cards{grid-template-columns:1fr 1fr}.kpi b{font-size:20px}.card{grid-template-columns:110px 1fr}.app{height:auto}}
 .banner.err{background:#fde8e6;border-color:#e8a29b;color:#8a1c12}
+.banner.ent{background:#efe7fb;border-color:#c3b1e1;color:#3b2470}
 .banner .rl{all:unset;cursor:pointer;font-weight:600;text-decoration:underline;margin-left:6px}
 </style>
 </head><body>
@@ -222,9 +223,10 @@ const round1 = x => Math.round(x * 10) / 10;
 // Valeurs telles que l'import peut les écrire : case à cocher, texte « TRUE » / « Vrai », nombre avec virgule
 const BOOL = v => v === true || v === 1 || /^(true|vrai|oui|1|x)$/i.test(String(v ?? "").trim());
 const NUM = v => { const n = Number(String(v ?? "").replace(",", ".").replace("%", "").trim()); return isFinite(n) ? n : 0; };
+const jourHeure = v => { const t = iso(v); return t ? `${t.slice(8, 10)}/${t.slice(5, 7)}/${t.slice(0, 4)}${t.length > 10 && t.slice(11, 16) !== "00:00" ? " " + t.slice(11, 16) : ""}` : ""; };
 const iso = v => { if (v == null || v === "") return ""; if (typeof v === "number") return new Date(v * 1000).toISOString().slice(0, 16).replace("T", " "); return String(v).slice(0, 16); };
 async function chargerGrist() {
-  const noms = ["Formations", "Points", "Grilles_region", "Grilles_nationales", "Champs_fiches", "Regles", "Syntheses_familles", "Historique"];
+  const noms = ["Formations", "Points", "Grilles_region", "Grilles_nationales", "Champs_fiches", "Regles", "Syntheses_familles", "Historique", "Parametres"];
   const meta = await grist.docApi.fetchTable("_grist_Tables").catch(() => null);
   const metaC = await grist.docApi.fetchTable("_grist_Tables_column").catch(() => null);
   const tabIds = meta ? meta.tableId : noms;
@@ -232,6 +234,9 @@ async function chargerGrist() {
   for (const n of noms) { try { GX.tables[n] = await grist.docApi.fetchTable(trouve(n)); } catch (e) { GX.tables[n] = null; } GX.real = GX.real || {}; GX.real[n] = trouve(n); }
   if (meta && metaC) metaC.id.forEach((_, i) => { const t = meta.tableId[meta.id.indexOf(metaC.parentId[i])]; GX.types[t + "." + metaC.colId[i]] = metaC.type[i]; });
   if (!GX.tables.Formations) throw new Error("Table Formations introuvable dans le document.");
+  // Paramètres du document (Mode : Réel / Entraînement)
+  GX.mode = "Réel";
+  (GX.tables.Parametres ? GX.tables.Parametres.id : []).forEach((_, i) => { if (norm(V("Parametres", i, "Paramètre", "Cle")) === "mode") GX.mode = String(V("Parametres", i, "Valeur") || "Réel"); });
   // Formations
   const F = GX.tables.Formations, fById = {}, fByCode = {};
   const forms = F.id.map((rid, i) => {
@@ -256,7 +261,8 @@ async function chargerGrist() {
       prio: PRIO_INV[V("Points", i, "Priorité", "Priorite")] || "mid", cat: CAT_INV[V("Points", i, "Par rapport à", "Par_rapport_a")] || "A",
       ref: V("Points", i, "Référence", "Reference") || "", regle: V("Points", i, "Règle", "Regle") || "",
       champ: V("Points", i, "Champ de la fiche", "Champ") || "", passage: V("Points", i, "Passage") || "",
-      suivi: V("Points", i, "Suivi") || "À voir", absent: BOOL(V("Points", i, "Critère absent de la grille", "Critere_absent")), agent: "", date: ""});
+      suivi: V("Points", i, "Suivi") || "À voir", absent: BOOL(V("Points", i, "Critère absent de la grille", "Critere_absent")),
+      agent: V("Points", i, "Modifié par", "Modifie_par") || "", date: jourHeure(V("Points", i, "Modifié le", "Modifie_le"))});
     f.np++;
   });
   // Historique
@@ -347,16 +353,20 @@ async function ecrire(table, rid, champs) {
   for (const [noms, v] of champs) { const c = colId(table, ...noms); if (c) fields[c] = v; }
   if (!Object.keys(fields).length) return;
   try { await grist.docApi.applyUserActions([["UpdateRecord", GX.real[table], rid, fields]]); }
-  catch (e) { alerte("Modification non enregistrée : " + (e.message || e)); }
+  catch (e) { alerte(refus(e) || "Modification non enregistrée : " + (e.message || e)); demarrer(); }
 }
 async function ajouter(table, champs) {
   if (!DANS_GRIST) return;
   const fields = {};
   for (const [noms, v] of champs) { const c = colId(table, ...noms); if (c) fields[c] = v; }
   try { await grist.docApi.applyUserActions([["AddRecord", GX.real[table], null, fields]]); }
-  catch (e) { alerte("Règle non enregistrée : " + (e.message || e)); }
+  catch (e) { alerte(refus(e) || "Règle non enregistrée : " + (e.message || e)); demarrer(); }
 }
-function alerte(t) { const b = document.getElementById("banner"); if (b) { b.querySelector(".blong").textContent = t; b.classList.add("open", "err"); } }
+function refus(e) {
+  return /access|accès|blocked|bloqu|permission|denied|refus/i.test(String(e && e.message || e))
+    ? "Modification refusée par les droits du document : ce point relève d'une autre académie, ou cette action est réservée aux administrateurs." : "";
+}
+function alerte(t) { setTimeout(() => { const b = document.getElementById("banner"); if (b) { b.querySelector(".blong").textContent = t; b.querySelector(".bshort").textContent = t; b.classList.add("open", "err"); } }, 600); }
 
 const E=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 let D=null, FI=null, page="dash", selF=null, selP=null, fAcad="", fFam="";
@@ -488,6 +498,7 @@ function widget(p){
       <tr><th>Constat</th><td>${E(p.val||p.pt)}</td></tr>
       <tr><th>Par rapport à</th><td>${catChip(p.cat)}<br>${E(p.ref)}</td></tr>
       <tr><th>Règle</th><td>${E(p.regle)}</td></tr>
+      <tr><th>Suivi</th><td>${E(p.suivi||"À voir")}${p.date?`<br><span class="s" style="color:var(--muted)">modifié le ${E(p.date)}${p.agent?" par "+E(p.agent):""}</span>`:""}</td></tr>
     </tbody></table>
     ${p.absent?'<div class="s">Ce critère vaut 0 % : il n\u2019apparaît pas dans la grille de la fiche.</div>':""}
     ${c?`<div class="fld"><h5>${E(c.champ.replace(/^Détail de la grille > /,"Détail de la grille › "))}</h5>${v}</div>`:""}
@@ -500,7 +511,7 @@ function pts(){
   if(selP==null||!P.find(x=>x.i===selP)) selP=P[0]?.i;
   return `<div class="w"><div class="wt">Filtres · ${P.length} point${P.length>1?"s":""}${filters()}</div><div class="wt" style="border-bottom:none;justify-content:flex-start;gap:6px;flex-wrap:wrap"><span>Par rapport à</span>${["",...Object.keys(CATN)].map(k=>`<button type="button" class="catb${fCat===k?" on":""}" data-k="${k}">${k?catChip(k):"Tous"} <span style="color:var(--muted)">${k?filt(D.pts).filter(p=>p.cat===k).length:filt(D.pts).length}</span></button>`).join("")}</div></div>
   <div class="split" style="grid-template-columns:minmax(0,2.2fr) minmax(0,1fr);align-items:start">
-    <div class="w" style="max-height:78vh"><div class="wt">Points d'attention</div><div class="wb"><table class="g" id="tp"><thead><tr><th class="rn"></th><th>Priorité</th><th>Par rapport à</th><th>Établissement</th><th>Constat</th><th>Suivi</th></tr></thead><tbody>${P.map(({p,i},n)=>`<tr data-pt="${i}" class="${i===selP?"on":""}"><td class="rn">${n+1}</td><td>${prioC(p.prio)}</td><td>${catChip(p.cat)}</td><td class="wrap2" style="min-width:150px">${E(p.e)}<br><span class="s" style="color:var(--muted)">${p.g}</span></td><td class="wrap2" style="min-width:180px">${E(p.pt)}</td><td>${suiviSel(p,i)}</td></tr>`).join("")}</tbody></table></div></div>
+    <div class="w" style="max-height:78vh"><div class="wt">Points d'attention</div><div class="wb"><table class="g" id="tp"><thead><tr><th class="rn"></th><th>Priorité</th><th>Par rapport à</th><th>Établissement</th><th>Constat</th><th>Suivi</th></tr></thead><tbody>${P.map(({p,i},n)=>`<tr data-pt="${i}" class="${i===selP?"on":""}"><td class="rn">${n+1}</td><td>${prioC(p.prio)}</td><td>${catChip(p.cat)}</td><td class="wrap2" style="min-width:150px">${E(p.e)}<br><span class="s" style="color:var(--muted)">${p.g}</span></td><td class="wrap2" style="min-width:180px">${E(p.pt)}</td><td>${suiviSel(p,i)}${p.date?`<div style="font-size:11px;color:var(--muted)">${E(p.date)}${p.agent?" · "+E(p.agent):""}</div>`:""}</td></tr>`).join("")}</tbody></table></div></div>
     <div class="w"><div class="wt">Fiche de la formation</div><div class="wb" id="wid">${widget(D.pts[selP])}</div></div></div>`;
 }
 function hist(){
@@ -867,7 +878,7 @@ Diagnostic : ${E(JSON.stringify({familles:Object.keys(D.acad||{}),groupes_nation
 }
 document.querySelectorAll(".left button").forEach(b=>b.onclick=()=>{page=b.dataset.p;ctx=null;render();});
 document.getElementById("btog").onclick=()=>{bOpen=!bOpen;document.getElementById("banner").classList.toggle("open",bOpen);};
-const VERSION_WIDGET="29/11/2026 23:38";
+const VERSION_WIDGET="29/11/2026 23:47";
 function synEcrire(k,statut,note){
   if(k.startsWith("I:")){const ch=[];if(statut!=null)ch.push([["Relecture"],statut]);if(note!=null)ch.push([["Note de relecture","Note"],note]);ecrire("Syntheses_familles",GX.synf&&GX.synf[k.slice(2)],ch);return;}
   const g=k.slice(2), r=D.reg[g]; if(!r) return; const nat=k.startsWith("N:");
@@ -887,8 +898,9 @@ async function demarrer(){
       document.querySelector(".top .tag").hidden=true;
       const h=new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
       const b=document.getElementById("banner"); b.classList.remove("err","open");
-      b.querySelector(".blong").innerHTML=`Données lues dans le document Grist à ${h} · widget du ${VERSION_WIDGET}. Les statuts de suivi, la relecture des synthèses et les règles modifiés ici sont enregistrés dans le document.<button type="button" class="rl" id="reload">Actualiser</button>`;
-      b.querySelector(".bshort").innerHTML=`Document Grist · lu à ${h} <button type="button" class="rl" id="reload2">Actualiser</button>`;
+      const ent=/entra/i.test(GX.mode); b.classList.toggle("ent",ent);
+      b.querySelector(".blong").innerHTML=`${ent?"<strong>Document d'entraînement : données fictives.</strong> ":""}Données lues dans le document Grist à ${h} · widget du ${VERSION_WIDGET}. Les statuts de suivi, la relecture des synthèses et les règles modifiés ici sont enregistrés dans le document.<button type="button" class="rl" id="reload">Actualiser</button>`;
+      b.querySelector(".bshort").innerHTML=`${ent?"<strong>Entraînement</strong> · ":""}Document Grist · lu à ${h} <button type="button" class="rl" id="reload2">Actualiser</button>`;
       ["reload","reload2"].forEach(id=>document.getElementById(id).onclick=demarrer);
     } else {
       const [d,f]=await Promise.all([fetch("grist_demo.json").then(r=>r.json()),fetch("grist_fiches.json").then(r=>r.json())]); D=d; FI=f;
