@@ -1,0 +1,890 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fiches formation RANA</title>
+<script src="https://docs.getgrist.com/grist-plugin-api.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Layout : application plein écran façon tableur relationnel — barre du haut, pages à gauche, widgets liés à droite. Thème clair unique, volontaire. */
+:root{
+  color-scheme:light;
+  --bg:#ffffff; --panel:#f7f7f7; --fg:#262633; --muted:#7a7a8c; --line:#d9d9de; --grid:#e8e8ec;
+  --green:#16b378; --green-soft:#e6f6ef; --sel:#e8f3ff; --cursor:#16b378;
+  --c-hi:#ffd6d1; --c-hi-fg:#8a1c12; --c-mid:#ffe8c2; --c-mid-fg:#7a4a00; --c-lo:#e3e7ee; --c-lo-fg:#394150;
+  --c-ok:#d6f2e3; --c-ok-fg:#0f5a39; --c-blue:#dce8ff; --c-blue-fg:#1f3f80; --c-grey:#ececf0; --c-grey-fg:#55556a;
+  --font:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:13px;margin:0;padding-left:max(0px,env(safe-area-inset-left,0px));padding-right:max(0px,env(safe-area-inset-right,0px))}
+.app{display:grid;grid-template-rows:auto auto 1fr;height:100%;min-height:600px}
+.top{display:flex;align-items:center;gap:12px;padding:8px max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--line)}
+.top .doc{font-weight:600;font-size:14px}
+.top .crumb{color:var(--muted)}
+.top .sp{flex:1}
+.top .tag{font-size:11px;font-weight:600;padding:3px 8px;border-radius:4px;background:#3f3f52;color:#fff}
+.banner{background:#fff8e1;border-bottom:1px solid #f0d27a;padding:6px max(16px,env(safe-area-inset-right,0px)) 6px max(16px,env(safe-area-inset-left,0px));font-size:12px;color:#5c4400}
+.banner .bshort{display:none}
+.btog,.ftog{all:unset;cursor:pointer;font-weight:600;text-decoration:underline}
+.ftog{display:none;text-decoration:none;border:1px solid var(--line);border-radius:3px;padding:2px 8px;font-size:12px;color:var(--fg);background:#fff}
+.btog:focus-visible,.ftog:focus-visible{outline:2px solid var(--green)}
+.main{display:grid;grid-template-columns:210px minmax(0,1fr);min-height:0}
+.left{background:var(--panel);border-right:1px solid var(--line);padding:10px 0;display:flex;flex-direction:column;gap:2px;overflow-y:auto}
+.left .h{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:6px 16px;font-weight:600}
+.left button{all:unset;cursor:pointer;display:flex;gap:10px;align-items:center;padding:7px 16px;font-size:13px}
+.left button:hover{background:#ececf0}
+.left button[aria-current="page"]{background:var(--green-soft);color:#0b6b46;font-weight:600;box-shadow:inset 3px 0 0 var(--green)}
+.left button:focus-visible{outline:2px solid var(--green);outline-offset:-2px}
+.left .ico{width:14px;height:14px;border:1.5px solid currentColor;border-radius:3px;flex:none;position:relative}
+.left .ico::after{content:"";position:absolute;left:2px;right:2px;top:4px;border-top:1.5px solid currentColor}
+.left .tbls{margin-top:12px}
+.left .tbls div{padding:5px 16px;color:var(--muted);font-size:12px;display:flex;justify-content:space-between}
+.view{overflow:auto;padding:12px;display:grid;gap:12px;align-content:start;grid-auto-rows:max-content;min-width:0}
+.w{border:1px solid var(--line);border-radius:4px;display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--bg)}
+.w>.wt{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 10px;border-bottom:1px solid var(--line);font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.w>.wt .ctl{display:flex;gap:6px;row-gap:4px;align-items:center;text-transform:none;letter-spacing:0;font-weight:500}
+.w>.wt select{font:inherit;font-size:12px;border:1px solid var(--line);border-radius:3px;padding:2px 4px;background:#fff;color:var(--fg)}
+.w>.wb{overflow:auto;min-height:0}
+table.g{border-collapse:separate;border-spacing:0;width:100%;font-size:12.5px}
+table.g th{position:sticky;top:0;background:#f4f4f6;font-weight:500;text-align:left;padding:5px 8px;border-bottom:1px solid var(--line);border-right:1px solid var(--grid);white-space:nowrap;color:#4a4a5a;z-index:1}
+table.g td{padding:4px 8px;border-bottom:1px solid var(--grid);border-right:1px solid var(--grid);white-space:nowrap;max-width:280px;overflow:hidden;text-overflow:ellipsis;vertical-align:middle;height:22px}
+table.g td.rn,table.g th.rn{background:#f4f4f6;color:var(--muted);text-align:center;width:34px;font-size:11px;position:sticky;left:0}
+table.g tr{cursor:pointer}
+table.g tr.on td{background:var(--sel)}
+table.g tr.on td.rn{background:var(--green);color:#fff}
+table.g td.num{text-align:right;font-variant-numeric:tabular-nums}
+table.g td.et{max-width:170px}
+table.g tr.rana td{background:#eef9f3;font-weight:600}
+table.g tr.nat td{background:#f4f4f6;font-style:italic}
+.mini{display:flex;align-items:center;gap:6px}.mini i{display:block;height:8px;background:#16b378;border-radius:2px}
+table.g td.diff{background:#fff1d6}
+.syn p{margin:0 0 8px;line-height:1.6}
+.syn sup{color:#0b6b46;font-weight:600;cursor:pointer}
+.ind{border:1px solid var(--grid);border-radius:4px;padding:6px 8px;font-size:12.5px}
+.ind.hl{border-color:var(--green);background:var(--green-soft)}
+table.g th.sortable{cursor:pointer}
+table.g th.sortable:hover{background:#e9e9ee}
+table.g th.sorted{color:#0b6b46;font-weight:600}
+table.g td.et2{max-width:340px}
+table.g td.wrap2{white-space:normal;max-width:none;line-height:1.35;padding-top:5px;padding-bottom:5px}
+table.g.kv th{position:static;width:110px;vertical-align:top;background:#f4f4f6}
+table.g.kv td{white-space:normal;max-width:none;line-height:1.4;padding:6px 8px}
+.catb{all:unset;cursor:pointer;font-size:12px;padding:3px 9px;border:1px solid var(--line);border-radius:999px;text-transform:none;letter-spacing:0;font-weight:500;color:var(--fg)}
+.catb.on{background:var(--green-soft);border-color:var(--green);color:#0b6b46}
+.catb:focus-visible{outline:2px solid var(--green)}
+.nav{display:flex;flex-wrap:wrap;gap:8px}
+.navb{all:unset;cursor:pointer;font-size:12.5px;font-weight:500;color:#0b6b46;border:1px solid var(--green);border-radius:4px;padding:5px 10px;background:#fff}
+.navb:hover{background:var(--green-soft)} .navb:focus-visible{outline:2px solid var(--green);outline-offset:1px}
+.ctxban{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:#eef3ff;border:1px solid #c9d6f5;border-radius:4px;padding:8px 12px;font-size:12.5px}
+table.g tr.ctxrow td{background:#eef3ff;font-weight:600;box-shadow:inset 0 1px 0 #1f3f80,inset 0 -1px 0 #1f3f80}
+table.g td.up{background:#ffe3cc;color:#7a3600;font-weight:600} table.g td.dn{background:#dbe8ff;color:#1f3f80;font-weight:600}
+table.g td.up small,table.g td.dn small{font-size:10.5px;font-weight:600}
+.ch.up{background:#ffe3cc;color:#7a3600} .ch.dn{background:#dbe8ff;color:#1f3f80}
+details.cat{border:1px solid var(--line);border-radius:4px;border-left-width:4px;background:#fff}
+details.cat>summary{list-style:none;cursor:pointer;display:flex;gap:10px;align-items:center;padding:9px 12px;flex-wrap:wrap}
+details.cat>summary::-webkit-details-marker{display:none}
+details.cat>summary::before{content:"▸";color:var(--muted);width:10px}
+details.cat[open]>summary::before{content:"▾"}
+details.cat>summary:focus-visible{outline:2px solid var(--green);outline-offset:-2px}
+details.cat .cd{color:var(--muted);font-size:12.5px;flex:1;min-width:200px}
+details.cat .cn{color:var(--muted);font-size:12px}
+details.cat .cb{border-top:1px solid var(--grid);padding:6px 12px 12px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.c-B{border-left-color:#d8463b}.c-A{border-left-color:#3b6fd8}.c-C{border-left-color:#16a772}.c-D{border-left-color:#e08a1a}.c-E{border-left-color:#8b6a3e}.c-G{border-left-color:#6d7a86}.c-F{border-left-color:#8a5bd0}
+.ch.vio{background:#ece5f7;color:#4b2f80}
+.dot{display:inline-flex;gap:6px;align-items:center;white-space:nowrap}
+.dot::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c);flex:none}
+.pr{white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.pr i{display:inline-block;width:4px;height:16px;border-radius:2px;background:var(--c)}
+.catb .dot{gap:5px}
+.ftog{text-transform:none;letter-spacing:0;font-weight:500}
+.synw .wt .ch{text-transform:none;letter-spacing:0}
+ul.rl{list-style:none;margin:0;padding:0;width:100%}
+ul.rl li{display:flex;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--grid);font-size:13px}
+ul.rl li:last-child{border-bottom:none}
+ul.rl li.off .rt{color:var(--muted);text-decoration:line-through}
+ul.rl .rt{flex:1;min-width:0}
+.md{font-size:11px;padding:1px 7px;border-radius:10px;border:1px solid;white-space:nowrap}
+.md.ca{color:#0b6b46;border-color:#8fd3b0}.md.ia{color:#5b3a99;border-color:#c3b1e1}.md.ad{color:#55556a;border-color:#c4c4cf}
+.navb.ghost{color:var(--muted);border-color:var(--line)}
+.tri{border-radius:4px;padding:10px 12px;font-size:12.5px;border:1px solid}
+.tri.texte{background:#eef9f3;border-color:#8fd3b0}.tri.calc{background:#eef3ff;border-color:#c9d6f5}.tri.flou{background:#fff8e1;border-color:#f0d27a}
+.tri ul{margin:6px 0 0;padding-left:18px}
+table.g.rgl td{height:auto;padding:7px 8px;vertical-align:middle}
+table.g.rgl tr.off td{color:var(--muted)}
+.addform{width:100%;box-sizing:border-box;border:1px solid var(--grid);border-radius:4px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;background:#fafafb}
+.addform textarea{font:inherit;font-size:13px;border:1px solid var(--line);border-radius:4px;padding:6px 8px;resize:vertical;width:100%;box-sizing:border-box}
+.addform select{font:inherit;font-size:12px;border:1px solid var(--line);border-radius:3px;padding:2px 4px}
+table.g td.few{color:#a0a0ae;font-style:italic}
+svg.pn{width:100%;min-width:760px;height:auto;display:block}
+svg.pn .lb{font-size:13px;fill:#262633}
+svg.pn .tk{font-size:11px;fill:#7a7a8c}
+svg.pn .nv{font-size:12.5px;fill:#262633}
+svg.pn .rv{font-size:12.5px;fill:#c2410c}
+table.g tr.frow td{background:#e8efff;font-weight:700;color:#1f3f80;box-shadow:inset 0 1px 0 #1f3f80,inset 0 -1px 0 #1f3f80}
+table.g small.dl{font-size:10.5px;color:var(--muted)}
+table.g td.up small.dl,table.g td.dn small.dl{color:inherit;font-weight:600}
+table.g.kvt td{height:auto;padding:7px 10px} table.g.kvt th{position:static}
+.pz{display:inline-block;font-size:11.5px;font-weight:600;padding:1px 8px;border-radius:10px}
+.pz.m{background:#ececf0;color:#55556a}.pz.e{background:#fff1e3;color:#9a4a00}.pz.b{background:#eaf1ff;color:#2a4f86}
+.pz.te{background:#ffd9bf;color:#8a2c00}.pz.tb{background:#cfe0ff;color:#1f3f80}
+table.g tr.ranarow td{background:#d9f2e6;font-weight:700;color:#0b4d33;box-shadow:inset 0 2px 0 #16b378,inset 0 -2px 0 #16b378}
+table.g tr.ownrow td{background:#eef9f3;font-weight:700}
+table.g tr.ranalite td{color:#3f5f52;font-style:italic}
+table.g tr.natsep td{background:#f1f1f4;font-weight:700;font-style:normal;border-top:3px solid #55556a;border-bottom:3px solid #55556a}
+table.g tr.natsep td:nth-child(2)::before{content:"── "}
+table.g tr.cutline td{border-top:3px solid #3f3f52}
+.cutr{border-top:2px dashed #3f3f52;margin:6px 0 4px;position:relative;height:0}
+.cutr span{position:absolute;right:0;top:-9px;background:#fff;padding:0 6px;font-size:11px;color:#3f3f52;font-weight:600}
+.natleg{display:flex;gap:10px;align-items:center;font-size:12.5px;color:#262633;flex-wrap:wrap}
+.natleg .nl{display:inline-block;width:34px;border-top:3px solid #3f3f52}
+.ctabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:2px solid var(--line)}
+.ctab{all:unset;cursor:pointer;padding:8px 14px;font-size:13px;font-weight:500;color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-2px}
+.ctab[aria-selected="true"]{color:#0b6b46;border-bottom-color:var(--green);font-weight:600}
+.ctab:focus-visible{outline:2px solid var(--green);outline-offset:-2px}
+table.g.clist td{height:26px}
+.phr{background:#e8efff;border-left:4px solid #1f3f80;padding:9px 14px;border-radius:0 4px 4px 0;font-size:13.5px;line-height:1.5}
+.cb2{display:flex;align-items:center;gap:8px}.cb2 i{display:block;height:10px;border-radius:2px}
+table.g tr.natline td{border-top:3px solid #3f3f52;border-bottom:1px solid var(--grid);padding:3px 8px;height:auto;background:#f6f6f8}
+table.g tr.natline td span{font-size:11.5px;font-weight:600;color:#3f3f52}
+table.g td.wrap{white-space:normal;min-width:220px}
+.ch{display:inline-block;padding:1px 7px;border-radius:3px;font-size:11.5px;font-weight:500;line-height:17px}
+.ch.hi{background:var(--c-hi);color:var(--c-hi-fg)} .ch.mid{background:var(--c-mid);color:var(--c-mid-fg)} .ch.lo{background:var(--c-lo);color:var(--c-lo-fg)}
+.ch.ok{background:var(--c-ok);color:var(--c-ok-fg)} .ch.blue{background:var(--c-blue);color:var(--c-blue-fg)} .ch.grey{background:var(--c-grey);color:var(--c-grey-fg)}
+td select.cell{font:inherit;font-size:12px;border:1px solid transparent;background:transparent;padding:0;color:var(--fg);cursor:pointer}
+td select.cell:hover,td select.cell:focus{border-color:var(--cursor)}
+td input.cell{font:inherit;font-size:12px;border:1px solid transparent;background:transparent;width:100%;min-width:120px;padding:1px 2px;color:var(--fg)}
+td input.cell:focus{border-color:var(--cursor);background:#fff;outline:none}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.kpi{padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.kpi b{font-size:26px;font-weight:600;font-variant-numeric:tabular-nums}
+.kpi span{color:var(--muted);font-size:12px}
+.card{padding:10px 14px;display:grid;grid-template-columns:150px 1fr;gap:6px 12px;font-size:12.5px}
+.card .k{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.04em;padding-top:2px}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}
+.cw{padding:12px 14px;display:flex;flex-direction:column;gap:10px;font-size:13px;line-height:1.5}
+.cw .t{font-weight:600;font-size:14px}
+.cw .s{color:var(--muted);font-size:12px}
+.cw .fld{border:1px solid var(--grid);border-radius:4px;padding:10px 12px;background:#fbfbfc;white-space:pre-wrap;overflow-wrap:anywhere}
+.cw .fld h5{margin:0 0 6px;font-size:12px;color:var(--muted);font-weight:600;white-space:normal}
+.cw mark{background:#ffd54a;color:#1b1b1b;padding:1px 2px;border-radius:2px;outline:2px solid #c0392b;outline-offset:1px}
+.cw .ai{border-left:3px solid #8a5bd0;background:#f6f1fd;padding:8px 10px;border-radius:0 4px 4px 0;font-size:12.5px}
+.chart{padding:10px 14px}
+.chart svg{width:100%;height:auto;display:block}
+.chart text{font-family:var(--font);font-size:14px;fill:#4a4a5a}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--muted);padding:0 14px 10px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.empty{color:var(--muted);padding:16px;font-style:italic}
+@media (max-width:860px){.banner .bshort{display:block}.banner:not(.open) .blong{display:none}.banner.open .bshort .btog{display:none}.ftog{display:inline-block}.fwrap:not(.open) .ctl{display:none}.fwrap{display:flex;flex-direction:column;align-items:flex-end;gap:6px}.w>.wt{flex-wrap:wrap}.main{grid-template-columns:1fr}.left{flex-direction:row;overflow-x:auto;padding:4px;border-right:none;border-bottom:1px solid var(--line)}.left .h,.left .tbls{display:none}.left button{white-space:nowrap}.split{grid-template-columns:1fr!important}.cards{grid-template-columns:1fr 1fr}.kpi b{font-size:20px}.card{grid-template-columns:110px 1fr}.app{height:auto}}
+.banner.err{background:#fde8e6;border-color:#e8a29b;color:#8a1c12}
+.banner .rl{all:unset;cursor:pointer;font-weight:600;text-decoration:underline;margin-left:6px}
+</style>
+</head><body>
+
+<div class="app">
+  <div class="top"><span class="doc">Fiches formation RANA · Session 2027</span><span class="crumb" id="crumb">› Tableau de bord</span><span class="sp"></span><span class="tag">Maquette</span></div>
+  <div class="banner" id="banner"><span class="bshort">Maquette : données 2026 réelles, suivi fictif. <button type="button" class="btog" id="btog">Détails</button></span><span class="blong">Maquette de l'organisation prévue dans Grist. Formations (2 126), établissements, classification Parcoursup et points d'attention : <strong>données réelles 2026</strong>. Points d'attention et comparaisons : BTS MCO et licences de droit uniquement. État du paramétrage 2027, suivi des agents et historique : <strong>fictifs</strong>. Les statuts et commentaires modifiés ici ne sont pas enregistrés.</span></div>
+  <div class="main">
+    <nav class="left" aria-label="Pages du document">
+      <div class="h">Pages</div>
+      <button data-p="dash" aria-current="page"><span class="ico"></span>Tableau de bord</button>
+      <button data-p="forms"><span class="ico"></span>Formations</button>
+      <button data-p="acad"><span class="ico"></span>Comparaison inter-académique</button>
+      <button data-p="pts"><span class="ico"></span>Points d'attention</button>
+      <button data-p="hist"><span class="ico"></span>Historique</button>
+      <button data-p="regles"><span class="ico"></span>Règles de détection</button>
+      <div class="tbls"><div class="h" style="padding:6px 16px">Tables</div>
+        <div><span>Formations</span><span id="n-f"></span></div><div><span>Points</span><span id="n-p"></span></div><div><span>Champs</span><span>≈ 3 900</span></div><div><span>Historique</span><span id="n-h"></span></div><div><span>Grilles nationales</span><span>705</span></div><div><span>Comparaisons régionales</span><span>51</span></div></div>
+    </nav>
+    <main class="view" id="view"></main>
+  </div>
+</div>
+
+<script>
+// ===== Lecture et écriture dans le document Grist =====
+// Le widget lit toutes les tables du document (accès « complet » requis) et reconstruit les mêmes données que la
+// maquette. Les noms de colonnes sont retrouvés à partir de leurs libellés : l'import peut les écrire différemment.
+const DANS_GRIST = !!(window.grist && window.parent !== window);
+const GX = {tables: {}, cols: {}, types: {}};
+const norm = s => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+function colId(t, ...noms) {
+  const T = GX.tables[t]; if (!T) return null;
+  for (const n of noms) { const k = Object.keys(T).find(c => norm(c) === norm(n)); if (k) return k; }
+  for (const n of noms) { const k = Object.keys(T).find(c => norm(c).startsWith(norm(n))); if (k) return k; }
+  return null;
+}
+const V = (t, i, ...noms) => { const c = colId(t, ...noms); return c ? GX.tables[t][c][i] : undefined; };
+const nRows = t => (GX.tables[t] && GX.tables[t].id ? GX.tables[t].id.length : 0);
+const CAT_INV = {"Cadre de la procédure": "B", "La fiche elle-même": "A", "La région": "C", "Les autres académies": "D", "Les autres sites": "E", "Qualité de rédaction": "G", "Évolution 2026 → 2027": "F"};
+const PRIO_INV = {"Haute": "hi", "Moyenne": "mid", "Basse": "lo"};
+const C5 = ["Résultats scolaires", "Méthodes de travail", "Savoir-être", "Motivation", "Engagement et activités"];
+const round1 = x => Math.round(x * 10) / 10;
+const iso = v => { if (v == null || v === "") return ""; if (typeof v === "number") return new Date(v * 1000).toISOString().slice(0, 16).replace("T", " "); return String(v).slice(0, 16); };
+async function chargerGrist() {
+  const noms = ["Formations", "Points", "Grilles_region", "Grilles_nationales", "Champs_fiches", "Regles", "Syntheses_familles", "Historique"];
+  const meta = await grist.docApi.fetchTable("_grist_Tables").catch(() => null);
+  const metaC = await grist.docApi.fetchTable("_grist_Tables_column").catch(() => null);
+  const tabIds = meta ? meta.tableId : noms;
+  const trouve = n => tabIds.find(x => norm(x) === norm(n)) || n;
+  for (const n of noms) { try { GX.tables[n] = await grist.docApi.fetchTable(trouve(n)); } catch (e) { GX.tables[n] = null; } GX.real = GX.real || {}; GX.real[n] = trouve(n); }
+  if (meta && metaC) metaC.id.forEach((_, i) => { const t = meta.tableId[meta.id.indexOf(metaC.parentId[i])]; GX.types[t + "." + metaC.colId[i]] = metaC.type[i]; });
+  if (!GX.tables.Formations) throw new Error("Table Formations introuvable dans le document.");
+  // Formations
+  const F = GX.tables.Formations, fById = {}, fByCode = {};
+  const forms = F.id.map((rid, i) => {
+    const dt = iso(V("Formations", i, "Date de paramétrage", "Date_parametrage"));
+    const f = {_rid: rid, g: String(V("Formations", i, "Code") ?? ""), e: V("Formations", i, "Établissement", "Etablissement") || "",
+      a: V("Formations", i, "Académie", "Academie") || "", voie: V("Formations", i, "Voie") || "", form: V("Formations", i, "Intitulé", "Intitule") || "",
+      tf: V("Formations", i, "Type de formation", "Type") || "", fl: V("Formations", i, "Filière", "Filiere") || "",
+      fam: V("Formations", i, "Famille d'analyse", "Famille") || "", pl: V("Formations", i, "Places"),
+      st: V("Formations", i, "Paramétrage 2027", "Parametrage") || "Non paramétrée", dt, d: dt ? dt.slice(8, 10) + "/" + dt.slice(5, 7) : "",
+      np: 0, nmod: 0, suivi: ""};
+    fById[rid] = f; fByCode[f.g] = f; return f;
+  });
+  // Colonne Formation : référence (identifiant de ligne) ou code de la formation, selon la conversion faite dans Grist
+  const formDe = (t, i) => { const c = colId(t, "Formation"); if (!c) return null; const v = GX.tables[t][c][i];
+    const ty = GX.types[GX.real[t] + "." + c] || ""; if (ty.startsWith("Ref:")) return fById[v] || null; return fByCode[String(v)] || null; };
+  // Points
+  const pts = [];
+  (GX.tables.Points ? GX.tables.Points.id : []).forEach((rid, i) => {
+    const f = formDe("Points", i); if (!f) return;
+    const val = V("Points", i, "Constat") || "";
+    pts.push({_rid: rid, g: f.g, e: f.e, a: f.a, fam: f.fam, tf: f.tf, fl: f.fl, pt: V("Points", i, "Point") || val, val,
+      prio: PRIO_INV[V("Points", i, "Priorité", "Priorite")] || "mid", cat: CAT_INV[V("Points", i, "Par rapport à", "Par_rapport_a")] || "A",
+      ref: V("Points", i, "Référence", "Reference") || "", regle: V("Points", i, "Règle", "Regle") || "",
+      champ: V("Points", i, "Champ de la fiche", "Champ") || "", passage: V("Points", i, "Passage") || "",
+      suivi: V("Points", i, "Suivi") || "À voir", absent: !!V("Points", i, "Critère absent de la grille", "Critere_absent"), agent: "", date: ""});
+    f.np++;
+  });
+  // Historique
+  const hist = [];
+  (GX.tables.Historique ? GX.tables.Historique.id : []).forEach((rid, i) => {
+    const f = formDe("Historique", i); if (!f) return; const dt = iso(V("Historique", i, "Date"));
+    const ev = V("Historique", i, "Événement", "Evenement") || "";
+    if (ev === "Champ modifié") f.nmod++;
+    hist.push({_dt: dt, d: dt ? dt.slice(8, 10) + "/" + dt.slice(5, 7) : "", g: f.g, e: f.e, a: f.a, ev, det: V("Historique", i, "Détail", "Detail") || V("Historique", i, "Champ") || "", tf: f.tf, fl: f.fl});
+  });
+  hist.sort((x, y) => y._dt.localeCompare(x._dt));
+  // Comparaison régionale
+  const RG = GX.tables.Grilles_region, groupes = {}, regRows = {};
+  const critCols = ["Résultats scolaires", "Méthodes de travail", "Savoir-être", "Motivation", "Engagement et activités"];
+  const alias = {"Résultats scolaires": ["Resultats"], "Méthodes de travail": ["Methodes"], "Savoir-être": ["Savoir_etre"], "Motivation": [], "Engagement et activités": ["Engagement"]};
+  const grT = (t, i) => Object.fromEntries(critCols.map(c => [c, Number(V(t, i, c, ...alias[c]) || 0)]));
+  (RG ? RG.id : []).forEach((rid, i) => {
+    const f = formDe("Grilles_region", i); if (!f) return;
+    const grp = V("Grilles_region", i, "Groupe de comparaison", "Groupe") || "";
+    const peer = {g: f.g, e: f.e, a: f.a, pl: f.pl, st: V("Grilles_region", i, "Sous-type", "Sous_type") || "", gr: grT("Grilles_region", i), nm: f.form};
+    (groupes[grp] = groupes[grp] || []).push(peer);
+    regRows[f.g] = {rid, i, grp};
+  });
+  const reg = {};
+  for (const [g, x] of Object.entries(regRows)) {
+    const peers = groupes[x.grp], me = peers.find(p => p.g === g), key = p => C5.map(c => p.gr[c]).join("/");
+    const mean = Object.fromEntries(C5.map(c => [c, round1(peers.reduce((s, p) => s + p.gr[c], 0) / peers.length)]));
+    const ranks = Object.fromEntries(C5.map(c => [c, 1 + peers.filter(p => p.gr[c] > me.gr[c]).length]));
+    const r = {grp: x.grp, n: peers.length, ndist: new Set(peers.map(key)).size, mean, ranks,
+      same: peers.filter(p => p.g !== g && key(p) === key(me)).map(p => p.g), peers, _rid: x.rid};
+    const syn = V("Grilles_region", x.i, "Synthèse IA", "Synthese_IA"); if (syn) r.syn = syn;
+    const synN = V("Grilles_region", x.i, "Synthèse IA (autres académies)", "Synthese_IA_autres_academies"); if (synN) r.synNat = synN;
+    synSt["R:" + g] = V("Grilles_region", x.i, "Relecture de la synthèse", "Statut_synthese") || "Proposée par l'IA";
+    synSt["N:" + g] = V("Grilles_region", x.i, "Relecture (autres académies)", "Statut_synthese_autres_academies") || "Proposée par l'IA";
+    synNt["R:" + g] = V("Grilles_region", x.i, "Note de relecture", "Note_relecture") || "";
+    synNt["N:" + g] = V("Grilles_region", x.i, "Note de relecture (autres académies)", "Note_relecture_autres_academies") || "";
+    reg[g] = r;
+  }
+  // Comparaison inter-académique
+  const nat = {}, acad = {}, GN = GX.tables.Grilles_nationales, parFam = {};
+  (GN ? GN.id : []).forEach((_, i) => {
+    const grp = V("Grilles_nationales", i, "Groupe de comparaison", "Groupe"); if (!grp) return;
+    const fam = V("Grilles_nationales", i, "Famille d'analyse", "Famille") || grp;
+    const x = {a: V("Grilles_nationales", i, "Académie", "Academie"), rana: !!V("Grilles_nationales", i, "Région RANA", "Region_RANA"), gr: grT("Grilles_nationales", i)};
+    (parFam[fam] = parFam[fam] || {grp, L: []}).L.push(x);
+    if (!x.rana) (nat[grp] = nat[grp] || []).push(x.gr);
+  });
+  const moy = (a, L) => ({a, n: L.length, ...Object.fromEntries(C5.map(c => [c, round1(L.reduce((s, x) => s + x.gr[c], 0) / L.length)]))});
+  // « Autre » (Polynésie française) : compté dans la moyenne nationale, mais pas listé comme académie
+  for (const [fam, {L}] of Object.entries(parFam)) {
+    const par = {}; L.forEach(x => (par[x.a] = par[x.a] || []).push(x));
+    acad[fam] = Object.entries(par).filter(([a]) => a && a !== "Autre").map(([a, l]) => moy(a, l)).concat([moy("Moyenne nationale", L), moy("RANA", L.filter(x => x.rana)), moy("Moyenne hors région", L.filter(x => !x.rana))]);
+  }
+  // Fiches
+  const FI = {};
+  (GX.tables.Champs_fiches ? GX.tables.Champs_fiches.id : []).forEach((_, i) => {
+    const f = formDe("Champs_fiches", i); if (!f) return;
+    (FI[f.g] = FI[f.g] || {titre: f.e + " " + f.form, champs: []}).champs.push({onglet: V("Champs_fiches", i, "Onglet"), champ: V("Champs_fiches", i, "Champ"), valeur: V("Champs_fiches", i, "Valeur")});
+  });
+  // Synthèses inter-académiques par famille
+  SYN = {}; GX.synf = {};
+  (GX.tables.Syntheses_familles ? GX.tables.Syntheses_familles.id : []).forEach((rid, i) => {
+    const fam = V("Syntheses_familles", i, "Famille d'analyse", "Famille"); const t = V("Syntheses_familles", i, "Synthèse IA", "Synthese");
+    if (!fam || !t) return;
+    const html = E(t).replace(/\[([A-Z]\d)\]/g, "<sup>[$1]</sup>").split(/\n\s*\n/).join("</p><p>");
+    SYN[fam] = {txt: html, pistes: String(V("Syntheses_familles", i, "Pistes pour les agents", "Pistes") || "").split("\n").filter(Boolean),
+      ind: String(V("Syntheses_familles", i, "Indicateurs transmis à l'IA", "Indicateurs") || "").split("\n").filter(Boolean).map(l => l.split(" | "))};
+    GX.synf[fam] = rid;
+    synSt["I:" + fam] = V("Syntheses_familles", i, "Relecture") || "Proposée par l'IA";
+    synNt["I:" + fam] = V("Syntheses_familles", i, "Note de relecture", "Note") || "";
+  });
+  // Règles
+  const RT = GX.tables.Regles;
+  RG_TABLE = RT ? RT.id.map((rid, i) => {
+    const m = V("Regles", i, "Application", "Mode") || "";
+    const statut = V("Regles", i, "Statut") || "Active";
+    return {_rid: rid, cat: CAT_INV[V("Regles", i, "Catégorie", "Categorie")] || "A", nom: V("Regles", i, "Règle", "Intitule") || "",
+      mode: /IA/i.test(m) ? "ia" : /admin/i.test(m) ? "admin" : "calc", labs: [], actif: statut !== "Désactivée", statut: statut === "Désactivée" ? "Active" : statut,
+      auteur: V("Regles", i, "Ajoutée par", "Auteur") || "Paramétrage initial", per: V("Regles", i, "Formations concernées", "Perimetre") || "Toutes",
+      f: (V("Regles", i, "Catégorie", "Categorie") || "").startsWith("Évolution")};
+  }) : null;
+  return [{forms, pts, hist, reg, nat, acad, jum: {}}, FI];
+}
+let RG_TABLE = null;
+async function ecrire(table, rid, champs) {
+  if (!DANS_GRIST || rid == null) return;
+  const fields = {};
+  for (const [noms, v] of champs) { const c = colId(table, ...noms); if (c) fields[c] = v; }
+  if (!Object.keys(fields).length) return;
+  try { await grist.docApi.applyUserActions([["UpdateRecord", GX.real[table], rid, fields]]); }
+  catch (e) { alerte("Modification non enregistrée : " + (e.message || e)); }
+}
+async function ajouter(table, champs) {
+  if (!DANS_GRIST) return;
+  const fields = {};
+  for (const [noms, v] of champs) { const c = colId(table, ...noms); if (c) fields[c] = v; }
+  try { await grist.docApi.applyUserActions([["AddRecord", GX.real[table], null, fields]]); }
+  catch (e) { alerte("Règle non enregistrée : " + (e.message || e)); }
+}
+function alerte(t) { const b = document.getElementById("banner"); if (b) { b.querySelector(".blong").textContent = t; b.classList.add("open", "err"); } }
+
+const E=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let D=null, FI=null, page="dash", selF=null, selP=null, fAcad="", fFam="";
+const PR={hi:["Haute","hi"],mid:["Moyenne","mid"],lo:["Basse","lo"]};
+const SU={"À voir":"grey","Échange à prévoir":"mid","Échange en cours":"blue","Clos":"ok","":"grey"};
+const ch=(t,c)=>t?`<span class="ch ${c}">${E(t)}</span>`:"";
+function suiviSel(p,i){return `<select class="cell" data-i="${i}" aria-label="Statut de suivi">${["À voir","Échange à prévoir","Échange en cours","Clos"].map(o=>`<option${o===p.suivi?" selected":""}>${o}</option>`).join("")}</select>`;}
+let fType="", fFil="", fVoie="", fQ="", fCat="", ctx=null;
+function goFromPoint(i,dest){
+  const p=D.pts[i]; ctx={pi:i,g:p.g,e:p.e,a:p.a,fam:p.fam,ref:p.ref,cat:p.cat,voie:(D.forms.find(f=>f.g===p.g)||{}).voie};
+  if(dest==="acad"){ famA=p.fam; const ff=D.forms.find(f=>f.g===p.g); if(ff){acType=ff.tf; acFil=ff.fl; acForm=D.reg[p.g]?p.g:"";} const m=(p.val||"").match(/^(.+?) : \d+ %/); if(m&&CATS.includes(m[1])) critA=m[1]; page="acad"; }
+  else { fAcad="";fType="";fFil="";fVoie="";fFam="";fQ=""; selF=p.g; page="forms"; }
+  render(); document.getElementById("view").scrollTop=0; if(dest==="reg") document.getElementById("cmp-reg")?.scrollIntoView();
+}
+const CATN={B:"Cadre de la procédure",A:"La fiche elle-même",C:"La région",D:"Les autres académies",E:"Les autres sites",G:"Qualité de rédaction"};
+const CATC={B:"hi",A:"blue",C:"ok",D:"mid",E:"grey",G:"lo"};
+const CATCOL={B:"#d8463b",A:"#3b6fd8",C:"#16a772",D:"#e08a1a",E:"#8b6a3e",G:"#6d7a86",F:"#8a5bd0"};
+const catChip=c=>`<span class="dot" style="--c:${CATCOL[c]}">${c==="F"?"Évolution 2026 → 2027":CATN[c]}</span>`;
+const PRC={hi:"#d8463b",mid:"#e3a21a",lo:"#b7bfbb"};
+const prioC=k=>`<span class="pr" style="--c:${PRC[k]}"><i></i>${PR[k][0]}</span>`;
+// Dates au jour près, avec l'année : le relevé court du 17 décembre 2026 au 17 janvier 2027.
+const FD=d=>d?`${d}/${d.slice(3,5)==="12"?"2026":"2027"}`:"";
+const paramCell=f=>f.st==="Paramétrée"?FD(f.d):'<span class="ch grey">Pas encore</span>';
+// Nombre de points : « — » quand aucune famille d'analyse ne couvre la formation (aucune règle de comparaison ne tourne).
+const ptsCell=(n,couvert)=>couvert?(n?`${n}`:'<span style="color:var(--muted)">0</span>'):'<span style="color:var(--muted)" title="Aucune famille d\u2019analyse définie : les règles de comparaison ne s\u2019appliquent pas encore">—</span>';
+let fOpen=false, bOpen=false;
+// Bloc « Synthèse IA » unique : en-tête, statut, texte, relecture, indicateurs.
+let synSt={}, synNt={};
+function synBlock(o){
+  const st=synSt[o.k]||"Proposée par l'IA";
+  const badge=`<span class="ch ${st==="Validée"?"ok":st==="À reprendre"?"hi":"vio"}">${st}</span>`;
+  const body=o.txt?`<div class="syn"><p>${o.txt}</p></div>${o.pistes?`<div class="s" style="font-weight:600;color:var(--fg)">Pistes pour les agents</div><ul style="margin:0;padding-left:18px">${o.pistes.map(x=>`<li>${E(x)}</li>`).join("")}</ul>`:""}
+     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;border-top:1px solid var(--grid);padding-top:8px">
+       <label class="s" for="sst-${o.k}">Relecture</label><select id="sst-${o.k}" class="syn-st" data-k="${o.k}" style="font:inherit;font-size:12px;border:1px solid var(--line);border-radius:3px;padding:2px 4px">${["Proposée par l'IA","Validée","À reprendre"].map(x=>`<option${x===st?" selected":""}>${x}</option>`).join("")}</select>
+       <input id="snt-${o.k}" class="syn-note" data-k="${o.k}" style="font:inherit;font-size:12px;padding:2px 6px;border:1px solid var(--line);border-radius:3px;flex:1;min-width:160px" placeholder="Note de l'agent (ce qui est à corriger, à nuancer…)" value="${E(synNt[o.k]||"")}" aria-label="Note de l'agent">
+       <button type="button" disabled title="En production : relance de la synthèse sur les derniers relevés" style="font:inherit;font-size:12px;padding:3px 10px;border:1px solid var(--line);border-radius:3px;background:#f4f4f6;color:var(--muted)">Régénérer</button></div>
+     <div class="s">${o.src}</div>`:`<p class="s" style="margin:0">${o.vide}</p>`;
+  return `<div class="w synw"><div class="wt"><span>Synthèse IA · ${o.titre}</span>${o.txt?badge:""}</div>
+   <div class="split" style="grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:0;align-items:start">
+    <div class="cw" style="border-right:1px solid var(--grid)">${body}</div>
+    <div class="cw"><div class="s" style="font-weight:600;color:var(--fg)">Indicateurs transmis à l'IA</div>${o.intro?`<div class="s">${o.intro}</div>`:""}${o.ind.map(([id,t,v])=>`<div class="ind" id="ind-${id}"><b>${id}</b> <span>${E(t)}</span><br><span class="s">${E(v)}</span></div>`).join("")}</div></div></div>`;
+}
+// Écart en points, format unique : coloré au-delà du seuil.
+const ecart=(dv,seuil)=>`<span class="${Math.abs(dv)>=seuil?(dv>0?"pz e":"pz b"):"s"}">${dv>0?"+":dv<0?"−":""}${Math.abs(dv)} pt${Math.abs(dv)>1?"s":""}</span>`;
+// Liens d'une page à l'autre, identiques sur toutes les fiches.
+function navRow(g,pi){
+  const f=D.forms.find(x=>x.g===g)||{}, n=D.pts.filter(p=>p.g===g).length;
+  const pt=pi!=null?` data-pt="${pi}"`:"";
+  return `<div class="nav">${page!=="pts"&&n?`<button type="button" class="navb" data-nav="pts" data-g="${g}">Points d'attention (${n}) →</button>`:""}${D.reg[g]?`<button type="button" class="navb" data-nav="reg" data-g="${g}"${pt}>Comparaison régionale →</button>`:""}${D.reg[g]&&D.acad[f.fam]?`<button type="button" class="navb" data-nav="acad" data-g="${g}"${pt}>Comparaison inter-académique →</button>`:""}<a class="navb" href="https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=${g}&typeBac=0&originePc=0" target="_blank" rel="noopener">Fiche Parcoursup ↗</a></div>`;
+}
+function filt(arr){const q=fQ.trim().toLowerCase();return arr.filter(x=>(!fAcad||x.a===fAcad)&&(!fType||x.tf===fType)&&(!fFil||x.fl===fFil)&&(!fVoie||x.voie===fVoie)&&(!fFam||x.fam===fFam)&&(!q||(/^\d+$/.test(q)?String(x.g)===q:(x.e||"").toLowerCase().includes(q))));}
+function opts(list,cur,all){return `<option value="">${all}</option>`+list.map(([v,n])=>`<option value="${E(v)}"${v===cur?" selected":""}>${E(v)} (${n})</option>`).join("");}
+function count(key,base){const m=new Map();for(const f of base)m.set(f[key],(m.get(f[key])||0)+1);return [...m.entries()].sort((a,b)=>b[1]-a[1]);}
+function filters(){
+  const b1=D.forms.filter(f=>!fAcad||f.a===fAcad);
+  const b2=b1.filter(f=>!fType||f.tf===fType);
+  const nAct=[fAcad,fType,fFil,fVoie,fFam,fQ].filter(Boolean).length;
+  return `<span class="fwrap${fOpen?" open":""}"><button type="button" class="ftog" id="ftog" aria-expanded="${fOpen}">${fOpen?"Masquer les filtres ▴":"Afficher les filtres"+(nAct?` (${nAct} actif${nAct>1?"s":""})`:"")+" ▾"}</button><span class="ctl" style="flex-wrap:wrap;justify-content:flex-end">
+   <select id="fa" aria-label="Académie">${opts(count("a",D.forms),fAcad,"Toutes académies")}</select>
+   <select id="ft" aria-label="Type de formation" style="max-width:190px">${opts(count("tf",b1),fType,"Tous types")}</select>
+   <select id="fl" aria-label="Filière" style="max-width:230px"${fType?"":" disabled"}>${fType?opts(count("fl",b2),fFil,"Toutes filières"):'<option value="">Filière : choisir un type</option>'}</select>
+   <select id="fv" aria-label="Voie"><option value="">Toutes voies</option>${["Scolaire","Apprentissage"].map(v=>`<option${v===fVoie?" selected":""}>${v}</option>`).join("")}</select>
+   <select id="ff" aria-label="Famille d'analyse"><option value="">Toutes familles d'analyse</option>${["BTS MCO","Licences de droit"].map(v=>`<option${v===fFam?" selected":""}>${v}</option>`).join("")}</select>
+   <input id="fq" type="search" placeholder="Établissement ou code" value="${E(fQ)}" aria-label="Rechercher" style="font:inherit;font-size:12px;border:1px solid var(--line);border-radius:3px;padding:2px 6px;width:150px">
+  </span></span>`;}
+function bindFilters(){
+  const g=id=>document.getElementById(id);
+  if(g("fa"))g("fa").onchange=()=>{fAcad=g("fa").value;render();};
+  if(g("ft"))g("ft").onchange=()=>{fType=g("ft").value;fFil="";render();};
+  if(g("fl"))g("fl").onchange=()=>{fFil=g("fl").value;render();};
+  if(g("fv"))g("fv").onchange=()=>{fVoie=g("fv").value;render();};
+  if(g("ff"))g("ff").onchange=()=>{fFam=g("ff").value;render();};
+  if(g("fq"))g("fq").onchange=()=>{fQ=g("fq").value;render();};
+}
+function dash(){
+  const F=filt(D.forms), P=filt(D.pts);
+  const LASTD=(D.forms.map(f=>f.dt).filter(Boolean).sort().pop()||"").slice(0,10);
+  const last5=F.filter(f=>f.dt).sort((a,b)=>b.dt.localeCompare(a.dt)).slice(0,5);
+  const par=F.filter(f=>f.st==="Paramétrée").length, voir=P.filter(p=>p.suivi==="À voir").length, rel=P.filter(p=>p.suivi==="Échange en cours").length, prev=P.filter(p=>p.suivi==="Échange à prévoir").length;
+  const acs=["Bordeaux","Poitiers","Limoges"].map(a=>{const fa=filt(D.forms).filter(f=>f.a===a);const pa=filt(D.pts).filter(p=>p.a===a);return {a,n:fa.length,p:fa.filter(f=>f.st==="Paramétrée").length,v:pa.filter(p=>p.suivi==="À voir").length,r:pa.filter(p=>p.suivi.startsWith("Échange")).length};});
+  const max=Math.max(...acs.map(x=>x.n)),W=560,bh=26,gap=16,L=80;
+  const svg=`<svg viewBox="0 0 ${W+L+110} ${acs.length*(bh+gap)+10}" role="img" aria-label="Formations paramétrées par académie">${acs.map((x,i)=>{const y=i*(bh+gap)+4,w1=W*x.p/max,w2=W*(x.n-x.p)/max;return `<text x="${L-8}" y="${y+bh/2+4}" text-anchor="end">${x.a}</text><rect x="${L}" y="${y}" width="${w1}" height="${bh}" fill="#16b378" rx="2"/><rect x="${L+w1}" y="${y}" width="${w2}" height="${bh}" fill="#d9d9de" rx="2"/><text x="${L+w1+w2+8}" y="${y+bh/2+4}">${x.p} / ${x.n}</text>`;}).join("")}</svg>`;
+  return `<div class="w"><div class="wt">Filtres${filters()}</div></div>
+  <div class="cards">
+    <div class="w kpi"><b>${par} / ${F.length}</b><span>formations paramétrées</span></div>
+    <div class="w kpi"><b>${F.filter(f=>f.dt&&f.dt.slice(0,10)===LASTD).length}</b><span>${LASTD?`paramétrées le ${LASTD.slice(8,10)}/${LASTD.slice(5,7)}/${LASTD.slice(0,4)} (dernier jour)`:"formation paramétrée pour l'instant : le relevé de nuit commence le 17/12"}</span></div>
+    <div class="w kpi"><b>${voir}</b><span>points d'attention à voir</span></div>
+    <div class="w kpi"><b>${rel+prev}</b><span>échanges avec les établissements (${prev} à prévoir)</span></div>
+  </div>
+  <div class="split">
+    <div class="w"><div class="wt">Paramétrage par académie</div><div class="chart">${svg}</div><div class="legend"><span><i style="background:#16b378"></i>Paramétrées</span><span><i style="background:#d9d9de"></i>Pas encore</span></div></div>
+    <div class="w"><div class="wt">Suivi par académie</div><div class="wb"><table class="g"><thead><tr><th class="rn"></th><th>Académie</th><th>Formations</th><th>Paramétrées</th><th>%</th><th>À voir</th><th>Échanges</th></tr></thead><tbody>${acs.map((x,i)=>`<tr><td class="rn">${i+1}</td><td>${x.a}</td><td class="num">${x.n}</td><td class="num">${x.p}</td><td class="num">${Math.round(100*x.p/x.n)} %</td><td class="num">${x.v}</td><td class="num">${x.r}</td></tr>`).join("")}</tbody></table></div></div>
+  </div>
+  <div class="w"><div class="wt">Paramétrage par type de formation</div><div class="wb" style="max-height:40vh"><table class="g"><thead><tr><th class="rn"></th><th>Type de formation</th><th>Formations</th><th>Paramétrées</th><th>%</th><th>Points d'attention</th></tr></thead><tbody>${count("tf",F).map(([t,n],i)=>{const ft=F.filter(f=>f.tf===t),p=ft.filter(f=>f.st==="Paramétrée").length;return `<tr><td class="rn">${i+1}</td><td>${E(t)}</td><td class="num">${n}</td><td class="num">${p}</td><td class="num">${Math.round(100*p/n)} %</td><td class="num">${ptsCell(P.filter(x=>x.tf===t).length,ft.some(f=>f.fam))}</td></tr>`}).join("")}</tbody></table></div></div>
+  <div class="w"><div class="wt">5 dernières formations paramétrées</div><div class="wb"><table class="g" id="last5"><thead><tr><th class="rn"></th><th>Paramétrée le</th><th>Code</th><th>Établissement</th><th>Filière</th><th>Académie</th><th>Points</th></tr></thead><tbody>${last5.map((f,i)=>`<tr data-g5="${f.g}"><td class="rn">${i+1}</td><td>${FD(f.d)}</td><td>${f.g}</td><td class="et2" title="${E(f.e)}">${E(f.e)}</td><td class="et" title="${E(f.fl)}">${E(f.fl)}</td><td>${f.a}</td><td class="num">${ptsCell(f.np,f.fam)}</td></tr>`).join("")}</tbody></table></div></div>`;
+}
+function forms(){
+  const F=filt(D.forms).slice().sort((a,b)=>(b.dt||"").localeCompare(a.dt||"")||a.e.localeCompare(b.e));
+  if(!selF||!F.find(f=>f.g===selF)) selF=F[0]?.g;
+  return `<div class="w"><div class="wt">Formations · ${filt(D.forms).length} lignes${filters()}</div></div>
+  <div class="split" style="grid-template-columns:minmax(0,2.7fr) minmax(0,1fr)">
+   <div class="w" style="max-height:62vh"><div class="wt">Formations</div><div class="wb"><table class="g" id="tf"><thead><tr><th class="rn"></th><th>Code</th><th>Établissement</th><th>Académie</th><th>Filière</th><th>Voie</th><th>Paramétrée ↓</th><th title="Champs modifiés depuis le paramétrage">Champs</th><th>Points</th></tr></thead><tbody>${F.map((x,i)=>`<tr data-g="${x.g}" class="${x.g===selF?"on":""}"><td class="rn">${i+1}</td><td>${x.g}</td><td class="et" title="${E(x.e)}">${E(x.e)}</td><td>${x.a}</td><td class="et" title="${E(x.tf)} · ${E(x.fl)}">${E(x.fl)}</td><td title="${x.voie}">${x.voie==="Apprentissage"?"Apprent.":x.voie}</td><td>${paramCell(x)}</td><td class="num">${x.st==="Paramétrée"?x.nmod:""}</td><td class="num">${ptsCell(x.np,x.fam)}</td></tr>`).join("")}</tbody></table></div></div>
+   ${ficheF(selF)}
+  </div>
+  ${regional(selF)}`;
+}
+function ficheF(g){
+  const f=D.forms.find(x=>x.g===g);
+  if(!f) return `<div class="w"><div class="wt">Fiche de la formation</div><p class="empty">Aucune formation</p></div>`;
+  const P=D.pts.filter(p=>p.g===g);
+  return `<div class="w"><div class="wt">Fiche de la formation</div><div class="cw">
+   <div><div class="t">${E(f.e)}</div><div class="s">${f.g} · ${E(f.form)}</div></div>
+   <table class="g kv"><tbody>
+    <tr><th>Type · filière</th><td>${E(f.tf)} · ${E(f.fl)}</td></tr>
+    <tr><th>Famille d'analyse</th><td>${f.fam?E(f.fam):'<span style="color:var(--muted)">non définie</span>'}</td></tr>
+    <tr><th>Académie · voie</th><td>${f.a} · ${f.voie}</td></tr>
+    <tr><th>Paramétrée le</th><td>${paramCell(f)}</td></tr>
+    <tr><th>Points d'attention</th><td>${P.length?`<table class="g" style="margin:-2px 0"><tbody>${P.map(p=>`<tr data-pt="${D.pts.indexOf(p)}"><td style="width:80px">${prioC(p.prio)}</td><td class="wrap2">${E(p.pt)}</td><td class="s">${E(p.suivi)}</td></tr>`).join("")}</tbody></table>`:f.fam?'<span style="color:var(--muted)">aucun</span>':'<span style="color:var(--muted)">aucune règle de comparaison (famille non définie)</span>'}</td></tr>
+   </tbody></table>
+   ${navRow(g)}</div></div>`;
+}
+function widget(p){
+  if(!p) return '<p class="empty">Sélectionnez un point d\'attention.</p>';
+  const fi=FI[p.g]; const c=fi&&fi.champs.find(c=>c.champ===p.champ);
+  let v=c?E(c.valeur):""; if(c&&p.passage){const ep=E(p.passage),k=v.indexOf(ep); if(k>=0) v=v.slice(0,k)+"<mark>"+ep+"</mark>"+v.slice(k+ep.length);}
+  return `<div class="cw"><div><div class="t">${E(fi?fi.titre:p.e)}</div><div class="s">${p.g} · ${p.a}</div></div>
+    <div class="s" style="font-weight:600;color:var(--fg)">Point d'attention sélectionné · ${prioC(p.prio)}</div>
+    <table class="g kv"><tbody>
+      <tr><th>Constat</th><td>${E(p.val||p.pt)}</td></tr>
+      <tr><th>Par rapport à</th><td>${catChip(p.cat)}<br>${E(p.ref)}</td></tr>
+      <tr><th>Règle</th><td>${E(p.regle)}</td></tr>
+    </tbody></table>
+    ${p.absent?'<div class="s">Ce critère vaut 0 % : il n\u2019apparaît pas dans la grille de la fiche.</div>':""}
+    ${c?`<div class="fld"><h5>${E(c.champ.replace(/^Détail de la grille > /,"Détail de la grille › "))}</h5>${v}</div>`:""}
+    <div class="ai"><strong>Avis d'Albert</strong> · à venir. Albert résumera ici le point et, en 2027, la nature du changement par rapport à 2026.</div>
+    ${navRow(p.g,D.pts.indexOf(p))}
+    </div>`;
+}
+function pts(){
+  const P=filt(D.pts).filter(p=>!fCat||p.cat===fCat).map(p=>({p,i:D.pts.indexOf(p)})).sort((a,b)=>"hml".indexOf(a.p.prio[0])-"hml".indexOf(b.p.prio[0])||a.p.e.localeCompare(b.p.e));
+  if(selP==null||!P.find(x=>x.i===selP)) selP=P[0]?.i;
+  return `<div class="w"><div class="wt">Filtres · ${P.length} point${P.length>1?"s":""}${filters()}</div><div class="wt" style="border-bottom:none;justify-content:flex-start;gap:6px;flex-wrap:wrap"><span>Par rapport à</span>${["",...Object.keys(CATN)].map(k=>`<button type="button" class="catb${fCat===k?" on":""}" data-k="${k}">${k?catChip(k):"Tous"} <span style="color:var(--muted)">${k?filt(D.pts).filter(p=>p.cat===k).length:filt(D.pts).length}</span></button>`).join("")}</div></div>
+  <div class="split" style="grid-template-columns:minmax(0,2.2fr) minmax(0,1fr);align-items:start">
+    <div class="w" style="max-height:78vh"><div class="wt">Points d'attention</div><div class="wb"><table class="g" id="tp"><thead><tr><th class="rn"></th><th>Priorité</th><th>Par rapport à</th><th>Établissement</th><th>Constat</th><th>Suivi</th></tr></thead><tbody>${P.map(({p,i},n)=>`<tr data-pt="${i}" class="${i===selP?"on":""}"><td class="rn">${n+1}</td><td>${prioC(p.prio)}</td><td>${catChip(p.cat)}</td><td class="wrap2" style="min-width:150px">${E(p.e)}<br><span class="s" style="color:var(--muted)">${p.g}</span></td><td class="wrap2" style="min-width:180px">${E(p.pt)}</td><td>${suiviSel(p,i)}</td></tr>`).join("")}</tbody></table></div></div>
+    <div class="w"><div class="wt">Fiche de la formation</div><div class="wb" id="wid">${widget(D.pts[selP])}</div></div></div>`;
+}
+function hist(){
+  const H=filt(D.hist.map(h=>({...h,fam:(D.forms.find(f=>f.g===h.g)||{}).fam})));
+  return `<div class="w" style="max-height:82vh"><div class="wt">Historique des relevés${filters()}</div><div class="wb"><table class="g"><thead><tr><th class="rn"></th><th>Date</th><th>Code</th><th>Établissement</th><th>Académie</th><th>Événement</th><th>Détail</th></tr></thead><tbody>${H.map((h,i)=>`<tr><td class="rn">${i+1}</td><td>${FD(h.d)}</td><td>${h.g}</td><td>${E(h.e)}</td><td>${h.a}</td><td>${ch(h.ev,h.ev==="Champ modifié"?"grey":"ok")}</td><td class="wrap2">${E(h.det)}</td></tr>`).join("")}</tbody></table></div></div>`;
+}
+
+const CATS=["Résultats scolaires","Méthodes de travail","Savoir-être","Motivation","Engagement et activités"];
+const CAB={"Résultats scolaires":"Résultats","Méthodes de travail":"Méthodes","Savoir-être":"Savoir-être","Motivation":"Motivation","Engagement et activités":"Engagement"};
+const ekey=e=>e.split(" - ")[0].split(" (")[0].trim();
+let regC="Résultats scolaires", regAll=false;
+function regional(g){
+  const r=D.reg[g]; const f=D.forms.find(x=>x.g===g);
+  if(!r) return `<div class="w"><div class="wt">Comparaison régionale</div><p class="empty">${f&&f.voie==="Apprentissage"?"Formation en apprentissage : pas de comparaison des grilles, puisque ces formations n’examinent pas les candidatures.":"Pas de comparaison disponible pour cette formation dans la maquette (familles disponibles : BTS MCO sous statut scolaire, licences de droit)."}</p></div>`;
+  const me=r.peers.find(x=>x.g===g), k=ekey(me.e);
+  const same=new Set(r.same), memeEt=r.peers.filter(x=>x.g!==g&&ekey(x.e)===k);
+  const ord=x=>x.g===g?0:same.has(x.g)?1:ekey(x.e)===k?2:3;
+  const rows=r.peers.slice().sort((a,b)=>ord(a)-ord(b)||a.a.localeCompare(b.a)||a.e.localeCompare(b.e));
+  const STL={"BTS MCO scolaire":"BTS MCO","Licence droit":"Licence","LAS droit":"LAS","Licence droit parcours international":"Parcours int."};
+  const stl=x=>STL[x]||x.replace("Double licence ","Double lic. ");
+  const tag=x=>x.g===g?'<span class="ch blue">cette formation</span>':same.has(x.g)?'<span class="ch ok">grille identique</span>':ekey(x.e)===k?'<span class="ch grey">même établissement</span>':"";
+  const tbl=`<table class="g"><thead><tr><th class="rn"></th><th>Établissement</th><th>Académie</th><th>Formation</th><th>Places</th>${CATS.map(c=>`<th>${CAB[c]}</th>`).join("")}<th></th></tr></thead><tbody>${rows.map((x,i)=>`<tr class="${x.g===g?"rana":""}"><td class="rn">${i+1}</td><td class="et2" title="${E(x.e)}">${E(x.e)}</td><td>${x.a}</td><td>${E(stl(x.st))}</td><td class="num">${x.pl}</td>${CATS.map(c=>{const v=x.gr[c]||0,dv=v-Math.round(r.mean[c]);return r.n>=7&&Math.abs(dv)>=20?`<td class="num">${v} % ${ecart(dv,20)}</td>`:`<td class="num">${v} %</td>`}).join("")}<td>${tag(x)}</td></tr>`).join("")}
+   ${r.n>=7?`<tr class="nat"><td class="rn"></td><td>Moyenne régionale</td><td></td><td></td><td></td>${CATS.map(c=>`<td class="num">${Math.round(r.mean[c])} %</td>`).join("")}<td></td></tr>`:""}</tbody></table>`;
+  const gt=gr=>CATS.map(c=>`${CAB[c].toLowerCase()} ${Math.round(gr[c]||0)} %`).join(", ");
+  const ec=CATS.filter(c=>Math.abs((me.gr[c]||0)-r.mean[c])>=10).map(c=>`${CAB[c].toLowerCase()} ${me.gr[c]} % contre ${Math.round(r.mean[c])} % en moyenne`);
+  const coh={}; r.peers.forEach(x=>{const kk=ekey(x.e)+" · "+stl(x.st);(coh[kk]=coh[kk]||new Set()).add(CATS.map(c=>x.gr[c]).join("/"));});
+  const cnt={}; r.peers.forEach(x=>{const kk=ekey(x.e)+" · "+stl(x.st);cnt[kk]=(cnt[kk]||0)+1;});
+  const multi=Object.keys(cnt).filter(kk=>cnt[kk]>1).map(kk=>`${kk} : ${cnt[kk]} fiches, ${coh[kk].size} grille${coh[kk].size>1?"s":""}`);
+  const pts=D.pts.filter(p=>p.g===g).map(p=>p.pt);
+  const ind=[["R1","Cette formation",gt(me.gr)],["R2",`Moyenne régionale · ${r.grp} (${r.n} fiches, ${r.ndist} grilles différentes)`,gt(r.mean)],
+    ["R3","Rang régional par critère (1 = poids le plus élevé, ex æquo possibles)",CATS.map(c=>`${CAB[c].toLowerCase()} ${r.ranks[c]}e sur ${r.n}`).join(" · ")],
+    ["R4","Écarts de 10 points ou plus à la moyenne régionale",ec.length?ec.join(" · "):"aucun"],
+    ["R5","Grilles identiques dans la région",r.same.length?r.same.map(s=>{const x=r.peers.find(y=>y.g===s);return `${x.e} (${stl(x.st)})`}).join(" · "):"aucune : grille unique"],
+    ["R6","Autres fiches du même établissement",memeEt.length?memeEt.map(x=>`${x.e} (${x.nm||stl(x.st)}) : ${gt(x.gr)}`).join(" · "):"aucune"],
+    ["R7","Points d'attention de la fiche",pts.length?pts.join(" · "):"aucun"],
+    ["R8","Cohérence entre sites d'un même établissement",multi.length?multi.join(" · "):"aucun établissement avec plusieurs fiches"]];
+  const syn=synBlock({k:"R:"+g,titre:"la formation dans la région",txt:r.syn?E(r.syn).replace(/\[(R\d)\]/g,'<sup>[$1]</sup>'):"",
+    src:"Rédigée par Claude pour la maquette, à partir des seuls indicateurs ci-contre. En production : Albert, pour chaque formation, après chaque relevé.",
+    vide:"Pas de synthèse dans la maquette pour cette formation, qui n'a pas de point d'attention. En production, Albert en rédige une pour chaque formation après chaque relevé.",ind});
+  const MINREG=7, hasMean=r.n>=MINREG, c=regC;
+  const rowsC=r.peers.slice().sort((a,b)=>(b.gr[c]||0)-(a.gr[c]||0)||a.e.localeCompare(b.e));
+  const M=Math.round(r.mean[c]), v=me.gr[c]||0, oth=r.peers.filter(x=>x.g!==g);
+  const plus=oth.filter(x=>(x.gr[c]||0)<v).length, moins=oth.filter(x=>(x.gr[c]||0)>v).length;
+  const crit={"Résultats scolaires":"aux résultats scolaires","Méthodes de travail":"aux méthodes de travail","Savoir-être":"au savoir-être","Motivation":"à la motivation","Engagement et activités":"à l'engagement"}[c];
+  const fam=/^[A-Z]{2}/.test(r.grp)?r.grp:r.grp.charAt(0).toLowerCase()+r.grp.slice(1);
+  const cmpTxt=plus===oth.length?`plus que les ${oth.length} autres formations (${fam})`:moins===oth.length?`moins que les ${oth.length} autres formations (${fam})`:plus>=moins?`plus que ${plus} des ${oth.length} autres formations (${fam})`:`moins que ${moins} des ${oth.length} autres formations (${fam})`;
+  const gridTxt=same.size?`Sa grille est identique à celle de ${same.size} autre${same.size>1?"s":""} formation${same.size>1?"s":""} de la région.`:"Sa grille n'est partagée par aucune autre formation de la région.";
+  const phr=`<div class="phr" style="margin:10px 12px 0"><strong>${E(f.e)}</strong> donne <strong>${v} %</strong> ${crit} : ${cmpTxt}${hasMean?`, et ${v>M?"plus":v<M?"moins":"autant"} que la moyenne régionale (${M} %)`:""}. ${gridTxt}</div>`;
+  const ecR=x=>hasMean?`<td>${ecart((x.gr[c]||0)-M,20)}</td>`:"";
+  const nAb=r.peers.filter(x=>(x.gr[c]||0)>=r.mean[c]).length;
+  const sep=`<tr class="natline"><td class="rn"></td><td colspan="5"><span>Moyenne régionale · ${M} %</span> <span class="s">(au-dessus : ${nAb} formations · en dessous : ${r.n-nAb})</span></td></tr>`;
+  const cut=hasMean?rowsC.findIndex(x=>(x.gr[c]||0)<r.mean[c]):-2;
+  const mx=Math.max(...rowsC.map(x=>x.gr[c]||0),1);
+  const list=`<table class="g clist"><thead><tr><th class="rn"></th><th>Formation</th><th>Type</th><th>Places</th><th>${CAB[c].replace(/^./,m=>m.toUpperCase())}</th>${hasMean?"<th>Écart à la moyenne régionale</th>":""}</tr></thead><tbody>
+    ${rowsC.map((x,i)=>(i===cut?sep:"")+`<tr class="${x.g===g?"frow":""}"><td class="rn">${i+1}</td><td class="et2" title="${E(x.e)}">${E(x.e)} ${tag(x)}</td><td>${E(stl(x.st))}</td><td class="num">${x.pl}</td><td><div class="cb2"><i style="width:${Math.max(2,220*(x.gr[c]||0)/mx)}px;background:${x.g===g?"#1f3f80":"#b8c4bd"}"></i><span>${x.gr[c]||0} %</span></div></td>${ecR(x)}</tr>`).join("")}${hasMean&&cut<0?sep:""}</tbody></table>`;
+  const tabsR=`<div class="ctabs" role="tablist" style="padding:0 12px">${CATS.map(k=>`<button type="button" role="tab" class="ctab rtab" data-c="${k}" aria-selected="${!regAll&&k===c}">${CAB[k].replace(/^./,m=>m.toUpperCase())}</button>`).join("")}<button type="button" role="tab" class="ctab rtab" data-all="1" aria-selected="${regAll}">Tous les critères</button></div>`;
+  const legend=hasMean?`<div class="s" style="padding:6px 12px 10px;display:flex;gap:14px;flex-wrap:wrap;font-size:12px"><span><span class="pz e">+23 pts</span> au moins 20 points au-dessus de la moyenne régionale</span><span><span class="pz b">−20 pts</span> au moins 20 points en dessous</span><span>Seuil de la règle « La région » : chaque écart coloré correspond à un point d'attention.</span></div>`
+    :`<div class="s" style="padding:6px 12px 10px;font-size:12px">Moins de ${MINREG} formations comparables dans la région : pas de moyenne régionale ni d'écart calculé.</div>`;
+  return `<div class="w" id="cmp-reg"><div class="wt">Comparaison régionale · ${E(fam)} (${r.n} formations)</div>
+   ${tabsR}
+   ${regAll?`<div style="overflow-x:auto;max-height:52vh">${tbl}</div>`:`${phr}<div style="overflow-x:auto;max-height:52vh;margin-top:8px">${list}</div>`}${legend}</div>
+   ${syn}`;
+}
+
+let SYN={}; // synthèses par famille : table Syntheses_familles du document
+const FAML=f=>f==="BTS MCO"?"BTS MCO sous statut scolaire":"licences de droit et LAS";
+function synth(){
+  const S=SYN[famA]; if(!S) return `<div class="w synw"><div class="wt"><span>Synthèse IA · inter-académique · ${FAML(famA)}</span></div><p class="empty">Pas encore de synthèse pour cette famille dans le document.</p></div>`;
+  return synBlock({k:"I:"+famA,titre:"inter-académique · "+FAML(famA),txt:S.txt,pistes:S.pistes,ind:S.ind,
+    intro:"Calculés automatiquement, sans IA. La synthèse ne peut rien affirmer d'autre : chaque phrase cite au moins un indicateur, et un contrôle vérifie que chaque chiffre cité y figure.",
+    src:"Rédigée par Claude pour la maquette, à partir des seuls indicateurs ci-contre. En production : Albert après chaque relevé hebdomadaire, ou Claude à la demande."});
+}
+let famA="Licences de droit", critA="Résultats scolaires";
+const FIL2FAM={"BTS - Management Commercial Opérationnel":"BTS MCO","L1 - Droit":"Licences de droit"};
+let acType="Licence", acFil="L1 - Droit", acForm="";
+function nomF(f,liste){const L=liste.filter(x=>x.e===f.e); if(L.length<2) return f.e;
+  const parts=L.map(x=>x.form.split(" - ").map(t=>t.trim())); let k=0; while(parts.every(q=>q[k]!==undefined&&q[k]===parts[0][k])) k++;
+  const m=f.form.split(" - ").map(t=>t.trim()).slice(k).filter(Boolean).join(" · "); return f.e+" · "+(m||"parcours classique");}
+function acSel(){
+  const cnt=(k,base)=>{const m=new Map();base.forEach(f=>m.set(f[k],(m.get(f[k])||0)+1));return [...m.entries()].sort((a,b)=>b[1]-a[1]);};
+  const types=cnt("tf",D.forms), fils=cnt("fl",D.forms.filter(f=>f.tf===acType));
+  const fam=FIL2FAM[acFil];
+  const forms=D.forms.filter(f=>f.fl===acFil&&f.tf===acType&&D.reg[f.g]).sort((a,b)=>a.e.localeCompare(b.e));
+  return `<div class="w"><div class="wt" style="flex-wrap:wrap;gap:8px"><span>Formation à comparer</span><span class="ctl" style="flex-wrap:wrap">
+   <select id="ac-t" aria-label="Type de formation" style="max-width:200px">${types.map(([t,n])=>`<option value="${E(t)}"${t===acType?" selected":""}>${E(t)} (${n})</option>`).join("")}</select>
+   <select id="ac-f" aria-label="Filière" style="max-width:300px">${fils.map(([t,n])=>`<option value="${E(t)}"${t===acFil?" selected":""}>${FIL2FAM[t]?"✓ ":""}${E(t)} (${n})</option>`).join("")}</select>
+   <select id="ac-x" aria-label="Formation" style="max-width:360px"${fam?"":" disabled"}><option value="">Toutes les formations de la région académique</option>${["Bordeaux","Poitiers","Limoges"].filter(ac=>forms.some(f=>f.a===ac)).map(ac=>`<optgroup label="Académie de ${ac}">${forms.filter(f=>f.a===ac).map(f=>`<option value="${f.g}"${f.g===acForm?" selected":""}>${E(nomF(f,forms))}</option>`).join("")}</optgroup>`).join("")}</select>
+  </span></div>${fam?"":`<div class="cw"><p style="margin:0"><strong>Comparaison inter-académique non disponible dans la maquette pour cette filière.</strong> Les grilles des autres académies n'ont été collectées que pour les filières marquées ✓ (BTS MCO et L1 Droit). En production, elles sont collectées une fois par session pour chaque filière suivie.</p></div>`}</div>`;
+}
+const qtl=(v,p)=>{v=v.slice().sort((a,b)=>a-b);const k=(v.length-1)*p,f=Math.floor(k);return v[f]+(v[Math.min(f+1,v.length-1)]-v[f])*(k-f);};
+function posNat(cx){
+  const r=D.reg[cx.g]; if(!r) return "";
+  const me=r.peers.find(x=>x.g===cx.g), N=(D.nat||{})[r.grp];
+  if(!N||N.length<30) return `<div class="w"><div class="wt">La formation face aux autres académies</div><p class="empty">Pas de données nationales pour ce groupe (${E(r.grp)}).</p></div>`;
+  const AC=D.acad[famA], acm=AC.find(x=>x.a===cx.a), nat=AC.find(x=>x.a==="Moyenne nationale");
+  const W=520,L=150,R=150,H=34;
+  const X=v=>L+W*v/100;
+  const rows=CATS.map((c,i)=>{const vals=N.map(x=>x[c]||0).sort((a,b)=>a-b), v=me.gr[c]||0;
+    const p5=qtl(vals,.05),p25=qtl(vals,.25),p50=qtl(vals,.5),p75=qtl(vals,.75),p95=qtl(vals,.95);
+    const below=vals.filter(x=>x<v).length, eq=vals.filter(x=>x===v).length, pct=Math.round(100*(below+eq/2)/vals.length);
+    const rare=v<p5||v>p95, y=i*H+18;
+    const txt=(pct>=50?`supérieure à ${pct} % des formations`:`inférieure à ${100-pct} % des formations`)+(rare?" · rare":"");
+    return `<text x="${L-10}" y="${y+4}" text-anchor="end" class="lb">${CAB[c]}</text>
+      <line x1="${X(0)}" x2="${X(100)}" y1="${y}" y2="${y}" stroke="#e8e8ec"/>
+      <rect x="${X(p5)}" y="${y-6}" width="${Math.max(1,X(p95)-X(p5))}" height="12" fill="#dfe3ea" rx="2"/>
+      <rect x="${X(p25)}" y="${y-6}" width="${Math.max(1,X(p75)-X(p25))}" height="12" fill="#b9c2d0" rx="2"/>
+      <line x1="${X(p50)}" x2="${X(p50)}" y1="${y-8}" y2="${y+8}" stroke="#55556a" stroke-width="2"/>
+      ${acm&&acm.n>=5?`<path d="M${X(acm[c])-5},${y-12} L${X(acm[c])+5},${y-12} L${X(acm[c])},${y-6} Z" fill="#16b378"><title>Moyenne de l'académie de ${cx.a} : ${Math.round(acm[c])} %</title></path>`:""}
+      <circle cx="${X(v)}" cy="${y}" r="6.5" fill="${rare?"#c2410c":"#1f3f80"}" stroke="#fff" stroke-width="2"><title>${E(cx.e)} : ${v} %</title></circle>
+      <text x="${L+W+12}" y="${y+4}" class="${rare?"rv":"nv"}"><tspan font-weight="700">${v} %</tspan> · ${txt}</text>`;}).join("");
+  const ticks=[0,25,50,75,100].map(t=>`<text x="${X(t)}" y="${CATS.length*H+16}" text-anchor="middle" class="tk">${t} %</text>`).join("");
+  return `<div class="w"><div class="wt">La formation face aux autres académies<span class="ctl" style="text-transform:none;letter-spacing:0;font-weight:400">${N.length} formations comparables (${E(r.grp)}) dans les autres académies</span></div>
+   <div style="overflow-x:auto;padding:8px 12px"><svg class="pn" viewBox="0 0 ${L+W+R+120} ${CATS.length*H+24}" role="img" aria-label="Position de la formation dans la répartition nationale">${rows}${ticks}</svg></div>
+   <div class="s" style="display:flex;gap:16px;flex-wrap:wrap;padding:0 14px 10px;font-size:12px;align-items:center">
+    <span><svg width="14" height="14"><circle cx="7" cy="7" r="5.5" fill="#1f3f80"/></svg> ${E(cx.e.split(" (")[0])}</span>
+    <span><svg width="14" height="14"><circle cx="7" cy="7" r="5.5" fill="#c2410c"/></svg> valeur rare : hors des 90 % centraux (règle « Les autres académies »)</span>
+    <span><svg width="26" height="10"><rect width="26" height="10" fill="#dfe3ea"/></svg> 90 % des formations</span>
+    <span><svg width="26" height="10"><rect width="26" height="10" fill="#b9c2d0"/></svg> 50 % des formations</span>
+    <span><svg width="10" height="12"><line x1="5" x2="5" y1="0" y2="12" stroke="#55556a" stroke-width="2"/></svg> médiane</span>
+    ${acm&&acm.n>=5?`<span><svg width="12" height="10"><path d="M1,1 L11,1 L6,8 Z" fill="#16b378"/></svg> moyenne de l'académie de ${cx.a}</span>`:""}</div></div>`;
+}
+function posAcad(ac){
+  const fl=D.forms.filter(f=>f.fl===acFil&&f.tf===acType&&f.a===ac&&D.reg[f.g]); if(!fl.length) return "";
+  const grp=D.reg[fl[0].g].grp, N=(D.nat||{})[grp]; if(!N||N.length<30) return `<div class="w"><div class="wt">Les formations de l'académie de ${ac}</div><p class="empty">Pas de données nationales pour ce groupe.</p></div>`;
+  const pts=fl.map(f=>({f,gr:D.reg[f.g].peers.find(x=>x.g===f.g).gr}));
+  const B={}; CATS.forEach(c=>{const v=N.map(x=>x[c]||0).sort((a,b)=>a-b);B[c]={v,p5:qtl(v,.05),p25:qtl(v,.25),p50:qtl(v,.5),p75:qtl(v,.75),p95:qtl(v,.95)};});
+  const AC=D.acad[famA].find(x=>x.a===ac);
+  const W=520,L=150,H=40,X=v=>L+W*v/100;
+  const rows=CATS.map((c,i)=>{const b=B[c],y=i*H+20;
+    const dots=pts.map((p,k)=>{const v=p.gr[c]||0,rare=v<b.p5||v>b.p95;return `<circle cx="${X(v)}" cy="${y+((k%3)-1)*4}" r="5" fill="${rare?"#c2410c":"#1f3f80"}" fill-opacity="${rare?1:.55}" stroke="#fff" stroke-width="1"><title>${E(nomF(p.f,fl))} : ${v} %</title></circle>`}).join("");
+    const nr=pts.filter(p=>{const v=p.gr[c]||0;return v<b.p5||v>b.p95}).length;
+    return `<text x="${L-10}" y="${y+4}" text-anchor="end" class="lb">${CAB[c]}</text><line x1="${X(0)}" x2="${X(100)}" y1="${y}" y2="${y}" stroke="#e8e8ec"/>
+     <rect x="${X(b.p5)}" y="${y-7}" width="${Math.max(1,X(b.p95)-X(b.p5))}" height="14" fill="#dfe3ea" rx="2"/><rect x="${X(b.p25)}" y="${y-7}" width="${Math.max(1,X(b.p75)-X(b.p25))}" height="14" fill="#b9c2d0" rx="2"/>
+     <line x1="${X(b.p50)}" x2="${X(b.p50)}" y1="${y-9}" y2="${y+9}" stroke="#55556a" stroke-width="2"/>
+     ${AC&&AC.n>=5?`<path d="M${X(AC[c])-5},${y-14} L${X(AC[c])+5},${y-14} L${X(AC[c])},${y-8} Z" fill="#16b378"/>`:""}${dots}
+     <text x="${L+W+12}" y="${y+4}" class="${nr?"rv":"nv"}">${nr?`${nr} valeur${nr>1?"s":""} rare${nr>1?"s":""}`:"aucune valeur rare"}</text>`}).join("");
+  const ticks=[0,25,50,75,100].map(t=>`<text x="${X(t)}" y="${CATS.length*H+18}" text-anchor="middle" class="tk">${t} %</text>`).join("");
+  const tbl=`<table class="g"><thead><tr><th class="rn"></th><th>Formation</th>${CATS.map(c=>`<th>${CAB[c]}</th>`).join("")}<th></th></tr></thead><tbody>${pts.sort((a,b)=>a.f.e.localeCompare(b.f.e)).map((p,i)=>{let nr=0;const cells=CATS.map(c=>{const v=p.gr[c]||0,b=B[c],rare=v<b.p5||v>b.p95;if(rare)nr++;const pct=Math.round(100*(b.v.filter(x=>x<v).length+b.v.filter(x=>x===v).length/2)/b.v.length);return `<td class="num" title="${pct>=50?"supérieure à "+pct:"inférieure à "+(100-pct)} % des formations">${v} %${rare?` <span class="pz ${v>b.p95?"e":"b"}">rare</span>`:""}</td>`}).join("");
+     return `<tr data-g="${p.f.g}" class="acrow"><td class="rn">${i+1}</td><td class="et2" title="${E(p.f.e)}">${E(nomF(p.f,fl))}</td>${cells}<td><button type="button" class="navb" data-sit="${p.f.g}" style="padding:2px 8px">Situer</button></td></tr>`}).join("")}</tbody></table>`;
+  return `<div class="w"><div class="wt">Les ${pts.length} formations de l'académie de ${ac} face aux autres académies<span class="ctl" style="text-transform:none;letter-spacing:0;font-weight:400">${N.length} formations comparables dans les autres académies</span></div>
+   <div style="overflow-x:auto;padding:8px 12px"><svg class="pn" viewBox="0 0 ${L+W+300} ${CATS.length*H+26}" role="img" aria-label="Position des formations de l'académie dans la répartition nationale">${rows}${ticks}</svg></div>
+   <div class="s" style="display:flex;gap:16px;flex-wrap:wrap;padding:0 14px 10px;font-size:12px;align-items:center"><span><svg width="14" height="14"><circle cx="7" cy="7" r="5" fill="#1f3f80" fill-opacity=".55"/></svg> une formation de l'académie</span><span><svg width="14" height="14"><circle cx="7" cy="7" r="5" fill="#c2410c"/></svg> valeur rare (hors des 90 % centraux)</span><span><svg width="26" height="10"><rect width="26" height="10" fill="#dfe3ea"/></svg> 90 % des formations</span><span><svg width="26" height="10"><rect width="26" height="10" fill="#b9c2d0"/></svg> 50 %</span><span><svg width="10" height="12"><line x1="5" x2="5" y1="0" y2="12" stroke="#55556a" stroke-width="2"/></svg> médiane</span>${AC&&AC.n>=5?`<span><svg width="12" height="10"><path d="M1,1 L11,1 L6,8 Z" fill="#16b378"/></svg> moyenne de l'académie</span>`:""}</div>
+   <div style="overflow-x:auto;border-top:1px solid var(--grid)">${tbl}</div></div>`;
+}
+function posNat2(cx){
+  posNat2.ind=null; const r=D.reg[cx.g]; if(!r) return "";
+  const me=r.peers.find(x=>x.g===cx.g), N=(D.nat||{})[r.grp];
+  if(!N||N.length<30) return `<div class="w"><div class="wt">La formation face aux autres académies</div><p class="empty">Pas de données nationales pour ce groupe.</p></div>`;
+  const AC=D.acad[famA], acm=AC.find(x=>x.a===cx.a), nat=AC.find(x=>x.a==="Moyenne nationale");
+  const pos=CATS.map(c=>{const vals=N.map(x=>x[c]||0).sort((a,b)=>a-b), v=me.gr[c]||0;
+    const p5=qtl(vals,.05),p25=qtl(vals,.25),p75=qtl(vals,.75),p95=qtl(vals,.95);
+    const pct=Math.round(100*(vals.filter(x=>x<v).length+vals.filter(x=>x===v).length/2)/vals.length);
+    const k=v<p5?"tb":v>p95?"te":v<p25?"b":v>p75?"e":"m";
+    const lab={tb:"très bas · rare",te:"très élevé · rare",b:"bas",e:"élevé",m:"dans la moyenne"}[k];
+    return {c,v,pct,k,lab,txt:pct>=50?`supérieure à ${pct} % des formations`:`inférieure à ${100-pct} % des formations`};});
+  const tbl=`<table class="g kvt"><thead><tr><th>Critère</th><th>Cette formation</th><th>Moyenne de l'académie de ${cx.a}</th><th>Moyenne nationale</th><th>Position parmi les ${N.length} formations des autres académies</th></tr></thead><tbody>
+   ${pos.map(p=>`<tr><td>${CAB[p.c].replace(/^./,m=>m.toUpperCase())}</td><td class="num"><strong>${p.v} %</strong></td><td class="num">${acm?Math.round(acm[p.c])+" %":"—"}${acm&&acm.n<5?' <span class="s">(peu de formations)</span>':""}</td><td class="num">${Math.round(nat[p.c])} %</td><td><span class="pz ${p.k}">${p.lab}</span> <span class="s">${p.txt}</span></td></tr>`).join("")}</tbody></table>`;
+  const rare=pos.filter(p=>p.k==="tb"||p.k==="te");
+  const g2=gr=>CATS.map(c=>`${CAB[c].toLowerCase()} ${Math.round(gr[c]||0)} %`).join(", ");
+  const ind=[["N1","Cette formation",g2(me.gr)],["N2",`Moyenne de l'académie de ${cx.a}${acm?` (${acm.n} formations)`:""}`,acm?g2(acm):"—"],["N3",`Moyenne nationale (${nat.n} formations, toutes académies)`,g2(nat)],
+    ["N4",`Position par critère parmi les ${N.length} formations des autres académies`,pos.map(p=>`${CAB[p.c].toLowerCase()} ${p.v} % : ${p.lab}, ${p.txt}`).join(" · ")],
+    ["N5","Valeurs rares (hors des 90 % centraux)",rare.length?rare.map(p=>`${CAB[p.c].toLowerCase()} ${p.v} %`).join(" · "):"aucune"]];
+  posNat2.ind=ind;
+  return `<div class="w"><div class="wt">La formation face aux autres académies · tous les critères</div><div style="overflow-x:auto">${tbl}</div></div>`;
+}
+function synNat(cx){
+  const r=D.reg[cx.g]; if(!r||!posNat2.ind) return "";
+  return synBlock({k:"N:"+cx.g,titre:"la formation face aux autres académies",txt:r.synNat?E(r.synNat).replace(/\[(N\d)\]/g,'<sup>[$1]</sup>'):"",ind:posNat2.ind,
+    src:"Rédigée par Claude pour la maquette, à partir des seuls indicateurs ci-contre. En production : Albert.",
+    vide:"Pas de synthèse dans la maquette pour cette formation. En production, Albert en rédige une pour chaque formation, à partir des indicateurs ci-contre."});
+}
+function acadP(){
+  const famSel=FIL2FAM[acFil]; if(!famSel) return acSel(); famA=famSel;
+  if(!acForm) return acadTout();
+  return acadForm();
+}
+let acView="crit";
+function critTabs(){return `<div class="ctabs" role="tablist" style="padding:0 12px">${CATS.map(c=>`<button type="button" role="tab" class="ctab" data-c="${c}" aria-selected="${acView==="crit"&&c===critA}">${CAB[c].replace(/^./,m=>m.toUpperCase())}</button>`).join("")}<button type="button" role="tab" class="ctab" data-all="1" aria-selected="${acView==="all"}">Tous les critères</button></div>`;}
+function critList(rows,CUTI,NATR,mode,f,me){
+  const c=critA, max=Math.max(...rows.map(x=>x[c]),1), rana=["Bordeaux","Poitiers","Limoges"];
+  const lab=x=>x.a==="RANA"?'RANA <span class="s">(Bordeaux, Poitiers, Limoges)</span>':E(x.a);
+  const cls=x=>mode==="f"?(x._k==="f"?"frow":x.a===f.a?"ownrow":x.a==="RANA"?"ranalite":""):(x.a==="RANA"?"ranarow":rana.includes(x.a)?"rana":"");
+  const ec=x=>{ if(x.n!=null&&x.n<5) return '<span class="s">moins de 5 formations</span>'; return ecart(Math.round(x[c])-Math.round(NATR[c]),10);};
+  const barc=x=>x._k==="f"?"#1f3f80":x.a==="RANA"?(mode==="f"?"#8fbfa8":"#0b6b46"):(mode==="f"?x.a===f.a:rana.includes(x.a))?"#16b378":"#b8c4bd";
+  const acs=rows.filter(x=>x._k!=="f"&&x.a!=="RANA");
+  const nAbove=acs.filter(x=>x[c]>=NATR[c]).length, nBelow=acs.length-nAbove;
+  const nat=`<tr class="natline"><td class="rn"></td><td colspan="4"><span>Moyenne nationale · ${Math.round(NATR[c])} %</span> <span class="s">(au-dessus : ${nAbove} académies · en dessous : ${nBelow})</span></td></tr>`;
+  let phrase="";
+  if(mode==="f"){const v=me.gr[c]||0, plus=acs.filter(x=>x[c]<v).length, moins=acs.filter(x=>x[c]>v).length, own=acs.find(x=>x.a===f.a), N=Math.round(NATR[c]), O=own?Math.round(own[c]):null;
+    const cmp=(a,b)=>a>b?"plus que":a<b?"moins que":"autant que";
+    const part1=plus>=moins?`plus que <strong>${plus} académies sur ${acs.length}</strong>`:`moins que <strong>${moins} académies sur ${acs.length}</strong>`;
+    phrase=`<div class="phr" style="margin:10px 12px 0"><strong>${E(nomF(f,D.forms.filter(x=>x.fl===f.fl)))}</strong> donne <strong>${v} %</strong> ${c==="Résultats scolaires"?"aux résultats scolaires":c==="Méthodes de travail"?"aux méthodes de travail":c==="Savoir-être"?"au savoir-être":c==="Motivation"?"à la motivation":"à l'engagement"} : ${part1}, ${cmp(v,N)} la moyenne nationale (${N} %)${own?` et ${cmp(v,O)} son académie, ${own.a} (${O} %)`:""}.</div>`;}
+  if(mode==="t"){const RA=rows.find(x=>x.a==="RANA"); if(RA){const v=Math.round(RA[c]), N=Math.round(NATR[c]), plus=acs.filter(x=>x[c]<RA[c]).length;
+    const critW={"Résultats scolaires":"aux résultats scolaires","Méthodes de travail":"aux méthodes de travail","Savoir-être":"au savoir-être","Motivation":"à la motivation","Engagement et activités":"à l'engagement"}[c];
+    const rk=a=>1+acs.filter(x=>x[c]>a[c]).length, ord=n=>n===1?"1re":n+"e";
+    const tri=acs.filter(x=>rana.includes(x.a)).sort((a,b)=>b[c]-a[c]).map((x,j)=>`<strong>${x.a}</strong> ${j===0?"est ":""}${ord(rk(x))} (${Math.round(x[c])} %${x.n<5?", moins de 5 formations":""})`);
+    const lst=tri.length>1?tri.slice(0,-1).join(", ")+", "+tri[tri.length-1]:tri.join("");
+    phrase=`<div class="phr" style="margin:10px 12px 0"><strong>La RANA donne en moyenne ${v} % ${critW}</strong> : ${plus>=acs.length/2?`plus que ${plus} académies sur ${acs.length}`:`moins que ${acs.length-plus-acs.filter(x=>Math.round(x[c])===v).length} académies sur ${acs.length}`}, et ${v>N?"plus":v<N?"moins":"autant"} que la moyenne nationale (${N} %). ${lst}.</div>`;}}
+  return `${phrase}<div style="overflow-x:auto;max-height:60vh;margin-top:8px"><table class="g clist"><thead><tr><th class="rn"></th><th>${mode==="f"?"Académie ou formation":"Académie"}</th><th>Formations</th><th>Poids</th><th>Écart à la moyenne nationale</th></tr></thead><tbody>
+   ${rows.map((x,i)=>(i===CUTI?nat:"")+`<tr class="${cls(x)}"><td class="rn">${i+1}</td><td>${lab(x)}${mode==="f"&&x._k==="a"&&x.a===f.a?' <span class="ch grey" style="padding:0 5px">son académie</span>':""}</td><td class="num">${x.n??""}</td><td><div class="cb2"><i style="width:${Math.max(2,240*x[c]/max)}px;background:${barc(x)}${x.n!=null&&x.n<5?";opacity:.45":""}"></i><span${x.n!=null&&x.n<5?' class="s"':""}>${Math.round(x[c])} %</span></div></td><td>${ec(x)}</td></tr>`).join("")}${CUTI<0?nat:""}
+  </tbody></table></div>`;
+}
+function legInter(NATR,f){
+  return `<div class="natleg" style="padding:8px 12px 0"><span class="nl"></span><span><strong>Moyenne nationale</strong> (${NATR.n} formations, toutes académies) : ${CATS.map(c=>`${CAB[c].toLowerCase()} ${Math.round(NATR[c])} %`).join(" · ")}</span></div>
+  <div class="s" style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;font-size:12px;padding:6px 12px 10px"><span><span class="pz e">+16 pts</span> au moins 10 points au-dessus ${f?"de la moyenne comparée":"de la moyenne nationale"}</span><span><span class="pz b">−10 pts</span> au moins 10 points en dessous</span><span style="color:var(--muted)"><i>gris</i> : académie de moins de 5 formations, moyenne trop fragile</span></div>`;
+}
+function acadForm(){
+  const f=D.forms.find(x=>x.g===acForm), r=D.reg[acForm]; if(!f||!r){acForm="";return acadTout();}
+  const me=r.peers.find(x=>x.g===acForm);
+  const cx={g:f.g,e:f.e,a:f.a,fam:famA,voie:f.voie};
+  const fromPt=ctx&&ctx.pi!=null&&ctx.g===acForm?ctx:null;
+  const ban=`<div class="ctxban"><span>${fromPt?"Depuis le point d'attention":"Formation sélectionnée"} : <strong>${E(nomF(f,D.forms.filter(x=>x.fl===f.fl)))}</strong> (académie de ${f.a})${fromPt&&fromPt.ref?`<br><span style="color:var(--muted)">Référence du point : ${E(fromPt.ref)}</span>`:""}</span>${fromPt?`<button type="button" class="navb" data-back="${fromPt.pi}">← Retour au point</button>`:""}</div>`;
+  const AC=D.acad[famA];
+  const NATR=AC.find(x=>x.a==="Moyenne nationale");
+  const rows=AC.filter(x=>x.a!=="Moyenne hors région"&&x.a!=="Moyenne nationale").map(x=>({...x,_k:"a"})).concat([{a:"▶ "+nomF(f,D.forms.filter(x=>x.fl===f.fl)),n:null,_k:"f",...Object.fromEntries(CATS.map(c=>[c,me.gr[c]||0]))}]).sort((a,b)=>b[critA]-a[critA]);
+  const cell=(x,c)=>{const v=Math.round(x[c]); if(x._k==="f") return `<td class="num">${v} %</td>`;
+    const dv=(me.gr[c]||0)-Math.round(x[c]); if(x.n<5) return `<td class="num few" title="Moins de 5 formations : moyenne trop fragile">${v} %</td>`;
+    return `<td class="num">${v} % ${ecart(dv,10)}</td>`;};
+  const max=Math.max(...rows.map(x=>x[critA]));
+  const CUTF=rows.findIndex(x=>x[critA]<NATR[critA]);
+  const tbl=`<table class="g"><thead><tr><th class="rn"></th><th>Académie</th><th>Formations</th>${CATS.map(c=>`<th class="sortable${c===critA?" sorted":""}" data-c="${c}" title="Trier par ${CAB[c].toLowerCase()}">${CAB[c]}${c===critA?" ↓":""}</th>`).join("")}</tr></thead><tbody>
+   ${rows.map((x,i)=>`<tr class="${i===CUTF?"cutline ":""}${x._k==="f"?"frow":x._k==="a"&&x.a===f.a?"ownrow":x.a==="RANA"?"ranalite":""}"><td class="rn">${i+1}</td><td>${x.a==="RANA"?"RANA <span class=\"s\">(Bordeaux, Poitiers, Limoges)</span>":E(x.a)}${x._k==="a"&&x.a===f.a?' <span class="ch grey" style="padding:0 5px">son académie</span>':""}</td><td class="num">${x.n??""}</td>${CATS.map(c=>cell(x,c)).join("")}</tr>`).join("")}</tbody></table>`;
+  const rank=rows.map((x,ri)=>(ri===CUTF?`<div class="cutr"><span>moyenne nationale · ${Math.round(NATR[critA])} %</span></div>`:"")+`<div class="mini" style="margin:3px 0;font-size:12px${x._k==="f"?";font-weight:600;color:#1f3f80":x.a===f.a?";font-weight:600":""}"><span style="width:130px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${E(x.a)}">${E(x.a)}</span><i style="width:${Math.max(2,110*x[critA]/max)}px;background:${x._k==="f"?"#1f3f80":x.a===f.a?"#16b378":x.a==="RANA"?"#8fbfa8":"#b8c4bd"}"></i><span style="white-space:nowrap">${Math.round(x[critA])} %</span></div>`).join("");
+  const pos=posNat2(cx);
+  return `${acSel()}${ban}
+  <div class="w"><div class="wt">Comparaison inter-académique · ${FAML(famA)} (${NATR.n} formations)</div>
+  ${critTabs()}
+  ${acView==="all"?`<div class="s" style="padding:8px 12px 0">Écart : cette formation moins la moyenne de l'académie.</div><div style="overflow-x:auto;max-height:60vh;margin-top:6px">${tbl}</div>`:critList(rows,CUTF,NATR,"f",f,me)}
+  ${legInter(NATR,acView==="all")}</div>
+  ${pos}
+  ${synNat(cx)}`;
+}
+function acadTout(){
+  let acadSel=null; ctx=null;
+  if(acForm.startsWith("ACAD:")){acadSel=acForm.slice(5); if(ctx&&ctx.sel) ctx=null;}
+  else if(acForm){const f=D.forms.find(x=>x.g===acForm); ctx={pi:null,g:f.g,e:f.e,a:f.a,fam:famA,voie:f.voie,cat:null,ref:"",sel:true};} else if(ctx&&ctx.sel) ctx=null;
+  const rows=D.acad[famA].filter(r=>r.a!=="Moyenne hors région"&&r.a!=="Moyenne nationale").sort((a,b)=>b[critA]-a[critA]);
+  const NATR=D.acad[famA].find(r=>r.a==="Moyenne nationale");
+  const CUT=rows.findIndex(r=>r[critA]<NATR[critA]);
+  const max=Math.max(...rows.map(r=>r[critA]));
+  const rana=["Bordeaux","Poitiers","Limoges"];
+  const cx=ctx&&ctx.fam===famA?ctx:null; const me=cx&&D.reg[cx.g]?D.reg[cx.g].peers.find(x=>x.g===cx.g):null;
+  const ban=cx?`<div class="ctxban"><span>${cx.sel?"Formation située":"Depuis le point d'attention"} : <strong>${E(cx.e)}</strong> (${cx.a})${me?` · ${CAB[critA].toLowerCase()} ${me.gr[critA]||0} %`:""}${cx.voie==="Apprentissage"?" · formation en apprentissage : la comparaison porte sur les formations sous statut scolaire":""}${cx.cat==="D"||cx.cat==="C"?`<br><span style="color:var(--muted)">Référence du point : ${E(cx.ref)}</span>`:""}</span>${cx.sel?"":`<button type="button" class="navb" data-back="${cx.pi}">← Retour au point</button>`}</div>`:"";
+  return `${acSel()}${ban}${cx&&D.reg[cx.g]?posNat(cx):""}${acadSel?posAcad(acadSel):""}
+  <div class="w"><div class="wt">Comparaison inter-académique · ${FAML(famA)} (${NATR.n} formations)</div>
+  ${critTabs()}
+  ${acView==="all"?`<div style="overflow-x:auto;max-height:60vh;margin-top:8px"><table class="g"><thead><tr><th class="rn"></th><th>Académie</th><th>Formations</th>${CATS.map(c=>`<th class="sortable${c===critA?" sorted":""}" data-c="${c}" title="Trier par ${CAB[c].toLowerCase()}">${CAB[c]}${c===critA?" ↓":""}</th>`).join("")}</tr></thead><tbody>${rows.map((r,i)=>`<tr class="${i===CUT?"cutline ":""}${(cx&&r.a===cx.a)||(acadSel&&r.a===acadSel)?"ctxrow":r.a==="RANA"?"ranarow":rana.includes(r.a)?"rana":r.a==="Moyenne nationale"?"natsep":""}"><td class="rn">${i+1}</td><td>${r.a==="RANA"?"RANA <span class=\"s\">(Bordeaux, Poitiers, Limoges)</span>":r.a}</td><td class="num">${r.n}</td>${CATS.map(c=>{const v=Math.round(r[c]),dv=v-Math.round(NATR[c]);if(r.a==="Moyenne nationale")return `<td class="num">${v} %</td>`;if(r.n<5)return `<td class="num few" title="Moins de 5 formations : moyenne trop fragile pour être comparée">${v} %</td>`;return `<td class="num">${v} % ${ecart(dv,10)}</td>`}).join("")}</tr>`).join("")}</tbody></table></div>`:critList(rows,CUT,NATR,"t")}
+  ${legInter(NATR)}</div>
+  ${synth()}
+  <p class="s" style="color:var(--muted);font-size:12px">Le seuil est plus bas que dans la comparaison régionale (20 points) car une moyenne d'académie lisse les écarts entre formations. Cette coloration situe les académies ; elle ne produit pas de point d'attention.</p>
+  <p class="s" style="color:var(--muted);font-size:12px">La comparaison se fait par famille d'analyse. Dans la maquette, deux familles sont disponibles ; en production, chaque famille définie avec vous aura la sienne. Données réelles 2026 : 705 fiches copiées dans toutes les académies. Les académies avec peu de formations ont des moyennes très sensibles à une seule grille (le nombre de formations est indiqué).</p>`;
+}
+let RG=null, addCat=null;
+const CATDESC={B:"Ce que la procédure Parcoursup impose ou garantit",A:"La cohérence de la fiche avec elle-même",C:"La fiche comparée aux formations de la même famille dans la région",D:"La fiche comparée aux formations comparables des autres académies",E:"La fiche comparée aux autres sites du même établissement",G:"La clarté et la qualité des textes destinés aux candidats",F:"Ce qui a changé par rapport à la fiche 2026"};
+const CATORD=["B","A","C","D","E","G","F"];
+function initRG(){ if(RG) return; if(RG_TABLE){RG=RG_TABLE;return;} const R=(cat,nom,mode,labs,extra={})=>({cat,nom,mode,labs,actif:true,statut:"Active",auteur:"Paramétrage initial",...extra}); RG=[
+ R("B","Une formation en apprentissage ne présente pas d'épreuves de sélection : l'admission est garantie avec un contrat.","calc",["Tests écrits de sélection en apprentissage","Entretien présenté comme épreuve de sélection"]),
+ R("B","Les informations destinées au candidat ne renvoient pas à une session antérieure.","calc",["Information datée de 2025"]),
+ R("A","Une épreuve déclarée figure dans la grille d'analyse.","calc",["Épreuve déclarée absente de la grille"]),
+ R("A","Les conseils aux candidats ne contredisent pas la grille d'analyse.","ia",["Conseils contraires à la grille"]),
+ R("A","Chaque critère est rangé dans la rubrique qui correspond à ce qu'il évalue.","ia",["Méthodes évaluées par des notes","Lettre de motivation classée en méthodes"]),
+ R("A","Chaque critère précise l'élément évalué.","calc",["Élément évalué vide"]),
+ R("A","Aucun critère n'est affiché avec un poids presque nul.","calc",["Critères à 1 %","Lettre de motivation à 1 %"]),
+ R("C","Un critère ne pèse pas nettement plus, ou nettement moins, que dans les formations de la même famille de la région.","calc",[],{cats:"C"}),
+ R("D","Un critère n'a pas un poids rare parmi les formations comparables des autres académies.","calc",[],{cats:"D"}),
+ R("E","Une même formation proposée sur plusieurs sites d'un établissement a la même grille partout.","calc",[],{cats:"E"}),
+ R("G","Les conseils aux candidats sont suffisamment développés.","calc",["Conseils très courts"]),
+ R("G","Les conseils aux candidats portent sur la candidature, pas sur le programme de la formation.","ia",["Conseils hors sujet"]),
+ R("G","La présentation n'est pas la copie de celle d'un autre établissement.","calc",["Présentation identique à un autre établissement"]),
+ R("G","Les éléments évalués correspondent à la formation.","ia",["Liste de spécialités générique"]),
+ R("F","Un critère a changé de poids de façon importante.","calc",[],{f:true}),
+ R("F","Une pièce demandée a été retirée (par exemple la lettre de motivation).","calc",[],{f:true}),
+ R("F","Les conseils aux candidats ont été mis à jour quand la grille a changé.","ia",[],{f:true})];
+}
+function trier(txt,cat){
+  // Maquette : tri simulé par mots-clés. En production : premier filtre par mots-clés, puis classement par Albert.
+  if(["C","D","E"].includes(cat)) return {k:"calc",why:"Cette catégorie compare la fiche à d'autres formations : l'IA qui lit une fiche ne voit pas les autres. La règle doit être calculée."};
+  const t=txt.toLowerCase();
+  const chiffre=/\d|%|pour ?cent|moyenne|médiane|plus de|moins de|dépass|supérieur|inférieur|au-dessus|en dessous|nombre de|autres formations|autres établissements|autres académies|par rapport aux/.test(t);
+  const flou=/trop |pas assez|beaucoup|peu de|excessi|insuffisan/.test(t);
+  if(chiffre) return {k:"calc",why:"Cette règle fait intervenir des chiffres, un seuil ou une comparaison entre fiches : elle sera exacte et reproductible si elle est calculée."};
+  if(flou) return {k:"flou",why:"La formulation laisse une part d'appréciation (« trop », « peu »…). Précisez-la :",alt:["Question de texte : « Les conseils aux candidats expliquent comment la grille est appliquée. »","Règle à calculer : « Signaler quand un critère dépasse un poids donné (à fixer avec l'administrateur). »"]};
+  return {k:"texte",why:"Cette règle se vérifie en lisant une fiche : elle peut être appliquée par l'IA."};
+}
+let triRes=null;
+function regles(){
+  initRG();
+  const mode=m=>m==="ia"?'<span class="md ia" title="Appliquée par Albert, qui lit le texte des fiches ; chaque point cite le passage exact">lue par l’IA</span>':m==="admin"?'<span class="md ad">demandée à l’administrateur</span>':'<span class="md ca" title="Appliquée par l’outil, sans IA, de façon reproductible">calculée</span>';
+  const st=r=>r.statut==="En essai"?'<span class="ch blue">en essai</span>':r.statut==="Demandée"?'<span class="ch grey">en attente</span>':r.f?'<span class="s">à partir de la session 2027</span>':"";
+  const lab=c=>c==="F"?"Évolution 2026 → 2027":CATN[c];
+  const chip=c=>`<strong>${catChip(c)}</strong>`;
+  const tri=triRes?`<div class="tri ${triRes.r.k}"><strong>${triRes.r.k==="texte"?"Question de texte":triRes.r.k==="calc"?"Règle à calculer":"Formulation à préciser"}</strong> · ${E(triRes.r.why)}
+      ${triRes.r.alt?`<ul>${triRes.r.alt.map(a=>`<li>${E(a)}</li>`).join("")}</ul>`:""}
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">${triRes.r.k==="texte"?`<button type="button" class="navb" id="nr-essai">Ajouter en essai</button>`:triRes.r.k==="calc"?`<button type="button" class="navb" id="nr-admin">Transmettre à l'administrateur</button><button type="button" class="navb ghost" id="nr-force">Essayer quand même en lecture par l'IA</button>`:`<button type="button" class="navb ghost" id="nr-retour">Reformuler</button>`}</div>
+      <div class="s" style="margin-top:6px">Maquette : tri simulé par mots-clés. En production, Albert classe la règle et vous pouvez passer outre (le choix est tracé).</div></div>`:"";
+  const form=c=>`<div class="addform"><label class="s" for="nr-txt">Que faut-il vérifier ? Écrivez la règle comme vous l'expliqueriez à un collègue.</label>
+     <textarea id="nr-txt" rows="3" placeholder="Exemple : les conseils aux candidats indiquent la date des journées portes ouvertes.">${E(triRes?triRes.txt:"")}</textarea>
+     <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><label class="s" for="nr-per">Formations concernées</label><select id="nr-per"><option>Toutes</option><option>BTS MCO</option><option>Licences de droit</option><option>Formations en apprentissage</option><option>Formations sous statut scolaire</option></select>
+      <label class="s" for="nr-pr">Priorité</label><select id="nr-pr"><option>Moyenne</option><option>Haute</option><option>Basse</option></select></div>
+     ${tri||`<div style="display:flex;gap:8px"><button type="button" class="navb" id="nr-ok" data-c="${c}">Vérifier la règle</button><button type="button" class="navb ghost" id="nr-cancel">Annuler</button></div>`}</div>`;
+  return `<div class="w"><div class="wt">Comment les points d'attention sont produits</div><div class="cw">
+   <p style="margin:0">Les règles sont rangées par catégorie, avec les mêmes couleurs que dans la page Points d'attention : chacune dit <strong>par rapport à quoi</strong> une fiche est examinée. Une règle <span class="md ca">calculée</span> est appliquée par l'outil, sans IA. Une règle <span class="md ia">lue par l'IA</span> est appliquée par Albert, qui lit les fiches et cite le passage exact. Une règle ajoutée est d'abord vérifiée : question de texte, elle part en essai ; règle à calculer, elle est transmise à l'administrateur.</p></div></div>
+  ${CATORD.map(c=>{const L=RG.filter(r=>r.cat===c);return `<details class="cat c-${c}"${openCats.has(c)?" open":""} data-c="${c}"><summary>${chip(c)}<span class="cd">${CATDESC[c]}</span><span class="cn">${L.length} règle${L.length>1?"s":""}</span></summary>
+    <div class="cb"><ul class="rl">${L.map(r=>{const i=RG.indexOf(r);return `<li class="${r.actif?"":"off"}"><input type="checkbox" class="rg-act" data-i="${i}" ${r.actif?"checked":""} aria-label="Activer la règle"><span class="rt">${E(r.nom)}${r.auteur!=="Paramétrage initial"?`<span class="s"> · ajoutée par ${E(r.auteur)}, ${E(r.per)}</span>`:""}</span>${st(r)}${mode(r.mode)}</li>`}).join("")}</ul>
+    ${addCat===c?form(c):`<button type="button" class="navb addb" data-c="${c}">+ Ajouter une règle</button>`}</div></details>`}).join("")}
+  <p class="s" style="color:var(--muted);font-size:12px">Les réglages techniques des règles calculées restent gérés par l'administrateur de l'outil. Dans la maquette, rien n'est enregistré.</p>`;
+}
+let openCats=new Set();
+const PAGES={dash:["Tableau de bord",dash],forms:["Formations",forms],pts:["Points d'attention",pts],acad:["Comparaison inter-académique",acadP],hist:["Historique",hist],regles:["Règles de détection",regles]};
+function bindNav(root){
+  root.querySelectorAll("button.navb[data-nav]").forEach(b=>b.onclick=()=>{
+    const g=b.dataset.g, d=b.dataset.nav;
+    if(b.dataset.pt!=null){goFromPoint(+b.dataset.pt,d);return;}
+    fAcad="";fType="";fFil="";fVoie="";fFam="";fQ="";fCat=""; ctx=null;
+    if(d==="pts"){fQ=g; selP=null; page="pts";}
+    else if(d==="reg"){selF=g; page="forms";}
+    else {const f=D.forms.find(x=>x.g===g); famA=f.fam; acType=f.tf; acFil=f.fl; acForm=g; acView="crit"; page="acad";}
+    render(); document.getElementById("view").scrollTop=0; if(d==="reg") document.getElementById("cmp-reg")?.scrollIntoView();
+  });
+}
+function render(){
+  const v=document.getElementById("view"); v.innerHTML=PAGES[page][1]();
+  document.getElementById("crumb").textContent="› "+PAGES[page][0];
+  document.querySelectorAll(".left button").forEach(b=>b.setAttribute("aria-current",b.dataset.p===page?"page":"false"));
+  bindFilters();
+  v.querySelectorAll(".rtab").forEach(b=>b.onclick=()=>{if(b.dataset.all){regAll=true;}else{regAll=false;regC=b.dataset.c;}render();});
+  v.querySelectorAll(".ctab:not(.rtab)").forEach(b=>b.onclick=()=>{if(b.dataset.all){acView="all";}else{acView="crit";critA=b.dataset.c;}render();});
+  v.querySelectorAll("#last5 tr[data-g5]").forEach(r=>r.onclick=()=>{fAcad="";fType="";fFil="";fVoie="";fFam="";fQ="";selF=r.dataset.g5;page="forms";render();});
+  v.querySelectorAll(".rg-act").forEach(x=>x.onchange=()=>{const r=RG[+x.dataset.i];r.actif=x.checked;ecrire("Regles",r._rid,[[["Statut"],x.checked?(r.statut||"Active"):"Désactivée"]]);render();});
+  v.querySelectorAll("details.cat").forEach(d=>d.ontoggle=()=>{d.open?openCats.add(d.dataset.c):openCats.delete(d.dataset.c);});
+  v.querySelectorAll(".addb").forEach(x=>x.onclick=()=>{addCat=x.dataset.c;openCats.add(addCat);triRes=null;render();setTimeout(()=>document.getElementById("nr-txt")?.focus(),0);});
+  const val=()=>({txt:(document.getElementById("nr-txt")?.value||"").trim(),per:document.getElementById("nr-per")?.value,prio:document.getElementById("nr-pr")?.value});
+  const nc=document.getElementById("nr-cancel"); if(nc) nc.onclick=()=>{addCat=null;triRes=null;render();};
+  const nk=document.getElementById("nr-ok"); if(nk) nk.onclick=()=>{const f=val(); if(!f.txt){document.getElementById("nr-txt").focus();return;} triRes={...f,r:trier(f.txt,addCat)}; render();};
+  const add=(mode,statut)=>{RG.push({cat:addCat,nom:triRes.txt,mode,labs:[],actif:true,statut,auteur:"vous, aujourd'hui",per:triRes.per,prio:triRes.prio,f:addCat==="F"});
+    ajouter("Regles",[[["Catégorie","Categorie"],addCat==="F"?"Évolution 2026 → 2027":CATN[addCat]],[["Règle","Intitule"],triRes.txt],[["Application","Mode"],mode==="ia"?"Lue par l'IA":"À calculer (administrateur)"],
+      [["Statut"],statut],[["Formations concernées","Perimetre"],triRes.per],[["Priorité","Priorite"],triRes.prio],[["Ajoutée par","Auteur"],"Agent (outil)"],[["Ajoutée le","Ajoutee_le"],Math.floor(Date.now()/86400000)*86400]]);
+    addCat=null; triRes=null; render();};
+  const ne=document.getElementById("nr-essai"); if(ne) ne.onclick=()=>add("ia","En essai");
+  const nf=document.getElementById("nr-force"); if(nf) nf.onclick=()=>add("ia","En essai");
+  const na=document.getElementById("nr-admin"); if(na) na.onclick=()=>add("admin","Demandée");
+  const nr=document.getElementById("nr-retour"); if(nr) nr.onclick=()=>{triRes=null;render();};
+  v.querySelectorAll(".navb[data-back]").forEach(b=>b.onclick=()=>{selP=+b.dataset.back; const p=D.pts[selP]; fCat=""; page="pts"; ctx=null; render();});
+  document.querySelectorAll(".catb").forEach(b=>b.onclick=()=>{fCat=b.dataset.k;render();});
+  const c2=document.getElementById("ca2");
+  const at=document.getElementById("ac-t"); if(at) at.onchange=()=>{acType=at.value; const fs=D.forms.filter(f=>f.tf===acType); const m=new Map(); fs.forEach(f=>m.set(f.fl,(m.get(f.fl)||0)+1)); const ent=[...m.entries()].sort((a,b)=>b[1]-a[1]); acFil=(ent.find(([f])=>FIL2FAM[f])||ent[0])[0]; acForm=""; ctx=null; render();};
+  const af=document.getElementById("ac-f"); if(af) af.onchange=()=>{acFil=af.value; acForm=""; ctx=null; render();};
+  const ax=document.getElementById("ac-x"); if(ax) ax.onchange=()=>{acForm=ax.value; render();};
+  v.querySelectorAll(".navb[data-sit]").forEach(b=>b.onclick=()=>{acForm=b.dataset.sit; render(); document.getElementById("view").scrollTop=0;}); if(c2)c2.onchange=()=>{critA=c2.value;render();}; document.querySelectorAll("th.sortable").forEach(h=>h.onclick=()=>{critA=h.dataset.c;render();}); 
+  v.querySelectorAll(".syn-st").forEach(x=>x.onchange=()=>{const k=x.dataset.k;synSt[k]=x.value;synEcrire(k,x.value,null);render();});
+  v.querySelectorAll(".syn-note").forEach(x=>{x.oninput=()=>{synNt[x.dataset.k]=x.value;};x.onchange=()=>synEcrire(x.dataset.k,null,x.value);});
+  bindNav(v);
+  const ft=document.getElementById("ftog"); if(ft) ft.onclick=()=>{fOpen=!fOpen;render();};
+  document.querySelectorAll(".syn sup").forEach(x=>x.onclick=()=>{const ids=(x.textContent.match(/[IJRN]\d/g)||[]);document.querySelectorAll(".ind").forEach(i=>i.classList.toggle("hl",ids.includes(i.id.slice(4))));});
+  v.querySelectorAll("#tf tr[data-g]").forEach(r=>r.onclick=()=>{selF=r.dataset.g;render();});
+  v.querySelectorAll("tr[data-pt]").forEach(r=>r.onclick=e=>{if(e.target.closest("select,input"))return; selP=+r.dataset.pt; if(page!=="pts"){page="pts";render();return;} v.querySelectorAll("#tp tr").forEach(x=>x.classList.toggle("on",x===r)); document.getElementById("wid").innerHTML=widget(D.pts[selP]); bindNav(document.getElementById("wid"));});
+  v.querySelectorAll("select.cell").forEach(s=>s.onchange=()=>{const p=D.pts[+s.dataset.i];p.suivi=s.value;p.agent="Vous";p.date="aujourd'hui";ecrire("Points",p._rid,[[["Suivi"],s.value]]);render();});
+  v.querySelectorAll("input.cell").forEach(s=>s.oninput=()=>{D.pts[+s.dataset.c].com=s.value;});
+}
+document.querySelectorAll(".left button").forEach(b=>b.onclick=()=>{page=b.dataset.p;ctx=null;render();});
+document.getElementById("btog").onclick=()=>{bOpen=!bOpen;document.getElementById("banner").classList.toggle("open",bOpen);};
+function synEcrire(k,statut,note){
+  if(k.startsWith("I:")){const ch=[];if(statut!=null)ch.push([["Relecture"],statut]);if(note!=null)ch.push([["Note de relecture","Note"],note]);ecrire("Syntheses_familles",GX.synf&&GX.synf[k.slice(2)],ch);return;}
+  const g=k.slice(2), r=D.reg[g]; if(!r) return; const nat=k.startsWith("N:");
+  const ch=[]; if(statut!=null) ch.push([nat?["Relecture (autres académies)","Statut_synthese_autres_academies"]:["Relecture de la synthèse","Statut_synthese"],statut]);
+  if(note!=null) ch.push([nat?["Note de relecture (autres académies)","Note_relecture_autres_academies"]:["Note de relecture","Note_relecture"],note]);
+  ecrire("Grilles_region",r._rid,ch);
+}
+function compteurs(){
+  document.getElementById("n-f").textContent=D.forms.length;document.getElementById("n-p").textContent=D.pts.length;document.getElementById("n-h").textContent=D.hist.length;
+  if(DANS_GRIST){const t=document.querySelector(".left .tbls");t.innerHTML='<div class="h" style="padding:6px 16px">Tables du document</div>'+[["Formations","Formations"],["Points","Points"],["Champs des fiches","Champs_fiches"],["Historique","Historique"],["Grilles nationales","Grilles_nationales"],["Grilles de la région","Grilles_region"],["Règles","Regles"]].map(([l,t])=>`<div><span>${l}</span><span>${nRows(t).toLocaleString("fr-FR")}</span></div>`).join("");}
+}
+async function demarrer(){
+  try{
+    if(DANS_GRIST){
+      if(!demarrer.pret){grist.ready({requiredAccess:"full"}); demarrer.pret=true;}
+      [D,FI]=await chargerGrist(); RG=null;
+      document.querySelector(".top .tag").hidden=true;
+      const h=new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
+      const b=document.getElementById("banner"); b.classList.remove("err","open");
+      b.querySelector(".blong").innerHTML=`Données lues dans le document Grist à ${h}. Les statuts de suivi, la relecture des synthèses et les règles modifiés ici sont enregistrés dans le document.<button type="button" class="rl" id="reload">Actualiser</button>`;
+      b.querySelector(".bshort").innerHTML=`Document Grist · lu à ${h} <button type="button" class="rl" id="reload2">Actualiser</button>`;
+      ["reload","reload2"].forEach(id=>document.getElementById(id).onclick=demarrer);
+    } else {
+      const [d,f]=await Promise.all([fetch("grist_demo.json").then(r=>r.json()),fetch("grist_fiches.json").then(r=>r.json())]); D=d; FI=f;
+    }
+    compteurs(); render();
+  }catch(e){document.getElementById("view").innerHTML=`<p class="empty">Les données n'ont pas pu être chargées${DANS_GRIST?" depuis le document Grist":""} : ${E(e.message||e)}. Vérifiez que le widget a l'accès « complet » au document, puis rechargez.</p>`;}
+}
+demarrer();
+</script>
+</body></html>
