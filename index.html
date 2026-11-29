@@ -66,6 +66,7 @@ table.g td.diff{background:#fff1d6}
 table.g th.sortable{cursor:pointer}
 table.g th.sortable:hover{background:#e9e9ee}
 table.g th.sorted{color:#0b6b46;font-weight:600}
+table.g th.fsort{cursor:pointer;user-select:none} table.g th.fsort:hover{background:#e9e9ee}
 table.g td.et2{max-width:340px}
 table.g td.wrap2{white-space:normal;max-width:none;line-height:1.35;padding-top:5px;padding-bottom:5px}
 table.g.kv th{position:static;width:110px;vertical-align:top;background:#f4f4f6}
@@ -383,7 +384,7 @@ const PR={hi:["Haute","hi"],mid:["Moyenne","mid"],lo:["Basse","lo"]};
 const SU={"À voir":"grey","Échange à prévoir":"mid","Échange en cours":"blue","Clos":"ok","":"grey"};
 const ch=(t,c)=>t?`<span class="ch ${c}">${E(t)}</span>`:"";
 function suiviSel(p,i){return `<select class="cell" data-i="${i}" aria-label="Statut de suivi">${["À voir","Échange à prévoir","Échange en cours","Clos"].map(o=>`<option${o===p.suivi?" selected":""}>${o}</option>`).join("")}</select>`;}
-let fType="", fFil="", fVoie="", fQ="", fCat="", ctx=null;
+let fType="", fFil="", fVoie="", fQ="", fCat="", ctx=null, fSort={k:null,dir:1};
 function goFromPoint(i,dest){
   const p=D.pts[i]; ctx={pi:i,g:p.g,e:p.e,a:p.a,fam:p.fam,ref:p.ref,cat:p.cat,voie:(D.forms.find(f=>f.g===p.g)||{}).voie};
   if(dest==="acad"){ famA=p.fam; const ff=D.forms.find(f=>f.g===p.g); if(ff){acType=ff.tf; acFil=ff.fl; acForm=D.reg[p.g]?p.g:"";} const m=(p.val||"").match(/^(.+?) : \d+ %/); if(m&&CATS.includes(m[1])) critA=m[1]; page="acad"; }
@@ -473,11 +474,16 @@ function dash(){
   <div class="w"><div class="wt">5 dernières formations paramétrées</div><div class="wb"><table class="g" id="last5"><thead><tr><th class="rn"></th><th>Paramétrée le</th><th>Code</th><th>Établissement</th><th>Filière</th><th>Académie</th><th>Points</th></tr></thead><tbody>${last5.map((f,i)=>`<tr data-g5="${f.g}"><td class="rn">${i+1}</td><td>${FD(f.d)}</td><td>${f.g}</td><td class="et2" title="${E(f.e)}">${E(f.e)}</td><td class="et" title="${E(f.fl)}">${E(f.fl)}</td><td>${f.a}</td><td class="num">${ptsCell(f.np,f.fam)}</td></tr>`).join("")}</tbody></table></div></div>`;
 }
 function forms(){
-  const F=filt(D.forms).slice().sort((a,b)=>(b.dt||"").localeCompare(a.dt||"")||a.e.localeCompare(b.e));
+  // Tri par défaut : scolaire puis apprentissage, code croissant ; clic sur un en-tête : croissant → décroissant → défaut
+  const VO=f=>f.voie==="Apprentissage"?1:0, def=(a,b)=>VO(a)-VO(b)||(+a.g)-(+b.g);
+  const CK={g:(a,b)=>(+a.g)-(+b.g),e:(a,b)=>a.e.localeCompare(b.e,"fr"),a:(a,b)=>a.a.localeCompare(b.a,"fr"),fl:(a,b)=>a.fl.localeCompare(b.fl,"fr"),
+    voie:(a,b)=>VO(a)-VO(b),d:(a,b)=>(a.dt||"").localeCompare(b.dt||""),nmod:(a,b)=>(a.nmod||0)-(b.nmod||0),np:(a,b)=>(a.np||0)-(b.np||0)};
+  const F=filt(D.forms).slice().sort(fSort.k?(a,b)=>{ if(fSort.k==="d"&&!a.dt!==!b.dt) return a.dt?-1:1; return fSort.dir*CK[fSort.k](a,b)||def(a,b);}:def);
+  const TH=(k,l,t)=>`<th class="fsort${fSort.k===k?" sorted":""}" data-fs="${k}" title="${t||"Trier"} (clic : croissant, décroissant, puis tri par défaut)">${l}${fSort.k===k?(fSort.dir>0?" ↑":" ↓"):""}</th>`;
   if(!selF||!F.find(f=>f.g===selF)) selF=F[0]?.g;
   return `<div class="w"><div class="wt">Formations · ${filt(D.forms).length} lignes${filters()}</div></div>
   <div class="split" style="grid-template-columns:minmax(0,2.7fr) minmax(0,1fr)">
-   <div class="w" style="max-height:62vh"><div class="wt">Formations</div><div class="wb"><table class="g" id="tf"><thead><tr><th class="rn"></th><th>Code</th><th>Établissement</th><th>Académie</th><th>Filière</th><th>Voie</th><th>Paramétrée ↓</th><th title="Champs modifiés depuis le paramétrage">Champs</th><th>Points</th></tr></thead><tbody>${F.map((x,i)=>`<tr data-g="${x.g}" class="${x.g===selF?"on":""}"><td class="rn">${i+1}</td><td>${x.g}</td><td class="et" title="${E(x.e)}">${E(x.e)}</td><td>${x.a}</td><td class="et" title="${E(x.tf)} · ${E(x.fl)}">${E(x.fl)}</td><td title="${x.voie}">${x.voie==="Apprentissage"?"Apprent.":x.voie}</td><td>${paramCell(x)}</td><td class="num">${x.st==="Paramétrée"?x.nmod:""}</td><td class="num">${ptsCell(x.np,x.fam)}</td></tr>`).join("")}</tbody></table></div></div>
+   <div class="w" style="max-height:62vh"><div class="wt">Formations</div><div class="wb"><table class="g" id="tf"><thead><tr><th class="rn"></th>${TH("g","Code")}${TH("e","Établissement")}${TH("a","Académie")}${TH("fl","Filière")}${TH("voie","Voie")}${TH("d","Paramétrée")}${TH("nmod","Champs","Champs modifiés depuis le paramétrage")}${TH("np","Points")}</tr></thead><tbody>${F.map((x,i)=>`<tr data-g="${x.g}" class="${x.g===selF?"on":""}"><td class="rn">${i+1}</td><td>${x.g}</td><td class="et" title="${E(x.e)}">${E(x.e)}</td><td>${x.a}</td><td class="et" title="${E(x.tf)} · ${E(x.fl)}">${E(x.fl)}</td><td title="${x.voie}">${x.voie==="Apprentissage"?"Apprent.":x.voie}</td><td>${paramCell(x)}</td><td class="num">${x.st==="Paramétrée"?x.nmod:""}</td><td class="num">${ptsCell(x.np,x.fam)}</td></tr>`).join("")}</tbody></table></div></div>
    ${ficheF(selF)}
   </div>
   ${regional(selF)}`;
@@ -884,13 +890,14 @@ Diagnostic : ${E(JSON.stringify({familles:Object.keys(D.acad||{}),groupes_nation
   const ft=document.getElementById("ftog"); if(ft) ft.onclick=()=>{fOpen=!fOpen;render();};
   document.querySelectorAll(".syn sup").forEach(x=>x.onclick=()=>{const ids=(x.textContent.match(/[IJRN]\d/g)||[]);document.querySelectorAll(".ind").forEach(i=>i.classList.toggle("hl",ids.includes(i.id.slice(4))));});
   v.querySelectorAll("#tf tr[data-g]").forEach(r=>r.onclick=()=>{selF=r.dataset.g;render();});
+  v.querySelectorAll("th[data-fs]").forEach(h=>h.onclick=()=>{const k=h.dataset.fs; if(fSort.k!==k) fSort={k,dir:1}; else if(fSort.dir===1) fSort.dir=-1; else fSort={k:null,dir:1}; render();});
   v.querySelectorAll("tr[data-pt]").forEach(r=>r.onclick=e=>{if(e.target.closest("select,input"))return; selP=+r.dataset.pt; if(page!=="pts"){page="pts";render();return;} v.querySelectorAll("#tp tr").forEach(x=>x.classList.toggle("on",x===r)); document.getElementById("wid").innerHTML=widget(D.pts[selP]); bindNav(document.getElementById("wid"));});
   v.querySelectorAll("select.cell").forEach(s=>s.onchange=()=>{const p=D.pts[+s.dataset.i];p.suivi=s.value;p.agent="Vous";p.date="aujourd'hui";ecrire("Points",p._rid,[[["Suivi"],s.value]]);render();});
   v.querySelectorAll("input.cell").forEach(s=>s.oninput=()=>{D.pts[+s.dataset.c].com=s.value;});
 }
 document.querySelectorAll(".left button").forEach(b=>b.onclick=()=>{page=b.dataset.p;ctx=null;render();});
 document.getElementById("btog").onclick=()=>{bOpen=!bOpen;document.getElementById("banner").classList.toggle("open",bOpen);};
-const VERSION_WIDGET="30/11/2026 00:22";
+const VERSION_WIDGET="30/11/2026 00:24";
 function synEcrire(k,statut,note){
   if(k.startsWith("I:")){const ch=[];if(statut!=null)ch.push([["Relecture"],statut]);if(note!=null)ch.push([["Note de relecture","Note"],note]);ecrire("Syntheses_familles",GX.synf&&GX.synf[k.slice(2)],ch);return;}
   const g=k.slice(2), r=D.reg[g]; if(!r) return; const nat=k.startsWith("N:");
