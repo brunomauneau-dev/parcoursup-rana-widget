@@ -219,6 +219,9 @@ const CAT_INV = {"Cadre de la procédure": "B", "La fiche elle-même": "A", "La 
 const PRIO_INV = {"Haute": "hi", "Moyenne": "mid", "Basse": "lo"};
 const C5 = ["Résultats scolaires", "Méthodes de travail", "Savoir-être", "Motivation", "Engagement et activités"];
 const round1 = x => Math.round(x * 10) / 10;
+// Valeurs telles que l'import peut les écrire : case à cocher, texte « TRUE » / « Vrai », nombre avec virgule
+const BOOL = v => v === true || v === 1 || /^(true|vrai|oui|1|x)$/i.test(String(v ?? "").trim());
+const NUM = v => { const n = Number(String(v ?? "").replace(",", ".").replace("%", "").trim()); return isFinite(n) ? n : 0; };
 const iso = v => { if (v == null || v === "") return ""; if (typeof v === "number") return new Date(v * 1000).toISOString().slice(0, 16).replace("T", " "); return String(v).slice(0, 16); };
 async function chargerGrist() {
   const noms = ["Formations", "Points", "Grilles_region", "Grilles_nationales", "Champs_fiches", "Regles", "Syntheses_familles", "Historique"];
@@ -253,7 +256,7 @@ async function chargerGrist() {
       prio: PRIO_INV[V("Points", i, "Priorité", "Priorite")] || "mid", cat: CAT_INV[V("Points", i, "Par rapport à", "Par_rapport_a")] || "A",
       ref: V("Points", i, "Référence", "Reference") || "", regle: V("Points", i, "Règle", "Regle") || "",
       champ: V("Points", i, "Champ de la fiche", "Champ") || "", passage: V("Points", i, "Passage") || "",
-      suivi: V("Points", i, "Suivi") || "À voir", absent: !!V("Points", i, "Critère absent de la grille", "Critere_absent"), agent: "", date: ""});
+      suivi: V("Points", i, "Suivi") || "À voir", absent: BOOL(V("Points", i, "Critère absent de la grille", "Critere_absent")), agent: "", date: ""});
     f.np++;
   });
   // Historique
@@ -269,7 +272,7 @@ async function chargerGrist() {
   const RG = GX.tables.Grilles_region, groupes = {}, regRows = {};
   const critCols = ["Résultats scolaires", "Méthodes de travail", "Savoir-être", "Motivation", "Engagement et activités"];
   const alias = {"Résultats scolaires": ["Resultats"], "Méthodes de travail": ["Methodes"], "Savoir-être": ["Savoir_etre"], "Motivation": [], "Engagement et activités": ["Engagement"]};
-  const grT = (t, i) => Object.fromEntries(critCols.map(c => [c, Number(V(t, i, c, ...alias[c]) || 0)]));
+  const grT = (t, i) => Object.fromEntries(critCols.map(c => [c, NUM(V(t, i, c, ...alias[c]))]));
   (RG ? RG.id : []).forEach((rid, i) => {
     const f = formDe("Grilles_region", i); if (!f) return;
     const grp = V("Grilles_region", i, "Groupe de comparaison", "Groupe") || "";
@@ -295,9 +298,9 @@ async function chargerGrist() {
   // Comparaison inter-académique
   const nat = {}, acad = {}, GN = GX.tables.Grilles_nationales, parFam = {};
   (GN ? GN.id : []).forEach((_, i) => {
-    const grp = V("Grilles_nationales", i, "Groupe de comparaison", "Groupe"); if (!grp) return;
+    const grp = String(V("Grilles_nationales", i, "Groupe de comparaison", "Groupe") || "").trim(); if (!grp) return;
     const fam = V("Grilles_nationales", i, "Famille d'analyse", "Famille") || grp;
-    const x = {a: V("Grilles_nationales", i, "Académie", "Academie"), rana: !!V("Grilles_nationales", i, "Région RANA", "Region_RANA"), gr: grT("Grilles_nationales", i)};
+    const x = {a: V("Grilles_nationales", i, "Académie", "Academie"), rana: BOOL(V("Grilles_nationales", i, "Région RANA", "Region_RANA")), gr: grT("Grilles_nationales", i)};
     (parFam[fam] = parFam[fam] || {grp, L: []}).L.push(x);
     if (!x.rana) (nat[grp] = nat[grp] || []).push(x.gr);
   });
@@ -819,7 +822,11 @@ function bindNav(root){
   });
 }
 function render(){
-  const v=document.getElementById("view"); v.innerHTML=PAGES[page][1]();
+  const v=document.getElementById("view");
+  try{ v.innerHTML=PAGES[page][1](); }
+  catch(e){ v.innerHTML=`<div class="w"><div class="wt">Affichage impossible</div><div class="cw"><p style="margin:0">La page « ${PAGES[page][0]} » n'a pas pu s'afficher avec les données du document. Envoyez ce message à l'administrateur de l'outil :</p><pre style="white-space:pre-wrap;font-size:11px;background:#f4f4f6;padding:8px;border-radius:4px">${E(String(e&&e.stack||e))}
+
+Diagnostic : ${E(JSON.stringify({familles:Object.keys(D.acad||{}),groupes_nationaux:Object.fromEntries(Object.entries(D.nat||{}).map(([k,x])=>[k,x.length])),comparaisons_regionales:Object.keys(D.reg||{}).length,colonnes_nationales:Object.keys(GX.tables.Grilles_nationales||{})}))}</pre></div></div>`; console.error(e); }
   document.getElementById("crumb").textContent="› "+PAGES[page][0];
   document.querySelectorAll(".left button").forEach(b=>b.setAttribute("aria-current",b.dataset.p===page?"page":"false"));
   bindFilters();
