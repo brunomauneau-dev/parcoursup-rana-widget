@@ -262,9 +262,13 @@ async function chargerGrist() {
       ref: V("Points", i, "Référence", "Reference") || "", regle: V("Points", i, "Règle", "Regle") || "",
       champ: V("Points", i, "Champ de la fiche", "Champ") || "", passage: V("Points", i, "Passage") || "",
       suivi: V("Points", i, "Suivi") || "À voir", absent: BOOL(V("Points", i, "Critère absent de la grille", "Critere_absent")),
-      agent: V("Points", i, "Modifié par", "Modifie_par") || "", date: jourHeure(V("Points", i, "Modifié le", "Modifie_le"))});
-    f.np++;
+      agent: V("Points", i, "Modifié par", "Modifie_par") || "", date: jourHeure(V("Points", i, "Modifié le", "Modifie_le")),
+      session: String(V("Points", i, "Session") || ""), corrige: V("Points", i, "Toujours constaté", "Toujours_constate") === false ? jourHeure(V("Points", i, "Corrigé le", "Corrige_le")) || "oui" : ""});
   });
+  // Dès que le relevé a produit des points pour une session, seuls ceux-ci sont affichés (les points pilotes 2026 restent dans la table)
+  const sessions = pts.map(p => p.session).filter(Boolean).sort();
+  if (sessions.length) { const der = sessions[sessions.length - 1]; for (let k = pts.length - 1; k >= 0; k--) if (pts[k].session !== der) pts.splice(k, 1); }
+  pts.forEach(p => { const f = fByCode[p.g]; if (f) f.np++; });
   // Historique
   const hist = [];
   (GX.tables.Historique ? GX.tables.Historique.id : []).forEach((rid, i) => {
@@ -498,6 +502,7 @@ function widget(p){
       <tr><th>Constat</th><td>${E(p.val||p.pt)}</td></tr>
       <tr><th>Par rapport à</th><td>${catChip(p.cat)}<br>${E(p.ref)}</td></tr>
       <tr><th>Règle</th><td>${E(p.regle)}</td></tr>
+      ${p.corrige?`<tr><th>Fiche</th><td style="color:#0b6b46;font-weight:600">Plus constaté depuis le ${E(p.corrige)} : fiche corrigée par l'établissement, ou référence de comparaison qui a changé. À vérifier avant de clore.</td></tr>`:""}
       <tr><th>Suivi</th><td>${E(p.suivi||"À voir")}${p.date?`<br><span class="s" style="color:var(--muted)">modifié le ${E(p.date)}${p.agent?" par "+E(p.agent):""}</span>`:""}</td></tr>
     </tbody></table>
     ${p.absent?'<div class="s">Ce critère vaut 0 % : il n\u2019apparaît pas dans la grille de la fiche.</div>':""}
@@ -511,7 +516,7 @@ function pts(){
   if(selP==null||!P.find(x=>x.i===selP)) selP=P[0]?.i;
   return `<div class="w"><div class="wt">Filtres · ${P.length} point${P.length>1?"s":""}${filters()}</div><div class="wt" style="border-bottom:none;justify-content:flex-start;gap:6px;flex-wrap:wrap"><span>Par rapport à</span>${["",...Object.keys(CATN)].map(k=>`<button type="button" class="catb${fCat===k?" on":""}" data-k="${k}">${k?catChip(k):"Tous"} <span style="color:var(--muted)">${k?filt(D.pts).filter(p=>p.cat===k).length:filt(D.pts).length}</span></button>`).join("")}</div></div>
   <div class="split" style="grid-template-columns:minmax(0,2.2fr) minmax(0,1fr);align-items:start">
-    <div class="w" style="max-height:78vh"><div class="wt">Points d'attention</div><div class="wb"><table class="g" id="tp"><thead><tr><th class="rn"></th><th>Priorité</th><th>Par rapport à</th><th>Établissement</th><th>Constat</th><th>Suivi</th></tr></thead><tbody>${P.map(({p,i},n)=>`<tr data-pt="${i}" class="${i===selP?"on":""}"><td class="rn">${n+1}</td><td>${prioC(p.prio)}</td><td>${catChip(p.cat)}</td><td class="wrap2" style="min-width:150px">${E(p.e)}<br><span class="s" style="color:var(--muted)">${p.g}</span></td><td class="wrap2" style="min-width:180px">${E(p.pt)}</td><td>${suiviSel(p,i)}${p.date?`<div style="font-size:11px;color:var(--muted)">${E(p.date)}${p.agent?" · "+E(p.agent):""}</div>`:""}</td></tr>`).join("")}</tbody></table></div></div>
+    <div class="w" style="max-height:78vh"><div class="wt">Points d'attention</div><div class="wb"><table class="g" id="tp"><thead><tr><th class="rn"></th><th>Priorité</th><th>Par rapport à</th><th>Établissement</th><th>Constat</th><th>Suivi</th></tr></thead><tbody>${P.map(({p,i},n)=>`<tr data-pt="${i}" class="${i===selP?"on":""}"><td class="rn">${n+1}</td><td>${prioC(p.prio)}</td><td>${catChip(p.cat)}</td><td class="wrap2" style="min-width:150px">${E(p.e)}<br><span class="s" style="color:var(--muted)">${p.g}</span></td><td class="wrap2" style="min-width:180px">${E(p.pt)}</td><td>${suiviSel(p,i)}${p.date?`<div style="font-size:11px;color:var(--muted)">${E(p.date)}${p.agent?" · "+E(p.agent):""}</div>`:""}${p.corrige?`<div style="font-size:11px;color:#0b6b46;font-weight:600">Plus constaté depuis le ${E(p.corrige)}</div>`:""}</td></tr>`).join("")}</tbody></table></div></div>
     <div class="w"><div class="wt">Fiche de la formation</div><div class="wb" id="wid">${widget(D.pts[selP])}</div></div></div>`;
 }
 function hist(){
@@ -878,7 +883,7 @@ Diagnostic : ${E(JSON.stringify({familles:Object.keys(D.acad||{}),groupes_nation
 }
 document.querySelectorAll(".left button").forEach(b=>b.onclick=()=>{page=b.dataset.p;ctx=null;render();});
 document.getElementById("btog").onclick=()=>{bOpen=!bOpen;document.getElementById("banner").classList.toggle("open",bOpen);};
-const VERSION_WIDGET="29/11/2026 23:47";
+const VERSION_WIDGET="30/11/2026 00:02";
 function synEcrire(k,statut,note){
   if(k.startsWith("I:")){const ch=[];if(statut!=null)ch.push([["Relecture"],statut]);if(note!=null)ch.push([["Note de relecture","Note"],note]);ecrire("Syntheses_familles",GX.synf&&GX.synf[k.slice(2)],ch);return;}
   const g=k.slice(2), r=D.reg[g]; if(!r) return; const nat=k.startsWith("N:");
