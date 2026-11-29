@@ -263,6 +263,7 @@ async function chargerGrist() {
       champ: V("Points", i, "Champ de la fiche", "Champ") || "", passage: V("Points", i, "Passage") || "",
       suivi: V("Points", i, "Suivi") || "À voir", absent: BOOL(V("Points", i, "Critère absent de la grille", "Critere_absent")),
       agent: V("Points", i, "Modifié par", "Modifie_par") || "", date: jourHeure(V("Points", i, "Modifié le", "Modifie_le")),
+      avis: V("Points", i, "Avis de l'IA", "Avis_IA") || "", avisDemo: /d[ée]mo/i.test(GX.mode),
       session: String(V("Points", i, "Session") || ""), corrige: V("Points", i, "Toujours constaté", "Toujours_constate") === false ? jourHeure(V("Points", i, "Corrigé le", "Corrige_le")) || "oui" : ""});
   });
   // Dès que le relevé a produit des points pour une session, seuls ceux-ci sont affichés (les points pilotes 2026 restent dans la table)
@@ -348,7 +349,11 @@ async function chargerGrist() {
       auteur: V("Regles", i, "Ajoutée par", "Auteur") || "Paramétrage initial", per: V("Regles", i, "Formations concernées", "Perimetre") || "Toutes",
       f: (V("Regles", i, "Catégorie", "Categorie") || "").startsWith("Évolution")};
   }) : null;
-  return [{forms, pts, hist, reg, nat, acad, jum: {}}, FI];
+  // Familles disponibles pour la comparaison inter-académique : déduites des données (filière → famille)
+  const famGrp = Object.fromEntries(Object.entries(parFam).map(([fam, x]) => [fam, x.grp]));
+  for (const k of Object.keys(FIL2FAM)) delete FIL2FAM[k];
+  forms.forEach(f => { if (f.fam && acad[f.fam] && f.voie !== "Apprentissage") FIL2FAM[f.fl] = f.fam; });
+  return [{forms, pts, hist, reg, nat, acad, famGrp, jum: {}}, FI];
 }
 let RG_TABLE = null;
 async function ecrire(table, rid, champs) {
@@ -395,7 +400,7 @@ const prioC=k=>`<span class="pr" style="--c:${PRC[k]}"><i></i>${PR[k][0]}</span>
 const FD=d=>d?`${d}/${d.slice(3,5)==="12"?"2026":"2027"}`:"";
 const paramCell=f=>f.st==="Paramétrée"?FD(f.d):'<span class="ch grey">Pas encore</span>';
 // Nombre de points : « — » quand aucune famille d'analyse ne couvre la formation (aucune règle de comparaison ne tourne).
-const ptsCell=(n,couvert)=>couvert?(n?`${n}`:'<span style="color:var(--muted)">0</span>'):'<span style="color:var(--muted)" title="Aucune famille d\u2019analyse définie : les règles de comparaison ne s\u2019appliquent pas encore">—</span>';
+const ptsCell=(n)=>n?`${n}`:'<span style="color:var(--muted)">0</span>'; // toutes les fiches passent par les règles générales
 let fOpen=false, bOpen=false;
 // Bloc « Synthèse IA » unique : en-tête, statut, texte, relecture, indicateurs.
 let synSt={}, synNt={};
@@ -433,7 +438,7 @@ function filters(){
    <select id="ft" aria-label="Type de formation" style="max-width:190px">${opts(count("tf",b1),fType,"Tous types")}</select>
    <select id="fl" aria-label="Filière" style="max-width:230px"${fType?"":" disabled"}>${fType?opts(count("fl",b2),fFil,"Toutes filières"):'<option value="">Filière : choisir un type</option>'}</select>
    <select id="fv" aria-label="Voie"><option value="">Toutes voies</option>${["Scolaire","Apprentissage"].map(v=>`<option${v===fVoie?" selected":""}>${v}</option>`).join("")}</select>
-   <select id="ff" aria-label="Famille d'analyse"><option value="">Toutes familles d'analyse</option>${["BTS MCO","Licences de droit"].map(v=>`<option${v===fFam?" selected":""}>${v}</option>`).join("")}</select>
+   <select id="ff" aria-label="Famille d'analyse"><option value="">Toutes familles d'analyse</option>${[...new Set(D.forms.map(f=>f.fam).filter(Boolean))].sort().map(v=>`<option${v===fFam?" selected":""}>${v}</option>`).join("")}</select>
    <input id="fq" type="search" placeholder="Établissement ou code" value="${E(fQ)}" aria-label="Rechercher" style="font:inherit;font-size:12px;border:1px solid var(--line);border-radius:3px;padding:2px 6px;width:150px;background:#fff;color:var(--fg)">
   </span></span>`;}
 function bindFilters(){
@@ -488,7 +493,7 @@ function ficheF(g){
     <tr><th>Famille d'analyse</th><td>${f.fam?E(f.fam):'<span style="color:var(--muted)">non définie</span>'}</td></tr>
     <tr><th>Académie · voie</th><td>${f.a} · ${f.voie}</td></tr>
     <tr><th>Paramétrée le</th><td>${paramCell(f)}</td></tr>
-    <tr><th>Points d'attention</th><td>${P.length?`<table class="g" style="margin:-2px 0"><tbody>${P.map(p=>`<tr data-pt="${D.pts.indexOf(p)}"><td style="width:80px">${prioC(p.prio)}</td><td class="wrap2">${E(p.pt)}</td><td class="s">${E(p.suivi)}</td></tr>`).join("")}</tbody></table>`:f.fam?'<span style="color:var(--muted)">aucun</span>':'<span style="color:var(--muted)">aucune règle de comparaison (famille non définie)</span>'}</td></tr>
+    <tr><th>Points d'attention</th><td>${P.length?`<table class="g" style="margin:-2px 0"><tbody>${P.map(p=>`<tr data-pt="${D.pts.indexOf(p)}"><td style="width:80px">${prioC(p.prio)}</td><td class="wrap2">${E(p.pt)}</td><td class="s">${E(p.suivi)}</td></tr>`).join("")}</tbody></table>`:'<span style="color:var(--muted)">aucun</span>'}</td></tr>
    </tbody></table>
    ${navRow(g)}</div></div>`;
 }
@@ -507,7 +512,8 @@ function widget(p){
     </tbody></table>
     ${p.absent?'<div class="s">Ce critère vaut 0 % : il n\u2019apparaît pas dans la grille de la fiche.</div>':""}
     ${c?`<div class="fld"><h5>${E(c.champ.replace(/^Détail de la grille > /,"Détail de la grille › "))}</h5>${v}</div>`:""}
-    <div class="ai"><strong>Avis d'Albert</strong> · à venir. Albert résumera ici le point et, en 2027, la nature du changement par rapport à 2026.</div>
+    ${p.avis?`<div class="ai"><strong>${p.avisDemo?"Exemple d'avis (démonstration)":"Avis de l'IA"}</strong> · ${E(p.avis)}${p.avisDemo?`<div style="font-size:11px;color:var(--muted);margin-top:4px">Rédigé pour la démonstration à partir des données du point : Albert n'est pas encore branché.</div>`:""}</div>`
+      :`<div class="ai"><strong>Avis d'Albert</strong> · à venir. Albert résumera ici le point et, en 2027, la nature du changement par rapport à 2026.</div>`}
     ${navRow(p.g,D.pts.indexOf(p))}
     </div>`;
 }
@@ -521,7 +527,7 @@ function pts(){
 }
 function hist(){
   const H=filt(D.hist.map(h=>({...h,fam:(D.forms.find(f=>f.g===h.g)||{}).fam})));
-  return `<div class="w" style="max-height:82vh"><div class="wt">Historique des relevés${filters()}</div><div class="wb"><table class="g"><thead><tr><th class="rn"></th><th>Date</th><th>Code</th><th>Établissement</th><th>Académie</th><th>Événement</th><th>Détail</th></tr></thead><tbody>${H.map((h,i)=>`<tr><td class="rn">${i+1}</td><td>${FD(h.d)}</td><td>${h.g}</td><td>${E(h.e)}</td><td>${h.a}</td><td>${ch(h.ev,h.ev==="Champ modifié"?"grey":"ok")}</td><td class="wrap2">${E(h.det)}</td></tr>`).join("")}</tbody></table></div></div>`;
+  return `<div class="w" style="max-height:82vh"><div class="wt">Historique des relevés${filters()}</div><div class="wb"><table class="g"><thead><tr><th class="rn"></th><th>Date</th><th>Code</th><th>Établissement</th><th>Académie</th><th>Événement</th><th>Détail</th></tr></thead><tbody>${H.map((h,i)=>`<tr data-g5="${h.g}" title="Ouvrir la formation"><td class="rn">${i+1}</td><td>${FD(h.d)}</td><td>${h.g}</td><td>${E(h.e)}</td><td>${h.a}</td><td>${ch(h.ev,h.ev==="Champ modifié"?"grey":"ok")}</td><td class="wrap2">${E(h.det)}</td></tr>`).join("")}</tbody></table></div></div>`;
 }
 
 const CATS=["Résultats scolaires","Méthodes de travail","Savoir-être","Motivation","Engagement et activités"];
@@ -582,7 +588,7 @@ function regional(g){
 }
 
 let SYN={}; // synthèses par famille : table Syntheses_familles du document
-const FAML=f=>f==="BTS MCO"?"BTS MCO sous statut scolaire":"licences de droit et LAS";
+const FAML=f=>{const g=((D&&D.famGrp)||{})[f]||({"BTS MCO":"BTS MCO sous statut scolaire","Licences de droit":"Licences de droit et LAS"})[f]||f; return /^Licences/.test(g)?g.charAt(0).toLowerCase()+g.slice(1):g;};
 function synth(){
   const S=SYN[famA]; if(!S) return `<div class="w synw"><div class="wt"><span>Synthèse IA · inter-académique · ${FAML(famA)}</span></div><p class="empty">Pas encore de synthèse pour cette famille dans le document.</p></div>`;
   return synBlock({k:"I:"+famA,titre:"inter-académique · "+FAML(famA),txt:S.txt,pistes:S.pistes,ind:S.ind,
@@ -849,7 +855,8 @@ Diagnostic : ${E(JSON.stringify({familles:Object.keys(D.acad||{}),groupes_nation
   bindFilters();
   v.querySelectorAll(".rtab").forEach(b=>b.onclick=()=>{if(b.dataset.all){regAll=true;}else{regAll=false;regC=b.dataset.c;}render();});
   v.querySelectorAll(".ctab:not(.rtab)").forEach(b=>b.onclick=()=>{if(b.dataset.all){acView="all";}else{acView="crit";critA=b.dataset.c;}render();});
-  v.querySelectorAll("#last5 tr[data-g5]").forEach(r=>r.onclick=()=>{fAcad="";fType="";fFil="";fVoie="";fFam="";fQ="";selF=r.dataset.g5;page="forms";render();});
+  v.querySelectorAll("tr[data-g5]").forEach(r=>r.onclick=()=>{fAcad="";fType="";fFil="";fVoie="";fFam="";fQ="";selF=r.dataset.g5;page="forms";render();
+    document.getElementById("view").scrollTop=0; document.querySelector("#tf tr.on")?.scrollIntoView({block:"center"});});
   v.querySelectorAll(".rg-act").forEach(x=>x.onchange=()=>{const r=RG[+x.dataset.i];r.actif=x.checked;ecrire("Regles",r._rid,[[["Statut"],x.checked?(r.statut||"Active"):"Désactivée"]]);render();});
   v.querySelectorAll("details.cat").forEach(d=>d.ontoggle=()=>{d.open?openCats.add(d.dataset.c):openCats.delete(d.dataset.c);});
   v.querySelectorAll(".addb").forEach(x=>x.onclick=()=>{addCat=x.dataset.c;openCats.add(addCat);triRes=null;render();setTimeout(()=>document.getElementById("nr-txt")?.focus(),0);});
@@ -883,7 +890,7 @@ Diagnostic : ${E(JSON.stringify({familles:Object.keys(D.acad||{}),groupes_nation
 }
 document.querySelectorAll(".left button").forEach(b=>b.onclick=()=>{page=b.dataset.p;ctx=null;render();});
 document.getElementById("btog").onclick=()=>{bOpen=!bOpen;document.getElementById("banner").classList.toggle("open",bOpen);};
-const VERSION_WIDGET="30/11/2026 00:09";
+const VERSION_WIDGET="30/11/2026 00:22";
 function synEcrire(k,statut,note){
   if(k.startsWith("I:")){const ch=[];if(statut!=null)ch.push([["Relecture"],statut]);if(note!=null)ch.push([["Note de relecture","Note"],note]);ecrire("Syntheses_familles",GX.synf&&GX.synf[k.slice(2)],ch);return;}
   const g=k.slice(2), r=D.reg[g]; if(!r) return; const nat=k.startsWith("N:");
