@@ -15,6 +15,8 @@
   --font:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
 }
 html,body{height:100%}
+html{color-scheme:light}
+input,select,textarea{background:#fff;color:var(--fg)}
 body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:13px;margin:0;padding-left:max(0px,env(safe-area-inset-left,0px));padding-right:max(0px,env(safe-area-inset-right,0px))}
 .app{display:grid;grid-template-rows:auto auto 1fr;height:100%;min-height:600px}
 .top{display:flex;align-items:center;gap:12px;padding:8px max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--line)}
@@ -415,7 +417,7 @@ function filters(){
    <select id="fl" aria-label="Filière" style="max-width:230px"${fType?"":" disabled"}>${fType?opts(count("fl",b2),fFil,"Toutes filières"):'<option value="">Filière : choisir un type</option>'}</select>
    <select id="fv" aria-label="Voie"><option value="">Toutes voies</option>${["Scolaire","Apprentissage"].map(v=>`<option${v===fVoie?" selected":""}>${v}</option>`).join("")}</select>
    <select id="ff" aria-label="Famille d'analyse"><option value="">Toutes familles d'analyse</option>${["BTS MCO","Licences de droit"].map(v=>`<option${v===fFam?" selected":""}>${v}</option>`).join("")}</select>
-   <input id="fq" type="search" placeholder="Établissement ou code" value="${E(fQ)}" aria-label="Rechercher" style="font:inherit;font-size:12px;border:1px solid var(--line);border-radius:3px;padding:2px 6px;width:150px">
+   <input id="fq" type="search" placeholder="Établissement ou code" value="${E(fQ)}" aria-label="Rechercher" style="font:inherit;font-size:12px;border:1px solid var(--line);border-radius:3px;padding:2px 6px;width:150px;background:#fff;color:var(--fg)">
   </span></span>`;}
 function bindFilters(){
   const g=id=>document.getElementById(id);
