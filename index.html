@@ -674,6 +674,7 @@ function synNat(cx){
 }
 function acadP(){
   const famSel=FIL2FAM[acFil]; if(!famSel) return acSel(); famA=famSel;
+  if(!(D.acad&&D.acad[famA]&&D.acad[famA].some(x=>x.a==="Moyenne nationale"))) return acSel()+`<div class="w"><div class="wt">Comparaison inter-académique indisponible</div><div class="cw"><p style="margin:0">Le document ne contient pas les grilles des autres académies pour cette famille. Le plus souvent, la colonne « Groupe de comparaison » manque dans la table Grilles_nationales : c'est le cas si le document a été créé avec la première version du fichier Excel (7 onglets). Réimportez le fichier à jour (8 onglets) dans un nouveau document.</p><p class="s" style="margin:0">Colonnes trouvées dans Grilles_nationales : ${E(Object.keys(GX.tables.Grilles_nationales||{}).join(", ")||"table absente")}</p></div></div>`;
   if(!acForm) return acadTout();
   return acadForm();
 }
@@ -866,6 +867,7 @@ Diagnostic : ${E(JSON.stringify({familles:Object.keys(D.acad||{}),groupes_nation
 }
 document.querySelectorAll(".left button").forEach(b=>b.onclick=()=>{page=b.dataset.p;ctx=null;render();});
 document.getElementById("btog").onclick=()=>{bOpen=!bOpen;document.getElementById("banner").classList.toggle("open",bOpen);};
+const VERSION_WIDGET="29/11/2026 23:38";
 function synEcrire(k,statut,note){
   if(k.startsWith("I:")){const ch=[];if(statut!=null)ch.push([["Relecture"],statut]);if(note!=null)ch.push([["Note de relecture","Note"],note]);ecrire("Syntheses_familles",GX.synf&&GX.synf[k.slice(2)],ch);return;}
   const g=k.slice(2), r=D.reg[g]; if(!r) return; const nat=k.startsWith("N:");
@@ -885,7 +887,7 @@ async function demarrer(){
       document.querySelector(".top .tag").hidden=true;
       const h=new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
       const b=document.getElementById("banner"); b.classList.remove("err","open");
-      b.querySelector(".blong").innerHTML=`Données lues dans le document Grist à ${h}. Les statuts de suivi, la relecture des synthèses et les règles modifiés ici sont enregistrés dans le document.<button type="button" class="rl" id="reload">Actualiser</button>`;
+      b.querySelector(".blong").innerHTML=`Données lues dans le document Grist à ${h} · widget du ${VERSION_WIDGET}. Les statuts de suivi, la relecture des synthèses et les règles modifiés ici sont enregistrés dans le document.<button type="button" class="rl" id="reload">Actualiser</button>`;
       b.querySelector(".bshort").innerHTML=`Document Grist · lu à ${h} <button type="button" class="rl" id="reload2">Actualiser</button>`;
       ["reload","reload2"].forEach(id=>document.getElementById(id).onclick=demarrer);
     } else {
