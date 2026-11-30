@@ -282,7 +282,7 @@ async function chargerGrist() {
     const f = {_rid: rid, g: String(V("Formations", i, "Code") ?? ""), e: V("Formations", i, "Établissement", "Etablissement") || "",
       a: V("Formations", i, "Académie", "Academie") || "", voie: V("Formations", i, "Voie") || "", form: V("Formations", i, "Intitulé", "Intitule") || "",
       tf: V("Formations", i, "Type de formation", "Type") || "", fl: V("Formations", i, "Filière", "Filiere") || "",
-      fam: V("Formations", i, "Famille d'analyse", "Famille") || "", pl: V("Formations", i, "Places"),
+      fam: V("Formations", i, "Famille d'analyse", "Famille") || "", pl: V("Formations", i, "Places"), pl26: V("Formations", i, "Places 2026", "Places_2026"),
       st: V("Formations", i, "Paramétrage 2027", "Parametrage") || "Non paramétrée", dt, d: dt ? dt.slice(8, 10) + "/" + dt.slice(5, 7) : "",
       np: 0, nmod: 0, suivi: ""};
     fById[rid] = f; fByCode[f.g] = f; return f;
@@ -436,6 +436,9 @@ const PRC={hi:"#d8463b",mid:"#e3a21a",lo:"#b7bfbb"};
 const prioC=k=>`<span class="pr" style="--c:${PRC[k]}"><i></i>${PR[k][0]}</span>`;
 // Dates au jour près, avec l'année : le relevé court du 17 décembre 2026 au 17 janvier 2027.
 const FD=d=>d?`${d}/${d.slice(3,5)==="12"?"2026":"2027"}`:"";
+// Capacité d'accueil : places 2027 si la formation est paramétrée, sinon rappel des places 2026
+const placesCell=f=>f.pl!=null&&f.pl!==""?nbF(f.pl):f.pl26!=null&&f.pl26!==""?`<span style="color:var(--muted)" title="Capacité 2026 : la formation n'est pas encore paramétrée pour 2027">${nbF(f.pl26)} <small>en 2026</small></span>`:'<span style="color:var(--muted)">—</span>';
+const placesN=f=>f.pl!=null&&f.pl!==""?+f.pl:f.pl26!=null&&f.pl26!==""?+f.pl26:null;
 const paramCell=f=>f.st==="Paramétrée"?FD(f.d):'<span class="ch grey">Pas encore</span>';
 // Nombre de points : « — » quand aucune famille d'analyse ne couvre la formation (aucune règle de comparaison ne tourne).
 const ptsCell=(n)=>n?`${n}`:'<span style="color:var(--muted)">0</span>'; // toutes les fiches passent par les règles générales
@@ -547,13 +550,13 @@ function forms(){
   // Tri par défaut : scolaire puis apprentissage, code croissant ; clic sur un en-tête : croissant → décroissant → défaut
   const VO=f=>f.voie==="Apprentissage"?1:0, def=(a,b)=>VO(a)-VO(b)||(+a.g)-(+b.g);
   const CK={g:(a,b)=>(+a.g)-(+b.g),e:(a,b)=>a.e.localeCompare(b.e,"fr"),a:(a,b)=>a.a.localeCompare(b.a,"fr"),fl:(a,b)=>a.fl.localeCompare(b.fl,"fr"),
-    voie:(a,b)=>VO(a)-VO(b),d:(a,b)=>(a.dt||"").localeCompare(b.dt||""),nmod:(a,b)=>(a.nmod||0)-(b.nmod||0),np:(a,b)=>(a.np||0)-(b.np||0)};
+    voie:(a,b)=>VO(a)-VO(b),pl:(a,b)=>(placesN(a)??-1)-(placesN(b)??-1),d:(a,b)=>(a.dt||"").localeCompare(b.dt||""),nmod:(a,b)=>(a.nmod||0)-(b.nmod||0),np:(a,b)=>(a.np||0)-(b.np||0)};
   const F=filt(D.forms).slice().sort(fSort.k?(a,b)=>{ if(fSort.k==="d"&&!a.dt!==!b.dt) return a.dt?-1:1; return fSort.dir*CK[fSort.k](a,b)||def(a,b);}:def);
   const TH=(k,l,t)=>`<th class="fsort${fSort.k===k?" sorted":""}" data-fs="${k}" title="${t||"Trier"} (clic : croissant, décroissant, puis tri par défaut)">${l}${fSort.k===k?(fSort.dir>0?" ↑":" ↓"):""}</th>`;
   if(!selF||!F.find(f=>f.g===selF)) selF=F[0]?.g;
   return `${fbar()}
   <div class="split fsplit" style="grid-template-columns:minmax(0,2.7fr) minmax(0,1fr)">
-   <div class="w" style="max-height:62vh"><div class="wt">${pl(F.length,"formation")}</div><div class="wb"><table class="g" id="tf"><thead><tr><th class="rn"></th>${TH("g","Code")}${TH("e","Établissement")}${TH("a","Académie")}${TH("fl","Filière")}${TH("voie","Voie")}${TH("d","Paramétrée")}${TH("nmod","Champs","Champs modifiés depuis le paramétrage")}${TH("np","Points")}</tr></thead><tbody>${F.map((x,i)=>`<tr data-g="${x.g}" class="${x.g===selF?"on":""}"><td class="rn">${i+1}</td><td>${x.g}</td><td class="et" title="${E(x.e)}">${E(x.e)}</td><td>${x.a}</td><td class="et" title="${E(x.tf)} · ${E(x.fl)}">${E(x.fl)}</td><td title="${x.voie}">${x.voie==="Apprentissage"?"Apprent.":x.voie}</td><td>${paramCell(x)}</td><td class="num">${x.st==="Paramétrée"?x.nmod:""}</td><td class="num">${ptsCell(x.np,x.fam)}</td></tr>`).join("")}</tbody></table></div></div>
+   <div class="w" style="max-height:62vh"><div class="wt">${pl(F.length,"formation")}</div><div class="wb"><table class="g" id="tf"><thead><tr><th class="rn"></th>${TH("g","Code")}${TH("e","Établissement")}${TH("a","Académie")}${TH("fl","Filière")}${TH("voie","Voie")}${TH("pl","Places","Capacité d'accueil 2027 (en gris : capacité 2026, formation pas encore paramétrée)")}${TH("d","Paramétrée")}${TH("nmod","Champs","Champs modifiés depuis le paramétrage")}${TH("np","Points")}</tr></thead><tbody>${F.map((x,i)=>`<tr data-g="${x.g}" class="${x.g===selF?"on":""}"><td class="rn">${i+1}</td><td>${x.g}</td><td class="et" title="${E(x.e)}">${E(x.e)}</td><td>${x.a}</td><td class="et" title="${E(x.tf)} · ${E(x.fl)}">${E(x.fl)}</td><td title="${x.voie}">${x.voie==="Apprentissage"?"Apprent.":x.voie}</td><td class="num">${placesCell(x)}</td><td>${paramCell(x)}</td><td class="num">${x.st==="Paramétrée"?x.nmod:""}</td><td class="num">${ptsCell(x.np,x.fam)}</td></tr>`).join("")}</tbody></table></div></div>
    ${ficheF(selF)}
   </div>
   ${regional(selF)}`;
@@ -568,6 +571,7 @@ function ficheF(g){
     <tr><th>Type · filière</th><td>${E(f.tf)} · ${E(f.fl)}</td></tr>
     <tr><th>Famille d'analyse</th><td>${f.fam?E(f.fam):'<span style="color:var(--muted)">non définie</span>'}</td></tr>
     <tr><th>Académie · voie</th><td>${f.a} · ${f.voie}</td></tr>
+    <tr><th>Places</th><td>${placesCell(f)}${f.pl!=null&&f.pl!==""&&f.pl26!=null&&f.pl26!==""&&+f.pl!==+f.pl26?` <span class="s" style="color:var(--muted)">(${nbF(f.pl26)} en 2026, ${+f.pl>+f.pl26?"+":"−"}${nbF(Math.abs(f.pl-f.pl26))})</span>`:""}</td></tr>
     <tr><th>Paramétrée le</th><td>${paramCell(f)}</td></tr>
     <tr><th>Points d'attention</th><td>${P.length?`<table class="g" style="margin:-2px 0"><tbody>${P.map(p=>`<tr data-pt="${D.pts.indexOf(p)}"><td style="width:80px">${prioC(p.prio)}</td><td class="wrap2">${E(p.pt)}</td><td class="s">${E(p.suivi)}</td></tr>`).join("")}</tbody></table>`:'<span style="color:var(--muted)">aucun</span>'}</td></tr>
    </tbody></table>
@@ -1007,7 +1011,7 @@ Diagnostic : ${E(JSON.stringify({familles:Object.keys(D.acad||{}),groupes_nation
 document.querySelectorAll(".left button").forEach(b=>b.onclick=()=>{page=b.dataset.p;ctx=null;fpOpen=false;fRegle=null;render();});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&fpOpen){fpOpen=false;document.querySelector(".fp.open")?.classList.remove("open");}});
 document.getElementById("btog").onclick=()=>{bOpen=!bOpen;document.getElementById("banner").classList.toggle("open",bOpen);};
-const VERSION_WIDGET="30/11/2026 04:01";
+const VERSION_WIDGET="30/11/2026 11:37";
 function synEcrire(k,statut,note){
   if(k.startsWith("I:")){const ch=[];if(statut!=null)ch.push([["Relecture"],statut]);if(note!=null)ch.push([["Note de relecture","Note"],note]);ecrire("Syntheses_familles",GX.synf&&GX.synf[k.slice(2)],ch);return;}
   const g=k.slice(2), r=D.reg[g]; if(!r) return; const nat=k.startsWith("N:");
