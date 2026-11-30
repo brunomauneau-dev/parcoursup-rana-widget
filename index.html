@@ -919,7 +919,7 @@ function initRG(){ if(RG) return; if(RG_TABLE){RG=RG_TABLE;return;} const R=(cat
  R("G","La présentation n'est pas la copie de celle d'un autre établissement.","calc",["Présentation identique à un autre établissement"]),
  R("G","Les éléments évalués correspondent à la formation.","ia",["Liste de spécialités générique"]),
  R("F","Un critère a changé de poids de façon importante.","calc",[],{f:true}),
- R("F","Une pièce demandée a été retirée (par exemple la lettre de motivation).","calc",[],{f:true}),
+ R("B","Une formation qui ne lit pas toutes les lettres de motivation (ou utilise un outil d'aide à la décision) ne cite la lettre de motivation nulle part dans sa fiche.","calc",["Lettre citée dans la grille alors qu'elle n'est pas prise en compte"]),
  R("F","Les conseils aux candidats ont été mis à jour quand la grille a changé.","ia",[],{f:true})];
 }
 function trier(txt,cat){
@@ -1059,7 +1059,7 @@ Diagnostic : ${E(JSON.stringify({familles:Object.keys(D.acad||{}),groupes_nation
 document.querySelectorAll(".left button").forEach(b=>b.onclick=()=>{page=b.dataset.p;ctx=null;fpOpen=false;fRegle=null;render();});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&fpOpen){fpOpen=false;document.querySelector(".fp.open")?.classList.remove("open");}});
 document.getElementById("btog").onclick=()=>{bOpen=!bOpen;document.getElementById("banner").classList.toggle("open",bOpen);};
-const VERSION_WIDGET="30/11/2026 21:49";
+const VERSION_WIDGET="30/11/2026 22:01";
 function synEcrire(k,statut,note){
   if(k.startsWith("I:")){const ch=[];if(statut!=null)ch.push([["Relecture"],statut]);if(note!=null)ch.push([["Note de relecture","Note"],note]);ecrire("Syntheses_familles",GX.synf&&GX.synf[k.slice(2)],ch);return;}
   const g=k.slice(2), r=D.reg[g]; if(!r) return; const nat=k.startsWith("N:");
