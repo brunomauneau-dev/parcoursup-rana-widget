@@ -22,6 +22,13 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:13px
 .top{display:flex;align-items:center;gap:12px;padding:8px max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--line)}
 .top .doc{font-weight:600;font-size:14px}
 .top .crumb{color:var(--muted)}
+.qs{position:relative}
+.qs input{font:inherit;font-size:12px;border:1px solid var(--line);border-radius:4px;padding:3px 8px;width:290px;max-width:38vw;background:#fff;color:var(--fg)}
+.qs input:focus{outline:2px solid var(--green);outline-offset:0}
+.qsl{position:absolute;right:0;top:calc(100% + 4px);z-index:30;background:#fff;border:1px solid var(--line);border-radius:4px;box-shadow:0 6px 20px rgba(0,0,0,.12);width:min(460px,90vw);max-height:320px;overflow:auto}
+.qsl button{all:unset;display:block;box-sizing:border-box;width:100%;padding:6px 10px;font-size:12.5px;cursor:pointer;border-bottom:1px solid var(--grid)}
+.qsl button:hover,.qsl button.on{background:var(--sel)}
+.qsl .s{color:var(--muted)}
 .top .sp{flex:1}
 .top .tag{font-size:11px;font-weight:600;padding:3px 8px;border-radius:4px;background:#3f3f52;color:#fff}
 .banner{background:#fff8e1;border-bottom:1px solid #f0d27a;padding:6px max(16px,env(safe-area-inset-right,0px)) 6px max(16px,env(safe-area-inset-left,0px));font-size:12px;color:#5c4400}
@@ -91,6 +98,7 @@ table.g.kv td{white-space:normal;max-width:none;line-height:1.4;padding:6px 8px}
 .nav{display:flex;flex-wrap:wrap;gap:8px}
 .navb{all:unset;cursor:pointer;font-size:12.5px;font-weight:500;color:#0b6b46;border:1px solid var(--green);border-radius:4px;padding:5px 10px;background:#fff}
 .navb:hover{background:var(--green-soft)} .navb:focus-visible{outline:2px solid var(--green);outline-offset:1px}
+.ref26 summary{cursor:pointer;list-style:none}.ref26 summary::-webkit-details-marker{display:none}
 .ref26{background:#fff6e0;border:1px solid #f0d58a;color:#5c4300;border-radius:4px;padding:7px 12px;font-size:12.5px}
 .ctxban{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:#eef3ff;border:1px solid #c9d6f5;border-radius:4px;padding:8px 12px;font-size:12.5px}
 table.g tr.ctxrow td{background:#eef3ff;font-weight:600;box-shadow:inset 0 1px 0 #1f3f80,inset 0 -1px 0 #1f3f80}
@@ -175,6 +183,12 @@ td input.cell:focus{border-color:var(--cursor);background:#fff;outline:none}
 .kpi{padding:12px 14px;display:flex;flex-direction:column;gap:2px}
 .kpi b{font-size:26px;font-weight:600;font-variant-numeric:tabular-nums}
 .kpi span{color:var(--muted);font-size:12px}
+.sev{width:4px;align-self:stretch;min-height:16px;border-radius:2px;background:var(--c);flex:none}
+.fchips{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:0 12px 8px}
+.fchip{all:unset;cursor:pointer;font-size:12px;padding:2px 9px;border-radius:999px;background:var(--green-soft);color:#0b6b46;border:1px solid #b9e6d2}
+.fchip:focus-visible{outline:2px solid var(--green)}
+.kpi.off{background:#f6f6f8}.kpi.off b{color:#b4b4c0}
+.muted{color:var(--muted)}
 .card{padding:10px 14px;display:grid;grid-template-columns:150px 1fr;gap:6px 12px;font-size:12.5px}
 .card .k{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.04em;padding-top:2px}
 .split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}
@@ -242,7 +256,7 @@ table.g.rzd{table-layout:auto}
 </head><body>
 
 <div class="app">
-  <div class="top"><span class="doc">Fiches formation RANA · Session 2027</span><span class="crumb" id="crumb">› Tableau de bord</span><span class="sp"></span><span class="pill" id="pill" tabindex="0" title="Maquette : données 2026 réelles (formations, classification, points d'attention BTS MCO et licences de droit). Paramétrage 2027, suivi des agents et historique fictifs. Rien n'est enregistré.">Maquette</span><span class="lu" id="lu"></span><button type="button" class="act" id="act" hidden>↻ Actualiser</button></div>
+  <div class="top"><span class="doc">Fiches formation RANA · Session 2027</span><span class="crumb" id="crumb">› Tableau de bord</span><span class="sp"></span><span class="qs"><input id="qs" type="search" placeholder="Aller à une formation : code ou établissement" aria-label="Aller à une formation" autocomplete="off"><span id="qsl" class="qsl" role="listbox" hidden></span></span><span class="pill" id="pill" tabindex="0" title="Maquette : données 2026 réelles (formations, classification, points d'attention BTS MCO et licences de droit). Paramétrage 2027, suivi des agents et historique fictifs. Rien n'est enregistré.">Maquette</span><span class="lu" id="lu"></span><button type="button" class="act" id="act" hidden>↻ Actualiser</button></div>
   <div class="banner" id="banner"><span class="bshort">Maquette : données 2026 réelles, suivi fictif. <button type="button" class="btog" id="btog">Détails</button></span><span class="blong">Maquette de l'organisation prévue dans Grist. Formations (2 126), établissements, classification Parcoursup et points d'attention : <strong>données réelles 2026</strong>. Points d'attention et comparaisons : BTS MCO et licences de droit uniquement. État du paramétrage 2027, suivi des agents et historique : <strong>fictifs</strong>. Les statuts et commentaires modifiés ici ne sont pas enregistrés.</span></div>
   <div class="main">
     <nav class="left" aria-label="Pages du document">
@@ -304,7 +318,7 @@ async function chargerGrist() {
       tf: V("Formations", i, "Type de formation", "Type") || "", fl: V("Formations", i, "Filière", "Filiere") || "",
       fam: V("Formations", i, "Famille d'analyse", "Famille") || "", pl: V("Formations", i, "Places"), pl26: V("Formations", i, "Places 2026", "Places_2026"),
       st: V("Formations", i, "Paramétrage 2027", "Parametrage") || "Non paramétrée", dt, d: dt ? dt.slice(8, 10) + "/" + dt.slice(5, 7) : "",
-      np: 0, nmod: 0, suivi: "", val: V("Formations", i, "Validation SAIO", "Validation_SAIO") || "",
+      np: 0, nmod: 0, suivi: "", val: V("Formations", i, "Paramétrage validé", "Parametrage_valide", "Validation SAIO", "Validation_SAIO") || "",
       vd: jourHeure(V("Formations", i, "Validée le", "Validee_le")).slice(0, 10)};
     fById[rid] = f; fByCode[f.g] = f; return f;
   });
@@ -321,7 +335,7 @@ async function chargerGrist() {
     const rid0 = String(V("Points", i, "Clé", "Cle") || "").split("·")[1] || "";
     if (PAUSE.has(rid0)) { if (V("Points", i, "Session")) GX.nPause[rid0] = (GX.nPause[rid0] || 0) + 1; return; }
     const val = V("Points", i, "Constat") || "";
-    pts.push({_rid: rid, g: f.g, e: f.e, a: f.a, fam: f.fam, tf: f.tf, fl: f.fl, pt: V("Points", i, "Point") || val, val,
+    pts.push({_rid: rid, g: f.g, e: f.e, a: f.a, fam: f.fam, tf: f.tf, fl: f.fl, voie: f.voie, pt: V("Points", i, "Point") || val, val,
       prio: PRIO_INV[V("Points", i, "Priorité", "Priorite")] || "mid", cat: CAT_INV[V("Points", i, "Par rapport à", "Par_rapport_a")] || "A",
       ref: V("Points", i, "Référence", "Reference") || "", regle: V("Points", i, "Règle", "Regle") || "",
       champ: V("Points", i, "Champ de la fiche", "Champ") || "", passage: V("Points", i, "Passage") || "",
@@ -331,7 +345,7 @@ async function chargerGrist() {
       session: String(V("Points", i, "Session") || ""), origine: V("Points", i, "Origine") || "", rid: String(V("Points", i, "Clé", "Cle") || "").split("·")[1] || "", corrige: V("Points", i, "Toujours constaté", "Toujours_constate") === false ? jourHeure(V("Points", i, "Corrigé le", "Corrige_le")) || "oui" : ""});
   });
   // Points masqués (session vide) : jamais affichés. Un point suit la formation d'une session à l'autre (même clé) :
-  // il passe en session 2027 quand il est retrouvé sur l'export SAIO ou la fiche publiée, il est marqué corrigé sinon.
+  // il passe en session 2027 quand il est retrouvé sur l'export des paramétrages validés ou la fiche publiée, il est marqué corrigé sinon.
   if (pts.some(p => p.session)) for (let k = pts.length - 1; k >= 0; k--) if (!pts[k].session) pts.splice(k, 1);
   pts.forEach(p => { const f = fByCode[p.g]; if (f) f.np++; });
   // Historique
@@ -460,6 +474,8 @@ function goFromPoint(i,dest){
 const CATN={B:"Cadre de la procédure",A:"La fiche elle-même",C:"La région",D:"Les autres académies",E:"Les autres sites",G:"Qualité de rédaction",F:"Évolution 2026 → 2027"};
 const CATC={B:"hi",A:"blue",C:"ok",D:"mid",E:"grey",G:"lo"};
 const CATCOL={B:"#d8463b",A:"#3b6fd8",C:"#16a772",D:"#e08a1a",E:"#8b6a3e",G:"#6d7a86",F:"#8a5bd0"};
+const CATK={B:"Procédure",A:"Fiche",C:"Région",D:"Académies",E:"Sites",G:"Rédaction",F:"Évolution"};
+const catShort=c=>`<span class="dot" style="--c:${CATCOL[c]}" title="${c==="F"?"Évolution 2026 → 2027":CATN[c]}">${CATK[c]}</span>`;
 const catChip=c=>`<span class="dot" style="--c:${CATCOL[c]}">${c==="F"?"Évolution 2026 → 2027":CATN[c]}</span>`;
 const PRC={hi:"#d8463b",mid:"#e3a21a",lo:"#b7bfbb"};
 const prioC=k=>`<span class="pr" style="--c:${PRC[k]}"><i></i>${PR[k][0]}</span>`;
@@ -469,8 +485,9 @@ const FD=d=>d?`${d}/${d.slice(3,5)==="12"?"2026":"2027"}`:"";
 const placesCell=f=>f.pl!=null&&f.pl!==""?nbF(f.pl):f.pl26!=null&&f.pl26!==""?`<span style="color:var(--muted)" title="Capacité 2026 : la formation n'est pas encore paramétrée pour 2027">${nbF(f.pl26)} <small>en 2026</small></span>`:'<span style="color:var(--muted)">—</span>';
 const placesN=f=>f.pl!=null&&f.pl!==""?+f.pl:f.pl26!=null&&f.pl26!==""?+f.pl26:null;
 const HASV=()=>D.forms.some(f=>f.val);
-const valCell=f=>f.val==="Validée"?`<span class="ch ok" title="Paramétrage validé (export SAIO), en attente de publication le 17/12">${f.vd?f.vd.slice(0,5):"Validée"}</span>`:f.val?`<span class="ch hi" title="Présente dans un export précédent, absente du dernier">Retirée</span>`:'<span class="ch grey">Pas encore</span>';
-const paramCell=f=>f.st==="Paramétrée"?FD(f.d):'<span class="ch grey">Pas encore</span>';
+const HASP=()=>D.forms.some(f=>f.st==="Paramétrée");  // fiches publiées sur la carte (à partir du 17/12)
+const valCell=f=>f.val==="Validée"?`<span class="ch ok" title="Paramétrage validé par l'établissement (présent dans l'export), en attente de publication sur la carte le 17/12">${f.vd?f.vd.slice(0,5):"Validée"}</span>`:f.val?`<span class="ch hi" title="Présente dans un export précédent, absente du dernier">Retirée</span>`:'<span class="muted" title="Paramétrage pas encore validé">—</span>';
+const paramCell=f=>f.st==="Paramétrée"?FD(f.d):'<span class="muted" title="Pas encore publiée sur la carte">—</span>';
 // Nombre de points : « — » quand aucune famille d'analyse ne couvre la formation (aucune règle de comparaison ne tourne).
 const ptsCell=(n)=>n?`${n}`:'<span style="color:var(--muted)">0</span>'; // toutes les fiches passent par les règles générales
 let fOpen=false, bOpen=false, fpOpen=false, fRegle=null;
@@ -483,7 +500,8 @@ function srcTxt(s){ if(!EN_GRIST()) return s; return /d[ée]mo/i.test(MODE())?"R
 // Barre de filtres commune à toutes les pages
 function fbar(extra){
   const nAct=[fAcad,fType,fFil,fVoie,fFam,fQ].filter(Boolean).length;
-  return `<div class="w fbar"><div class="wt"><span>Filtrer</span>${filters()}${nAct?`<button type="button" class="clr" id="fclr">✕ Effacer les filtres (${nAct})</button>`:""}</div>${extra||""}</div>`;
+  const chips=[["fAcad",fAcad],["fType",fType],["fFil",fFil],["fVoie",fVoie],["fFam",fFam],["fQ",fQ&&`« ${fQ} »`]].filter(x=>x[1]).map(([k,v])=>`<button type="button" class="fchip" data-fx="${k}" title="Retirer ce filtre">${E(v)} ✕</button>`).join("");
+  return `<div class="w fbar"><div class="wt"><span>Filtrer</span>${filters()}${nAct?`<button type="button" class="clr" id="fclr">✕ Effacer les filtres (${nAct})</button>`:""}</div>${nAct?`<div class="fchips"><span class="s" style="color:var(--muted)">Filtré sur :</span>${chips}</div>`:""}${extra||""}</div>`;
 }
 // Points produits par une règle (clé technique en production, libellés dans la maquette)
 function predRegle(r){
@@ -506,7 +524,7 @@ function majMenu(){
   const fd=d=>d?`${d.slice(8,10)}/${d.slice(5,7)}/${d.slice(0,4)}`:"";
   const lastF=(D.forms.map(f=>f.dt).filter(Boolean).sort().pop()||"").slice(0,10)||last;
   const vds=D.forms.map(f=>f.vd?f.vd.split("/").reverse().join("-"):"").filter(Boolean).sort(), lastV=vds.length?vds[vds.length-1]:"";
-  if(!D.forms.some(f=>f.dt)&&lastV){ g("relv").innerHTML=`<span class="k">Dernier import SAIO</span><span>${fd(lastV)}</span><span style="color:var(--muted)">relevé des fiches publiées à partir du 17/12</span>`; return; }
+  if(!D.forms.some(f=>f.dt)&&lastV){ g("relv").innerHTML=`<span class="k">Dernier export déposé</span><span>${fd(lastV)}</span><span style="color:var(--muted)">relevé des fiches publiées à partir du 17/12</span>`; return; }
   g("relv").innerHTML=`<span class="k">Dernier relevé</span>${lastF?`<span>${fd(lastF)}</span><span style="color:var(--muted)">${EN_GRIST()?"prochain : la nuit suivante":"données de la maquette"}</span>`:`<span style="color:var(--muted)">aucun relevé pour l'instant : le relevé de nuit commence le 17/12</span>`}`;
 }
 // Bloc « Synthèse IA » unique : en-tête, statut, texte, relecture, indicateurs.
@@ -568,26 +586,29 @@ function dash(){
   const svg=`<svg viewBox="0 0 ${W+L+110} ${acs.length*(bh+gap)+10}" role="img" aria-label="Formations paramétrées par académie">${acs.map((x,i)=>{const y=i*(bh+gap)+4,w1=W*x.p/max,wv=W*x.va/max,w2=W*(x.n-x.p-x.va)/max;return `<text x="${L-8}" y="${y+bh/2+4}" text-anchor="end">${x.a}</text><rect x="${L}" y="${y}" width="${w1}" height="${bh}" fill="#16b378" rx="2"/><rect x="${L+w1}" y="${y}" width="${wv}" height="${bh}" fill="#9fdcc2" rx="2"/><rect x="${L+w1+wv}" y="${y}" width="${w2}" height="${bh}" fill="#d9d9de" rx="2"/><text x="${L+w1+wv+w2+8}" y="${y+bh/2+4}">${x.p+x.va} / ${x.n}</text>`;}).join("")}</svg>`;
   return `${fbar()}
   <div class="cards">
-    ${HASV()?`<div class="w kpi"><b>${F.filter(f=>f.val==="Validée"||f.st==="Paramétrée").length} / ${F.length}</b><span>formations validées (export SAIO)</span></div>`:""}
-    <div class="w kpi"><b>${par} / ${F.length}</b><span>formations ${HASV()?"publiées":"paramétrées"}</span></div>
+    ${HASV()?`<div class="w kpi"><b>${F.filter(f=>f.val==="Validée"||f.st==="Paramétrée").length} / ${F.length}</b><span>paramétrages validés</span></div>`:""}
+    ${HASV()&&!par?`<div class="w kpi off"><b>— / ${F.length}</b><span>formations publiées · à partir du 17/12</span></div>`:`<div class="w kpi"><b>${par} / ${F.length}</b><span>formations ${HASV()?"publiées":"paramétrées"}</span></div>`}
     ${HASV()&&!par?"":`<div class="w kpi"><b>${F.filter(f=>f.dt&&f.dt.slice(0,10)===LASTD).length}</b><span>${LASTD?`paramétrées le ${LASTD.slice(8,10)}/${LASTD.slice(5,7)}/${LASTD.slice(0,4)} (dernier jour)`:"formation paramétrée pour l'instant : le relevé de nuit commence le 17/12"}</span></div>`}
     <div class="w kpi"><b>${nbF(voir)}</b><span>points 2027 à voir${voir26?`<br><span style="font-size:11px">+ ${nbF(voir26)} hérités de 2026 (anticipation)</span>`:""}</span></div>
-    <div class="w kpi"><b>${rel+prev}</b><span>échanges avec les établissements (${prev} à prévoir)</span></div>
+    <div class="w kpi${rel+prev?"":" off"}"><b>${rel+prev}</b><span>échanges avec les établissements${rel+prev?` (${prev} à prévoir)`:" · aucun pour l'instant"}</span></div>
   </div>
   <div class="split">
-    <div class="w"><div class="wt">Paramétrage par académie</div><div class="chart">${svg}</div><div class="legend"><span><i style="background:#16b378"></i>Publiées</span>${HASV()?'<span><i style="background:#9fdcc2"></i>Validées (SAIO), pas encore publiées</span>':""}<span><i style="background:#d9d9de"></i>Pas encore</span></div></div>
-    <div class="w"><div class="wt">Suivi par académie</div><div class="wb"><table class="g"><thead><tr><th class="rn"></th><th>Académie</th><th>Formations</th>${HASV()?"<th>Validées</th>":""}<th>Publiées</th><th>%</th><th title="Points 2027 à voir">À voir 2027</th><th>Échanges</th></tr></thead><tbody>${acs.map((x,i)=>`<tr><td class="rn">${i+1}</td><td>${x.a}</td><td class="num">${x.n}</td>${HASV()?`<td class="num">${x.va+x.p}</td>`:""}<td class="num">${x.p}</td><td class="num">${Math.round(100*x.p/x.n)} %</td><td class="num">${x.v}</td><td class="num">${x.r}</td></tr>`).join("")}</tbody></table></div></div>
+    <div class="w"><div class="wt">Paramétrage par académie</div><div class="chart">${svg}</div><div class="legend"><span><i style="background:#16b378"></i>Publiées</span>${HASV()?'<span><i style="background:#9fdcc2"></i>Paramétrage validé, pas encore publiées</span>':""}<span><i style="background:#d9d9de"></i>Pas encore</span></div></div>
+    <div class="w"><div class="wt">Suivi par académie</div><div class="wb"><table class="g"><thead><tr><th class="rn"></th><th>Académie</th><th>Formations</th>${HASV()?"<th>Validées</th>":""}${HASP()?"<th>Publiées</th>":""}<th>${HASP()?"% publiées":"% validées"}</th><th title="Points 2027 à voir">À voir 2027</th><th>Échanges</th></tr></thead><tbody>${acs.map((x,i)=>`<tr><td class="rn">${i+1}</td><td>${x.a}</td><td class="num">${x.n}</td>${HASV()?`<td class="num">${x.va+x.p}</td>`:""}${HASP()?`<td class="num">${x.p}</td>`:""}<td class="num">${Math.round(100*(HASP()?x.p:x.va+x.p)/x.n)} %</td><td class="num">${x.v}</td><td class="num">${x.r}</td></tr>`).join("")}</tbody></table></div></div>
   </div>
   ${HASV()?avEtab(F):""}
   <div class="w"><div class="wt">Paramétrage par type de formation</div><div class="wb" style="max-height:40vh"><table class="g"><thead><tr><th class="rn"></th><th>Type de formation</th><th>Formations</th><th>Paramétrées</th><th>%</th><th>Points d'attention</th></tr></thead><tbody>${count("tf",F).map(([t,n],i)=>{const ft=F.filter(f=>f.tf===t),p=ft.filter(f=>f.st==="Paramétrée").length;return `<tr><td class="rn">${i+1}</td><td>${E(t)}</td><td class="num">${n}</td><td class="num">${p}</td><td class="num">${Math.round(100*p/n)} %</td><td class="num">${ptsCell(P.filter(x=>x.tf===t).length,ft.some(f=>f.fam))}</td></tr>`}).join("")}</tbody></table></div></div>
   <div class="w"><div class="wt">5 dernières formations paramétrées</div><div class="wb"><table class="g" id="last5"><thead><tr><th class="rn"></th><th>Paramétrée le</th><th>Code</th><th>Établissement</th><th>Filière</th><th>Académie</th><th>Points</th></tr></thead><tbody>${last5.map((f,i)=>`<tr data-g5="${f.g}"><td class="rn">${i+1}</td><td>${FD(f.d)}</td><td>${f.g}</td><td class="et2" title="${E(f.e)}">${E(f.e)}</td><td class="et" title="${E(f.fl)}">${E(f.fl)}</td><td>${f.a}</td><td class="num">${ptsCell(f.np,f.fam)}</td></tr>`).join("")}</tbody></table></div></div>`;
 }
 // Avancement de la validation par établissement : les moins avancés d'abord (pour les relances)
+let etTab="cours";
 function avEtab(F){
   const m=new Map(); F.forEach(f=>{const k=f.e+"|"+f.a; const x=m.get(k)||{e:f.e,a:f.a,n:0,v:0}; x.n++; if(f.val==="Validée"||f.st==="Paramétrée") x.v++; m.set(k,x);});
-  const L=[...m.values()].sort((a,b)=>a.v/a.n-b.v/b.n||b.n-a.n||a.e.localeCompare(b.e,"fr"));
-  const fini=L.filter(x=>x.v===x.n).length, zero=L.filter(x=>!x.v).length;
-  return `<div class="w"><div class="wt"><span>Avancement de la validation par établissement</span><span class="s" style="text-transform:none;letter-spacing:0;font-weight:400">${pl(L.length,"établissement")} · ${fini} complets · ${zero} sans aucune formation validée</span></div><div class="wb" style="max-height:40vh"><table class="g"><thead><tr><th class="rn"></th><th>Établissement</th><th>Académie</th><th>Formations</th><th>Validées</th><th>%</th></tr></thead><tbody>${L.map((x,i)=>`<tr><td class="rn">${i+1}</td><td class="et2" title="${E(x.e)}">${E(x.e)}</td><td>${x.a}</td><td class="num">${x.n}</td><td class="num">${x.v}</td><td class="num"><span class="ch ${x.v===x.n?"ok":x.v?"blue":"grey"}">${Math.round(100*x.v/x.n)} %</span></td></tr>`).join("")}</tbody></table></div></div>`;
+  const T=[...m.values()], G={cours:T.filter(x=>x.v&&x.v<x.n), zero:T.filter(x=>!x.v), fini:T.filter(x=>x.v===x.n)};
+  const lab={cours:"En cours",zero:"Pas commencé",fini:"Complets"};
+  const L=G[etTab].sort((a,b)=>b.v/b.n-a.v/a.n||b.n-a.n||a.e.localeCompare(b.e,"fr"));
+  const tabs=Object.keys(G).map(k=>`<button type="button" class="catb${etTab===k?" on":""}" data-et="${k}">${lab[k]} <span style="color:var(--muted)">${G[k].length}</span></button>`).join("");
+  return `<div class="w"><div class="wt" style="flex-wrap:wrap;gap:8px"><span>Avancement de la validation par établissement</span><span style="display:flex;gap:6px;text-transform:none;letter-spacing:0">${tabs}</span></div><div class="wb" style="max-height:40vh">${L.length?`<table class="g"><thead><tr><th class="rn"></th><th>Établissement</th><th>Académie</th><th>Formations</th><th>Paramétrages validés</th><th>%</th></tr></thead><tbody>${L.map((x,i)=>`<tr><td class="rn">${i+1}</td><td class="et2" title="${E(x.e)}">${E(x.e)}</td><td>${x.a}</td><td class="num">${x.n}</td><td class="num">${x.v}</td><td class="num"><span class="ch ${x.v===x.n?"ok":x.v?"blue":"grey"}">${Math.round(100*x.v/x.n)} %</span></td></tr>`).join("")}</tbody></table>`:'<p class="empty">Aucun établissement dans cette catégorie.</p>'}</div></div>`;
 }
 function forms(){
   // Tri par défaut : scolaire puis apprentissage, code croissant ; clic sur un en-tête : croissant → décroissant → défaut
@@ -599,7 +620,7 @@ function forms(){
   if(!selF||!F.find(f=>f.g===selF)) selF=F[0]?.g;
   return `${fbar()}
   <div class="split fsplit" style="grid-template-columns:minmax(0,2.7fr) minmax(0,1fr)">
-   <div class="w" style="max-height:62vh"><div class="wt">${pl(F.length,"formation")}</div><div class="wb"><table class="g" id="tf"><thead><tr><th class="rn"></th>${TH("g","Code")}${TH("e","Établissement")}${TH("a","Académie")}${TH("fl","Filière")}${TH("voie","Voie")}${TH("pl","Places","Capacité d'accueil 2027 (en gris : capacité 2026, formation pas encore paramétrée)")}${HASV()?TH("v","Validée","Paramétrage validé dans l'export SAIO, avant publication sur Parcoursup"):""}${TH("d","Publiée")}${TH("nmod","Champs","Champs modifiés depuis le paramétrage")}${TH("np","Points")}</tr></thead><tbody>${F.map((x,i)=>`<tr data-g="${x.g}" class="${x.g===selF?"on":""}"><td class="rn">${i+1}</td><td>${x.g}</td><td class="et" title="${E(x.e)}">${E(x.e)}</td><td>${x.a}</td><td class="et" title="${E(x.tf)} · ${E(x.fl)}">${E(x.fl)}</td><td title="${x.voie}">${x.voie==="Apprentissage"?"Apprent.":x.voie}</td><td class="num">${placesCell(x)}</td>${HASV()?`<td>${valCell(x)}</td>`:""}<td>${paramCell(x)}</td><td class="num">${x.st==="Paramétrée"?x.nmod:""}</td><td class="num">${ptsCell(x.np,x.fam)}</td></tr>`).join("")}</tbody></table></div></div>
+   <div class="w" style="max-height:62vh"><div class="wt">${pl(F.length,"formation")}</div><div class="wb"><table class="g" id="tf"><thead><tr><th class="rn"></th>${TH("g","Code")}${TH("e","Établissement")}${TH("a","Académie")}${TH("fl","Filière")}${TH("voie","Voie")}${TH("pl","Places","Capacité d'accueil 2027 (en gris : capacité 2026, formation pas encore paramétrée)")}${HASV()?TH("v","Validée","Paramétrage validé dans l'export SAIO, avant publication sur Parcoursup"):""}${HASP()?TH("d","Publiée"):""}${HASP()?TH("nmod","Champs","Champs modifiés depuis la publication"):""}${TH("np","Points")}</tr></thead><tbody>${F.map((x,i)=>`<tr data-g="${x.g}" class="${x.g===selF?"on":""}"><td class="rn">${i+1}</td><td>${x.g}</td><td class="et" title="${E(x.e)}">${E(x.e)}</td><td>${x.a}</td><td class="et" title="${E(x.tf)} · ${E(x.fl)}">${E(x.fl)}</td><td title="${x.voie}">${x.voie==="Apprentissage"?"Apprent.":x.voie}</td><td class="num">${placesCell(x)}</td>${HASV()?`<td>${valCell(x)}</td>`:""}${HASP()?`<td>${paramCell(x)}</td><td class="num">${x.st==="Paramétrée"?x.nmod:""}</td>`:""}<td class="num">${ptsCell(x.np,x.fam)}</td></tr>`).join("")}</tbody></table></div></div>
    ${ficheF(selF)}
   </div>
   ${regional(selF)}`;
@@ -615,9 +636,9 @@ function ficheF(g){
     <tr><th>Famille d'analyse</th><td>${f.fam?E(f.fam):'<span style="color:var(--muted)">non définie</span>'}</td></tr>
     <tr><th>Académie · voie</th><td>${f.a} · ${f.voie}</td></tr>
     <tr><th>Places</th><td>${placesCell(f)}${f.pl!=null&&f.pl!==""&&f.pl26!=null&&f.pl26!==""&&+f.pl!==+f.pl26?` <span class="s" style="color:var(--muted)">(${nbF(f.pl26)} en 2026, ${+f.pl>+f.pl26?"+":"−"}${nbF(Math.abs(f.pl-f.pl26))})</span>`:""}</td></tr>
-    ${HASV()?`<tr><th>Validée (SAIO)</th><td>${f.val==="Validée"?`le ${E(f.vd)} · en attente de publication`:f.val?'<span class="ch hi">Retirée du dernier export</span>':'<span class="ch grey">Pas encore</span>'}</td></tr>`:""}
-    <tr><th>Publiée le</th><td>${paramCell(f)}</td></tr>
-    <tr><th>Points d'attention</th><td>${P.length?`<table class="g" style="margin:-2px 0"><tbody>${P.map(p=>`<tr data-pt="${D.pts.indexOf(p)}"><td style="width:80px">${prioC(p.prio)}</td><td class="wrap2">${IS26(p)?'<span class="ch" style="background:#f3ede0;color:#6b5220;margin-right:5px" title="Point relevé sur la fiche 2026 (anticipation)">2026</span>':""}${E(p.pt)}</td><td class="s">${E(p.suivi)}</td></tr>`).join("")}</tbody></table>`:'<span style="color:var(--muted)">aucun</span>'}</td></tr>
+    ${HASV()?`<tr><th>Paramétrage validé</th><td>${f.val==="Validée"?`le ${E(f.vd)}${f.st==="Paramétrée"?"":" · en attente de publication"}`:f.val?'<span class="ch hi">Retiré du dernier export</span>':'<span class="muted">pas encore</span>'}</td></tr>`:""}
+    <tr><th>Publiée le</th><td>${f.st==="Paramétrée"?FD(f.d):'<span class="muted">pas encore'+(HASP()?"":" (carte publiée le 17/12)")+'</span>'}</td></tr>
+    <tr><th>Points d'attention</th><td>${P.length?`<table class="g fpl" style="margin:-2px 0"><tbody>${P.map(p=>`<tr data-pt="${D.pts.indexOf(p)}" title="Ouvrir le point"><td style="white-space:normal;cursor:pointer"><div style="display:flex;gap:7px;align-items:flex-start"><span class="sev" style="--c:${PRC[p.prio]}"></span><span>${IS26(p)?'<span class="ch" style="background:#f3ede0;color:#6b5220;margin-right:5px">2026</span>':""}${E(p.pt)}<br><span class="s" style="color:var(--muted)">${PR[p.prio][0]} · ${E(p.suivi)}${p.corrige?" · plus constaté":""}</span></span></div></td></tr>`).join("")}</tbody></table>`:'<span class="muted">aucun</span>'}</td></tr>
    </tbody></table>
    ${navRow(g)}</div></div>`;
 }
@@ -635,13 +656,13 @@ function widget(p){
         <tr><th>Constat</th><td>${E(p.val||p.pt)}</td></tr>
         <tr><th>Référence</th><td>${E(p.ref)}</td></tr>
         <tr><th>Règle</th><td>${E(p.regle)}</td></tr>
-        ${p.session?`<tr><th>Relevé sur</th><td>${String(p.session)==="2026"?"la fiche 2026 (en attente du paramétrage 2027)":p.origine==="Export SAIO"?"le paramétrage 2027 validé (export SAIO), pas encore publié":"la fiche 2027 publiée"}</td></tr>`:""}
+        ${p.session?`<tr><th>Relevé sur</th><td>${String(p.session)==="2026"?"la fiche 2026 (en attente du paramétrage 2027)":/^Export/.test(p.origine||"")?"le paramétrage 2027 validé (export), pas encore publié":"la fiche 2027 publiée"}</td></tr>`:""}
         ${p.corrige?`<tr><th>Fiche</th><td style="color:#0b6b46;font-weight:600">Plus constaté depuis le ${E(p.corrige)} : fiche corrigée par l'établissement, ou référence de comparaison qui a changé. À vérifier avant de clore.</td></tr>`:""}
       </tbody></table>
       <div class="sv"><span class="s" style="font-weight:600;color:var(--fg)">Suivi</span>${suiviSel(p,i)}${p.date?`<span class="s" style="color:var(--muted)">modifié le ${E(p.date)}${p.agent?" par "+E(p.agent):""}</span>`:""}</div>
     </div>
     ${p.avis?`<div class="ai"><strong>${p.avisDemo?"Exemple d'avis (démonstration)":"Avis de l'IA"}</strong> · ${E(p.avis)}${p.avisDemo?`<div style="font-size:11px;color:var(--muted);margin-top:4px">Rédigé pour la démonstration à partir des données du point : Albert n'est pas encore branché.</div>`:""}</div>`
-      :`<div class="ai"><strong>Avis d'Albert</strong> · à venir. Albert résumera ici le point et, en 2027, la nature du changement par rapport à 2026.</div>`}
+      :`<div class="s" style="color:var(--muted)">Avis d'Albert : pas encore rédigé</div>`}
     ${p.absent?'<div class="s">Ce critère vaut 0 % : il n’apparaît pas dans la grille de la fiche.</div>':""}
     ${c?`<div class="fld"><h5>${E(c.champ.replace(/^Détail de la grille > /,"Détail de la grille › "))}</h5>${v}</div>`:""}
     ${navRow(p.g,i)}</div>`;
@@ -662,7 +683,7 @@ function pts(){
   const base=pTab==="all"?base0:pTab==="26"?L26:L27;
   const voir=L=>L.filter(p=>p.suivi==="À voir").length;
   const tabs=TABV===3?[["all","Tous les points",base0,""],["27","2027",L27,""],["26","Hérités de 2026",L26,""]]
-    :[["27","Points 2027",L27,"paramétrage validé (SAIO) ou fiche publiée"],["26","Hérités de 2026",L26,"anticipation : fiche 2027 pas encore disponible"]];
+    :[["27","Points 2027",L27,"paramétrage validé (export) ou fiche publiée"],["26","Hérités de 2026",L26,"anticipation : fiche 2027 pas encore disponible"]];
   const onglets=`<div class="ftabs v${TABV}" role="tablist">${tabs.map(([k,l,L,sub])=>`<button type="button" role="tab" class="ftab${pTab===k?" on":""}" data-ptab="${k}" aria-selected="${pTab===k}"><span>${l}<span class="n">${nbF(L.length)}</span></span>${TABV===2?`<small>${sub} · ${nbF(voir(L))} à voir</small>`:""}</button>`).join("")}</div>`;
   const P=base.filter(p=>!fCat||p.cat===fCat).map(p=>({p,i:D.pts.indexOf(p)})).sort(pSort.k?(a,b)=>pSort.dir*PK[pSort.k](a,b)||defP(a,b):defP);
   const THP=(k,l)=>`<th class="fsort${pSort.k===k?" sorted":""}" data-ps="${k}" title="Trier (clic : croissant, décroissant, puis tri par défaut)">${l}${pSort.k===k?(pSort.dir>0?" ↑":" ↓"):""}</th>`;
@@ -671,7 +692,7 @@ function pts(){
   const G=[], gi=new Map();
   P.forEach(x=>{ if(!gi.has(x.p.g)){gi.set(x.p.g,G.length);G.push([]);} G[gi.get(x.p.g)].push(x); });
   const fl=g=>(D.forms.find(f=>f.g===g)||{}).fl||"";
-  const ligne=({p,i})=>`<tr class="ptr${i===selP?" on":""}" data-pt="${i}"><td>${prioC(p.prio)}</td><td>${catChip(p.cat)}</td><td class="wrap2" style="min-width:200px">${E(p.pt)}</td><td>${suiviSel(p,i)}${p.date?`<div style="font-size:11px;color:var(--muted);white-space:normal">${E(p.date)}${p.agent?" · "+E(p.agent):""}</div>`:""}${p.corrige?`<div style="font-size:11px;color:#0b6b46;font-weight:600;white-space:normal">Plus constaté depuis le ${E(p.corrige)}</div>`:""}</td></tr>`;
+  const ligne=({p,i})=>`<tr class="ptr${i===selP?" on":""}" data-pt="${i}"><td>${prioC(p.prio)}</td><td>${catShort(p.cat)}</td><td class="wrap2" style="min-width:200px">${E(p.pt)}</td><td>${suiviSel(p,i)}${p.date?`<div style="font-size:11px;color:var(--muted);white-space:normal">${E(p.date)}${p.agent?" · "+E(p.agent):""}</div>`:""}${p.corrige?`<div style="font-size:11px;color:#0b6b46;font-weight:600;white-space:normal">Plus constaté depuis le ${E(p.corrige)}</div>`:""}</td></tr>`;
   const corps=G.map(L=>{const p=L[0].p; return `<tr class="grp" data-pt="${L[0].i}"><td colspan="4"><b>${E(p.e)}</b> <span class="s" style="color:var(--muted)">· ${p.g} · ${p.a}${fl(p.g)?" · "+E(fl(p.g)):""}</span><span class="nbp">${pl(L.length,"point")}</span></td></tr>${L.map(ligne).join("")}`;}).join("");
   const chipR=fRegle!=null&&RG[fRegle]?`<span style="display:inline-flex;gap:6px;align-items:center;font-size:12px;padding:2px 8px;border:1px solid var(--green);border-radius:10px;color:#0b6b46;text-transform:none;letter-spacing:0;font-weight:500">Règle : ${E(RG[fRegle].nom.slice(0,70))}${RG[fRegle].nom.length>70?"…":""}<button type="button" class="fpx" style="display:inline;font-size:14px" id="clrRegle" aria-label="Retirer le filtre par règle">×</button></span>`:"";
   const pills=`<div class="wt" style="border-bottom:none;justify-content:flex-start;gap:6px;flex-wrap:wrap"><span>Par rapport à</span>${["",...Object.keys(CATN)].map(k=>`<button type="button" class="catb${fCat===k?" on":""}" data-k="${k}">${k?catChip(k):"Tous"} <span style="color:var(--muted)">${k?base.filter(p=>p.cat===k).length:base.length}</span></button>`).join("")}${chipR}</div>`;
@@ -691,7 +712,7 @@ const ekey=e=>e.split(" - ")[0].split(" (")[0].trim();
 let regC="Résultats scolaires", regAll=false;
 function regional(g){
   const r=D.reg[g]; const f=D.forms.find(x=>x.g===g);
-  if(!r) return `<div class="w"><div class="wt">Comparaison régionale</div><p class="empty">${f&&f.voie==="Apprentissage"?"Formation en apprentissage : pas de comparaison des grilles, puisque ces formations n’examinent pas les candidatures.":(f&&f.fam?"Pas de comparaison régionale pour cette formation : sa grille n'a pas encore été relevée dans la famille « "+E(f.fam)+" ».":"Pas de comparaison régionale pour cette formation : elle n'appartient à aucune famille d'analyse suivie (familles suivies : "+E([...new Set(D.forms.filter(x=>D.reg[x.g]).map(x=>x.fam).filter(Boolean))].sort().join(", "))+").")}</p></div>`;
+  if(!r) return `<div class="w"><div class="wt">Comparaison régionale</div><p class="empty">${f&&f.voie==="Apprentissage"?"Formation en apprentissage : pas de comparaison des grilles, puisque ces formations n’examinent pas les candidatures.":(f&&f.fam?"Pas de comparaison régionale pour cette formation : sa grille n'a pas encore été relevée dans la famille « "+E(f.fam)+" ».":"Pas de comparaison régionale pour cette formation : elle n'appartient à aucune des "+new Set(D.forms.filter(x=>D.reg[x.g]).map(x=>x.fam).filter(Boolean)).size+" familles d'analyse suivies.")}</p></div>`;
   const me=r.peers.find(x=>x.g===g), k=ekey(me.e);
   const same=new Set(r.same), memeEt=r.peers.filter(x=>x.g!==g&&ekey(x.e)===k);
   const ord=x=>x.g===g?0:same.has(x.g)?1:ekey(x.e)===k?2:3;
@@ -764,7 +785,7 @@ function acSel(){
   return `<div class="w fbar"><div class="wt" style="flex-wrap:wrap;gap:8px"><span>Comparer</span><span class="ctl" style="flex-wrap:wrap">
    <select id="ac-t" aria-label="Type de formation" style="max-width:200px">${types.map(([t,n])=>`<option value="${E(t)}"${t===acType?" selected":""}>${E(t)} (${n})</option>`).join("")}</select>
    <select id="ac-f" aria-label="Filière" style="max-width:300px">${fils.map(([t,n])=>`<option value="${E(t)}"${t===acFil?" selected":""}>${FIL2FAM[t]?"✓ ":""}${E(t)} (${n})</option>`).join("")}</select>
-   <select id="ac-x" aria-label="Formation" style="max-width:360px"${fam?"":" disabled"}><option value="">Toutes les formations de la région académique</option>${["Bordeaux","Poitiers","Limoges"].filter(ac=>forms.some(f=>f.a===ac)).map(ac=>`<optgroup label="Académie de ${ac}">${forms.filter(f=>f.a===ac).map(f=>`<option value="${f.g}"${f.g===acForm?" selected":""}>${E(nomF(f,forms))}</option>`).join("")}</optgroup>`).join("")}</select>
+   <select id="ac-x" aria-label="Formation" style="max-width:560px;min-width:280px;flex:1"${fam?"":" disabled"}><option value="">Toutes les formations de la région académique</option>${["Bordeaux","Poitiers","Limoges"].filter(ac=>forms.some(f=>f.a===ac)).map(ac=>`<optgroup label="Académie de ${ac}">${forms.filter(f=>f.a===ac).map(f=>`<option value="${f.g}"${f.g===acForm?" selected":""}>${E(nomF(f,forms))}</option>`).join("")}</optgroup>`).join("")}</select>
   </span></div>${fam?"":`<div class="cw"><p style="margin:0"><strong>Comparaison inter-académique non disponible dans la maquette pour cette filière.</strong> Les grilles des autres académies n'ont été collectées que pour les filières marquées ✓ (BTS MCO et L1 Droit). En production, elles sont collectées une fois par session pour chaque filière suivie.</p></div>`}</div>`;
 }
 const qtl=(v,p)=>{v=v.slice().sort((a,b)=>a-b);const k=(v.length-1)*p,f=Math.floor(k);return v[f]+(v[Math.min(f+1,v.length-1)]-v[f])*(k-f);};
@@ -849,7 +870,7 @@ function synNat(cx){
     src:"Rédigée par Claude pour la maquette, à partir des seuls indicateurs ci-contre. En production : Albert.",
     vide:(EN_GRIST()?"Pas encore de synthèse pour cette formation : elle sera rédigée par Albert et proposée à la relecture.":"Pas de synthèse dans la maquette pour cette formation. En production, Albert en rédige une pour chaque formation, à partir des indicateurs ci-contre.")});
 }
-const REF26='<div class="ref26"><strong>Référence 2026.</strong> Les grilles des autres académies sont celles de la session 2026 : à lire avec précaution, les pratiques changent en 2027 (lettre de motivation notamment). Mise à jour avec les fiches 2027 à partir du 17 décembre.</div>';
+const REF26='<details class="ref26"><summary><strong>Référence 2026</strong> · grilles des autres académies issues de la session 2026 : à lire avec précaution <span style="text-decoration:underline">en savoir plus</span></summary>Les pratiques changent en 2027 (lettre de motivation notamment). Les grilles 2027 des autres académies seront relevées à partir du 18 décembre, puis chaque lundi.</details>';
 function acadP(){
   const famSel=FIL2FAM[acFil]; if(!famSel) return REF26+acSel(); famA=famSel;
   if(!(D.acad&&D.acad[famA]&&D.acad[famA].some(x=>x.a==="Moyenne nationale"))) return acSel()+`<div class="w"><div class="wt">Comparaison inter-académique indisponible</div><div class="cw"><p style="margin:0">Le document ne contient pas les grilles des autres académies pour cette famille. Le plus souvent, la colonne « Groupe de comparaison » manque dans la table Grilles_nationales : c'est le cas si le document a été créé avec la première version du fichier Excel (7 onglets). Réimportez le fichier à jour (8 onglets) dans un nouveau document.</p><p class="s" style="margin:0">Colonnes trouvées dans Grilles_nationales : ${E(Object.keys(GX.tables.Grilles_nationales||{}).join(", ")||"table absente")}</p></div></div>`;
@@ -862,7 +883,7 @@ function critList(rows,CUTI,NATR,mode,f,me){
   const c=critA, max=Math.max(...rows.map(x=>x[c]),1), rana=["Bordeaux","Poitiers","Limoges"];
   const lab=x=>x.a==="RANA"?'RANA <span class="s">(Bordeaux, Poitiers, Limoges)</span>':E(x.a);
   const cls=x=>mode==="f"?(x._k==="f"?"frow":x.a===f.a?"ownrow":x.a==="RANA"?"ranalite":""):(x.a==="RANA"?"ranarow":rana.includes(x.a)?"rana":"");
-  const ec=x=>{ if(x.n!=null&&x.n<5) return '<span class="s">moins de 5 formations</span>'; return ecart(Math.round(x[c])-Math.round(NATR[c]),10);};
+  const ec=x=>{ if(x.n!=null&&x.n<5) return '<span class="s" style="color:var(--muted)" title="Moins de 5 formations : moyenne trop fragile">—</span>'; return ecart(Math.round(x[c])-Math.round(NATR[c]),10);};
   const barc=x=>x._k==="f"?"#1f3f80":x.a==="RANA"?(mode==="f"?"#8fbfa8":"#0b6b46"):(mode==="f"?x.a===f.a:rana.includes(x.a))?"#16b378":"#b8c4bd";
   const acs=rows.filter(x=>x._k!=="f"&&x.a!=="RANA");
   const nAbove=acs.filter(x=>x[c]>=NATR[c]).length, nBelow=acs.length-nAbove;
@@ -1069,6 +1090,8 @@ Diagnostic : ${E(JSON.stringify({familles:Object.keys(D.acad||{}),groupes_nation
   const nr=document.getElementById("nr-retour"); if(nr) nr.onclick=()=>{triRes=null;render();};
   v.querySelectorAll(".navb[data-back]").forEach(b=>b.onclick=()=>{selP=+b.dataset.back; const p=D.pts[selP]; fCat=""; page="pts"; ctx=null; render();});
   document.querySelectorAll(".catb").forEach(b=>b.onclick=()=>{fCat=b.dataset.k;render();});
+  document.querySelectorAll("[data-et]").forEach(b=>b.onclick=()=>{etTab=b.dataset.et;render();});
+  document.querySelectorAll("[data-fx]").forEach(b=>b.onclick=()=>{({fAcad:()=>fAcad="",fType:()=>{fType="";fFil="";},fFil:()=>fFil="",fVoie:()=>fVoie="",fFam:()=>fFam="",fQ:()=>fQ=""})[b.dataset.fx](); render();});
   document.querySelectorAll("[data-ptab]").forEach(b=>b.onclick=()=>{pTab=b.dataset.ptab;selP=null;render();});
   const c2=document.getElementById("ca2");
   const at=document.getElementById("ac-t"); if(at) at.onchange=()=>{acType=at.value; const fs=D.forms.filter(f=>f.tf===acType); const m=new Map(); fs.forEach(f=>m.set(f.fl,(m.get(f.fl)||0)+1)); const ent=[...m.entries()].sort((a,b)=>b[1]-a[1]); acFil=(ent.find(([f])=>FIL2FAM[f])||ent[0])[0]; acForm=""; ctx=null; render();};
@@ -1097,7 +1120,26 @@ Diagnostic : ${E(JSON.stringify({familles:Object.keys(D.acad||{}),groupes_nation
 document.querySelectorAll(".left button").forEach(b=>b.onclick=()=>{page=b.dataset.p;ctx=null;fpOpen=false;fRegle=null;render();});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&fpOpen){fpOpen=false;document.querySelector(".fp.open")?.classList.remove("open");}});
 document.getElementById("btog").onclick=()=>{bOpen=!bOpen;document.getElementById("banner").classList.toggle("open",bOpen);};
-const VERSION_WIDGET="30/11/2026 22:58";
+// Recherche rapide : aller à la fiche d'une formation depuis n'importe quelle page
+(function(){
+  const q=document.getElementById("qs"), l=document.getElementById("qsl"); if(!q) return;
+  const nz=x=>String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+  let res=[], k=0;
+  const aller=f=>{ if(!filt([f]).length){fAcad="";fType="";fFil="";fVoie="";fFam="";fQ="";}
+    selF=f.g; fpOpen=true; page="forms"; q.value=""; l.hidden=true; render(); const v=document.getElementById("view"); if(v) v.scrollTop=0;
+    setTimeout(()=>{const r=document.querySelector(`#tf tr[data-g="${f.g}"]`); if(r) r.scrollIntoView({block:"center"});},50); };
+  const voir=()=>{ const t=nz(q.value.trim()); if(!t||!D){l.hidden=true;return;}
+    res=D.forms.filter(f=>/^\d+$/.test(t)?String(f.g).startsWith(t):nz(f.e+" "+f.form).includes(t)).slice(0,12); k=0;
+    l.innerHTML=res.length?res.map((f,i)=>`<button type="button" data-i="${i}" class="${i===k?"on":""}"><b>${f.g}</b> · ${E(f.e)}<br><span class="s">${E(f.form)} · ${f.a}${f.np?` · ${f.np} point${f.np>1?"s":""}`:""}</span></button>`).join(""):'<div class="s" style="padding:8px 10px">Aucune formation</div>';
+    l.hidden=false; l.querySelectorAll("button").forEach(b=>b.onmousedown=e=>{e.preventDefault(); aller(res[+b.dataset.i]);}); };
+  q.addEventListener("input",voir);
+  q.addEventListener("keydown",e=>{ if(l.hidden) return;
+    if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault(); k=Math.max(0,Math.min(res.length-1,k+(e.key==="ArrowDown"?1:-1))); l.querySelectorAll("button").forEach((b,i)=>b.classList.toggle("on",i===k));}
+    else if(e.key==="Enter"&&res[k]){e.preventDefault(); aller(res[k]);}
+    else if(e.key==="Escape"){l.hidden=true;} });
+  q.addEventListener("blur",()=>setTimeout(()=>{l.hidden=true;},150));
+})();
+const VERSION_WIDGET="30/11/2026 23:12";
 function synEcrire(k,statut,note){
   if(k.startsWith("I:")){const ch=[];if(statut!=null)ch.push([["Relecture"],statut]);if(note!=null)ch.push([["Note de relecture","Note"],note]);ecrire("Syntheses_familles",GX.synf&&GX.synf[k.slice(2)],ch);return;}
   const g=k.slice(2), r=D.reg[g]; if(!r) return; const nat=k.startsWith("N:");
