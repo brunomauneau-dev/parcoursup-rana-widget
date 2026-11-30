@@ -71,6 +71,20 @@ table.g td.et2{max-width:340px}
 table.g td.wrap2{white-space:normal;max-width:none;line-height:1.35;padding-top:5px;padding-bottom:5px}
 table.g.kv th{position:static;width:110px;vertical-align:top;background:#f4f4f6}
 table.g.kv td{white-space:normal;max-width:none;line-height:1.4;padding:6px 8px}
+/* Onglets « dossiers » de la page des points */
+.ftabs{display:flex;gap:4px;align-items:flex-end;padding-left:10px;margin-bottom:-1px;position:relative;z-index:2}
+.ftab{all:unset;cursor:pointer;border:1px solid var(--line);border-bottom:none;border-radius:9px 9px 0 0;background:#eceef2;padding:7px 16px 6px;font-size:13px;color:#5a5a6e;display:flex;flex-direction:column;gap:1px;line-height:1.25}
+.ftab:hover{background:#e3e6eb}
+.ftab:focus-visible{outline:2px solid var(--green)}
+.ftab.on{background:#fff;color:var(--fg);font-weight:600;padding-bottom:7px}
+.ftab .n{font-weight:500;color:var(--muted);margin-left:6px}
+.ftab small{font-size:11px;font-weight:400;color:var(--muted)}
+.ftabs.v1 .ftab.on{box-shadow:inset 0 3px 0 var(--green)}
+.ftabs.v2 .ftab[data-ptab="27"].on{box-shadow:inset 0 3px 0 var(--green)} .ftabs.v2 .ftab[data-ptab="26"].on{box-shadow:inset 0 3px 0 #b08a3e}
+.ftabs.v2 .ftab[data-ptab="26"]{background:#f3ede0} .ftabs.v2 .ftab[data-ptab="26"].on{background:#fffaf0}
+.ftabs.v3 .ftab.on{box-shadow:inset 0 3px 0 var(--green)}
+.fdos>.w{border-top-left-radius:0}
+.fdos.d26>.w{background:#fffaf0}
 .catb{all:unset;cursor:pointer;font-size:12px;padding:3px 9px;border:1px solid var(--line);border-radius:999px;text-transform:none;letter-spacing:0;font-weight:500;color:var(--fg)}
 .catb.on{background:var(--green-soft);border-color:var(--green);color:#0b6b46}
 .catb:focus-visible{outline:2px solid var(--green)}
@@ -433,6 +447,9 @@ const PR={hi:["Haute","hi"],mid:["Moyenne","mid"],lo:["Basse","lo"]};
 const SU={"À voir":"grey","Échange à prévoir":"mid","Échange en cours":"blue","Clos":"ok","":"grey"};
 const ch=(t,c)=>t?`<span class="ch ${c}">${E(t)}</span>`:"";
 function suiviSel(p,i){return `<select class="cell" data-i="${i}" aria-label="Statut de suivi">${["À voir","Échange à prévoir","Échange en cours","Clos"].map(o=>`<option${o===p.suivi?" selected":""}>${o}</option>`).join("")}</select>`;}
+let pTab=null; const TABV=window.TABV||2;
+// Points hérités des fiches 2026 (anticipation) / points 2027 (export validé ou fiche publiée) : le cœur du travail est 2027
+const IS26=p=>String(p.session||"")==="2026";
 let fType="", fFil="", fVoie="", fQ="", fCat="", ctx=null, fSort={k:null,dir:1}, pSort={k:null,dir:1};
 function goFromPoint(i,dest){
   const p=D.pts[i]; ctx={pi:i,g:p.g,e:p.e,a:p.a,fam:p.fam,ref:p.ref,cat:p.cat,voie:(D.forms.find(f=>f.g===p.g)||{}).voie};
@@ -480,11 +497,11 @@ function predRegle(r){
 function majMenu(){
   if(!D) return;
   const g=id=>document.getElementById(id);
-  const par=D.forms.filter(f=>f.st==="Paramétrée").length, voir=D.pts.filter(p=>p.suivi==="À voir").length;
+  const par=D.forms.filter(f=>f.st==="Paramétrée").length, voir=D.pts.filter(p=>p.suivi==="À voir"&&!IS26(p)).length;
   const dates=D.hist.map(h=>h._dt||"").filter(Boolean).sort(), last=dates.length?dates[dates.length-1].slice(0,10):"";
   const nuit=last?D.hist.filter(h=>(h._dt||"").slice(0,10)===last).length:0;
   g("nb-forms").textContent=par?`${nbF(par)} / ${nbF(D.forms.length)}`:"";
-  g("nb-pts").textContent=voir?`${nbF(voir)} à voir`:""; g("nb-pts").className="nb"+(voir?" r":"");
+  g("nb-pts").textContent=voir?`${nbF(voir)} à voir`:""; g("nb-pts").title="Points 2027 à voir (les points hérités des fiches 2026 sont dans le second dossier)"; g("nb-pts").className="nb"+(voir?" r":"");
   g("nb-hist").textContent=nuit?`+${nbF(nuit)}`:""; g("nb-hist").className="nb"+(nuit?" g":"");
   const fd=d=>d?`${d.slice(8,10)}/${d.slice(5,7)}/${d.slice(0,4)}`:"";
   const lastF=(D.forms.map(f=>f.dt).filter(Boolean).sort().pop()||"").slice(0,10)||last;
@@ -543,8 +560,8 @@ function dash(){
   const F=filt(D.forms), P=filt(D.pts);
   const LASTD=(D.forms.map(f=>f.dt).filter(Boolean).sort().pop()||"").slice(0,10);
   const last5=F.filter(f=>f.dt).sort((a,b)=>b.dt.localeCompare(a.dt)).slice(0,5);
-  const par=F.filter(f=>f.st==="Paramétrée").length, voir=P.filter(p=>p.suivi==="À voir").length, rel=P.filter(p=>p.suivi==="Échange en cours").length, prev=P.filter(p=>p.suivi==="Échange à prévoir").length;
-  const acs=["Bordeaux","Poitiers","Limoges"].map(a=>{const fa=filt(D.forms).filter(f=>f.a===a);const pa=filt(D.pts).filter(p=>p.a===a);return {a,n:fa.length,p:fa.filter(f=>f.st==="Paramétrée").length,va:fa.filter(f=>f.st!=="Paramétrée"&&f.val==="Validée").length,v:pa.filter(p=>p.suivi==="À voir").length,r:pa.filter(p=>p.suivi.startsWith("Échange")).length};});
+  const par=F.filter(f=>f.st==="Paramétrée").length, voir=P.filter(p=>p.suivi==="À voir"&&!IS26(p)).length, voir26=P.filter(p=>p.suivi==="À voir"&&IS26(p)).length, rel=P.filter(p=>p.suivi==="Échange en cours").length, prev=P.filter(p=>p.suivi==="Échange à prévoir").length;
+  const acs=["Bordeaux","Poitiers","Limoges"].map(a=>{const fa=filt(D.forms).filter(f=>f.a===a);const pa=filt(D.pts).filter(p=>p.a===a);return {a,n:fa.length,p:fa.filter(f=>f.st==="Paramétrée").length,va:fa.filter(f=>f.st!=="Paramétrée"&&f.val==="Validée").length,v:pa.filter(p=>p.suivi==="À voir"&&!IS26(p)).length,r:pa.filter(p=>p.suivi.startsWith("Échange")).length};});
   const max=Math.max(...acs.map(x=>x.n)),W=560,bh=26,gap=16,L=80;
   const svg=`<svg viewBox="0 0 ${W+L+110} ${acs.length*(bh+gap)+10}" role="img" aria-label="Formations paramétrées par académie">${acs.map((x,i)=>{const y=i*(bh+gap)+4,w1=W*x.p/max,wv=W*x.va/max,w2=W*(x.n-x.p-x.va)/max;return `<text x="${L-8}" y="${y+bh/2+4}" text-anchor="end">${x.a}</text><rect x="${L}" y="${y}" width="${w1}" height="${bh}" fill="#16b378" rx="2"/><rect x="${L+w1}" y="${y}" width="${wv}" height="${bh}" fill="#9fdcc2" rx="2"/><rect x="${L+w1+wv}" y="${y}" width="${w2}" height="${bh}" fill="#d9d9de" rx="2"/><text x="${L+w1+wv+w2+8}" y="${y+bh/2+4}">${x.p+x.va} / ${x.n}</text>`;}).join("")}</svg>`;
   return `${fbar()}
@@ -552,12 +569,12 @@ function dash(){
     ${HASV()?`<div class="w kpi"><b>${F.filter(f=>f.val==="Validée"||f.st==="Paramétrée").length} / ${F.length}</b><span>formations validées (export SAIO)</span></div>`:""}
     <div class="w kpi"><b>${par} / ${F.length}</b><span>formations ${HASV()?"publiées":"paramétrées"}</span></div>
     ${HASV()&&!par?"":`<div class="w kpi"><b>${F.filter(f=>f.dt&&f.dt.slice(0,10)===LASTD).length}</b><span>${LASTD?`paramétrées le ${LASTD.slice(8,10)}/${LASTD.slice(5,7)}/${LASTD.slice(0,4)} (dernier jour)`:"formation paramétrée pour l'instant : le relevé de nuit commence le 17/12"}</span></div>`}
-    <div class="w kpi"><b>${voir}</b><span>points d'attention à voir</span></div>
+    <div class="w kpi"><b>${nbF(voir)}</b><span>points 2027 à voir${voir26?`<br><span style="font-size:11px">+ ${nbF(voir26)} hérités de 2026 (anticipation)</span>`:""}</span></div>
     <div class="w kpi"><b>${rel+prev}</b><span>échanges avec les établissements (${prev} à prévoir)</span></div>
   </div>
   <div class="split">
     <div class="w"><div class="wt">Paramétrage par académie</div><div class="chart">${svg}</div><div class="legend"><span><i style="background:#16b378"></i>Publiées</span>${HASV()?'<span><i style="background:#9fdcc2"></i>Validées (SAIO), pas encore publiées</span>':""}<span><i style="background:#d9d9de"></i>Pas encore</span></div></div>
-    <div class="w"><div class="wt">Suivi par académie</div><div class="wb"><table class="g"><thead><tr><th class="rn"></th><th>Académie</th><th>Formations</th>${HASV()?"<th>Validées</th>":""}<th>Publiées</th><th>%</th><th>À voir</th><th>Échanges</th></tr></thead><tbody>${acs.map((x,i)=>`<tr><td class="rn">${i+1}</td><td>${x.a}</td><td class="num">${x.n}</td>${HASV()?`<td class="num">${x.va+x.p}</td>`:""}<td class="num">${x.p}</td><td class="num">${Math.round(100*x.p/x.n)} %</td><td class="num">${x.v}</td><td class="num">${x.r}</td></tr>`).join("")}</tbody></table></div></div>
+    <div class="w"><div class="wt">Suivi par académie</div><div class="wb"><table class="g"><thead><tr><th class="rn"></th><th>Académie</th><th>Formations</th>${HASV()?"<th>Validées</th>":""}<th>Publiées</th><th>%</th><th title="Points 2027 à voir">À voir 2027</th><th>Échanges</th></tr></thead><tbody>${acs.map((x,i)=>`<tr><td class="rn">${i+1}</td><td>${x.a}</td><td class="num">${x.n}</td>${HASV()?`<td class="num">${x.va+x.p}</td>`:""}<td class="num">${x.p}</td><td class="num">${Math.round(100*x.p/x.n)} %</td><td class="num">${x.v}</td><td class="num">${x.r}</td></tr>`).join("")}</tbody></table></div></div>
   </div>
   ${HASV()?avEtab(F):""}
   <div class="w"><div class="wt">Paramétrage par type de formation</div><div class="wb" style="max-height:40vh"><table class="g"><thead><tr><th class="rn"></th><th>Type de formation</th><th>Formations</th><th>Paramétrées</th><th>%</th><th>Points d'attention</th></tr></thead><tbody>${count("tf",F).map(([t,n],i)=>{const ft=F.filter(f=>f.tf===t),p=ft.filter(f=>f.st==="Paramétrée").length;return `<tr><td class="rn">${i+1}</td><td>${E(t)}</td><td class="num">${n}</td><td class="num">${p}</td><td class="num">${Math.round(100*p/n)} %</td><td class="num">${ptsCell(P.filter(x=>x.tf===t).length,ft.some(f=>f.fam))}</td></tr>`}).join("")}</tbody></table></div></div>
@@ -588,7 +605,7 @@ function forms(){
 function ficheF(g){
   const f=D.forms.find(x=>x.g===g);
   if(!f) return `<div class="w"><div class="wt">Fiche de la formation</div><p class="empty">Aucune formation</p></div>`;
-  const P=D.pts.filter(p=>p.g===g);
+  const P=D.pts.filter(p=>p.g===g).sort((a,b)=>IS26(a)-IS26(b));
   return `<div class="w fp fpsticky${fpOpen?" open":""}"><div class="wt"><span>Fiche de la formation</span><button type="button" class="fpx" data-fpx aria-label="Fermer la fiche">×</button></div><div class="cw">
    <div><div class="t">${E(f.e)}</div><div class="s">${f.g} · ${E(f.form)}</div></div>
    <table class="g kv"><tbody>
@@ -598,7 +615,7 @@ function ficheF(g){
     <tr><th>Places</th><td>${placesCell(f)}${f.pl!=null&&f.pl!==""&&f.pl26!=null&&f.pl26!==""&&+f.pl!==+f.pl26?` <span class="s" style="color:var(--muted)">(${nbF(f.pl26)} en 2026, ${+f.pl>+f.pl26?"+":"−"}${nbF(Math.abs(f.pl-f.pl26))})</span>`:""}</td></tr>
     ${HASV()?`<tr><th>Validée (SAIO)</th><td>${f.val==="Validée"?`le ${E(f.vd)} · en attente de publication`:f.val?'<span class="ch hi">Retirée du dernier export</span>':'<span class="ch grey">Pas encore</span>'}</td></tr>`:""}
     <tr><th>Publiée le</th><td>${paramCell(f)}</td></tr>
-    <tr><th>Points d'attention</th><td>${P.length?`<table class="g" style="margin:-2px 0"><tbody>${P.map(p=>`<tr data-pt="${D.pts.indexOf(p)}"><td style="width:80px">${prioC(p.prio)}</td><td class="wrap2">${E(p.pt)}</td><td class="s">${E(p.suivi)}</td></tr>`).join("")}</tbody></table>`:'<span style="color:var(--muted)">aucun</span>'}</td></tr>
+    <tr><th>Points d'attention</th><td>${P.length?`<table class="g" style="margin:-2px 0"><tbody>${P.map(p=>`<tr data-pt="${D.pts.indexOf(p)}"><td style="width:80px">${prioC(p.prio)}</td><td class="wrap2">${IS26(p)?'<span class="ch" style="background:#f3ede0;color:#6b5220;margin-right:5px" title="Point relevé sur la fiche 2026 (anticipation)">2026</span>':""}${E(p.pt)}</td><td class="s">${E(p.suivi)}</td></tr>`).join("")}</tbody></table>`:'<span style="color:var(--muted)">aucun</span>'}</td></tr>
    </tbody></table>
    ${navRow(g)}</div></div>`;
 }
@@ -634,7 +651,17 @@ function pts(){
     pt:(a,b)=>a.p.pt.localeCompare(b.p.pt,"fr"),suivi:(a,b)=>(SUK[a.p.suivi]??0)-(SUK[b.p.suivi]??0)};
   if(fRegle!=null) initRG();
   const pr=fRegle!=null?predRegle(RG[fRegle]):null;
-  const base=filt(D.pts).filter(p=>!pr||pr(p));
+  const base0=filt(D.pts).filter(p=>!pr||pr(p));
+  // Deux dossiers : points 2027 (export validé ou fiche publiée) et points hérités des fiches 2026
+  const is26=IS26;
+  if(selP!=null&&D.pts[selP]&&base0.includes(D.pts[selP])) pTab=is26(D.pts[selP])?"26":"27";  // point ouvert depuis une autre page : bon dossier
+  const L27=base0.filter(p=>!is26(p)), L26=base0.filter(is26);
+  if(pTab==null||(TABV!==3&&pTab==="all")) pTab=L27.length?"27":"26";
+  const base=pTab==="all"?base0:pTab==="26"?L26:L27;
+  const voir=L=>L.filter(p=>p.suivi==="À voir").length;
+  const tabs=TABV===3?[["all","Tous les points",base0,""],["27","2027",L27,""],["26","Hérités de 2026",L26,""]]
+    :[["27","Points 2027",L27,"paramétrage validé (SAIO) ou fiche publiée"],["26","Hérités de 2026",L26,"anticipation : fiche 2027 pas encore disponible"]];
+  const onglets=`<div class="ftabs v${TABV}" role="tablist">${tabs.map(([k,l,L,sub])=>`<button type="button" role="tab" class="ftab${pTab===k?" on":""}" data-ptab="${k}" aria-selected="${pTab===k}"><span>${l}<span class="n">${nbF(L.length)}</span></span>${TABV===2?`<small>${sub} · ${nbF(voir(L))} à voir</small>`:""}</button>`).join("")}</div>`;
   const P=base.filter(p=>!fCat||p.cat===fCat).map(p=>({p,i:D.pts.indexOf(p)})).sort(pSort.k?(a,b)=>pSort.dir*PK[pSort.k](a,b)||defP(a,b):defP);
   const THP=(k,l)=>`<th class="fsort${pSort.k===k?" sorted":""}" data-ps="${k}" title="Trier (clic : croissant, décroissant, puis tri par défaut)">${l}${pSort.k===k?(pSort.dir>0?" ↑":" ↓"):""}</th>`;
   if(selP==null||!P.find(x=>x.i===selP)) selP=P[0]?.i;
@@ -648,7 +675,7 @@ function pts(){
   const pills=`<div class="wt" style="border-bottom:none;justify-content:flex-start;gap:6px;flex-wrap:wrap"><span>Par rapport à</span>${["",...Object.keys(CATN)].map(k=>`<button type="button" class="catb${fCat===k?" on":""}" data-k="${k}">${k?catChip(k):"Tous"} <span style="color:var(--muted)">${k?base.filter(p=>p.cat===k).length:base.length}</span></button>`).join("")}${chipR}</div>`;
   return `${fbar(pills)}
   <div class="split fsplit" style="grid-template-columns:minmax(0,2.2fr) minmax(0,1fr);align-items:start">
-    <div class="w" style="max-height:78vh"><div class="wt"><span>Points d'attention · ${pl(P.length,"point")} · ${pl(G.length,"formation")}</span><span class="ctl">Ordre des formations : <button type="button" class="nbr${pSort.k==="e"?" r":""}" data-ps="e" title="Trier les formations par nom d'établissement (clic : A→Z, Z→A, puis priorité)">${pSort.k==="e"?(pSort.dir>0?"établissement A → Z":"établissement Z → A"):"priorité d'abord"}</button></span></div><div class="wb"><table class="g" id="tp"><thead><tr>${THP("prio","Priorité")}${THP("cat","Par rapport à")}${THP("pt","Constat")}${THP("suivi","Suivi")}</tr></thead><tbody>${corps}</tbody></table></div></div>
+    <div class="fdos${pTab==="26"&&TABV===2?" d26":""}">${onglets}<div class="w" style="max-height:74vh"><div class="wt"><span>Points d'attention · ${pl(P.length,"point")} · ${pl(G.length,"formation")}</span><span class="ctl">Ordre des formations : <button type="button" class="nbr${pSort.k==="e"?" r":""}" data-ps="e" title="Trier les formations par nom d'établissement (clic : A→Z, Z→A, puis priorité)">${pSort.k==="e"?(pSort.dir>0?"établissement A → Z":"établissement Z → A"):"priorité d'abord"}</button></span></div><div class="wb"><table class="g" id="tp"><thead><tr>${THP("prio","Priorité")}${THP("cat","Par rapport à")}${THP("pt","Constat")}${THP("suivi","Suivi")}</tr></thead><tbody>${corps}</tbody></table></div></div></div>
     <div class="w fp fpsticky${fpOpen?" open":""}"><div class="wt"><span>Fiche de la formation</span><button type="button" class="fpx" data-fpx aria-label="Fermer la fiche">×</button></div><div class="wb" id="wid">${widget(D.pts[selP])}</div></div></div>`;
 }
 function hist(){
@@ -1040,6 +1067,7 @@ Diagnostic : ${E(JSON.stringify({familles:Object.keys(D.acad||{}),groupes_nation
   const nr=document.getElementById("nr-retour"); if(nr) nr.onclick=()=>{triRes=null;render();};
   v.querySelectorAll(".navb[data-back]").forEach(b=>b.onclick=()=>{selP=+b.dataset.back; const p=D.pts[selP]; fCat=""; page="pts"; ctx=null; render();});
   document.querySelectorAll(".catb").forEach(b=>b.onclick=()=>{fCat=b.dataset.k;render();});
+  document.querySelectorAll("[data-ptab]").forEach(b=>b.onclick=()=>{pTab=b.dataset.ptab;selP=null;render();});
   const c2=document.getElementById("ca2");
   const at=document.getElementById("ac-t"); if(at) at.onchange=()=>{acType=at.value; const fs=D.forms.filter(f=>f.tf===acType); const m=new Map(); fs.forEach(f=>m.set(f.fl,(m.get(f.fl)||0)+1)); const ent=[...m.entries()].sort((a,b)=>b[1]-a[1]); acFil=(ent.find(([f])=>FIL2FAM[f])||ent[0])[0]; acForm=""; ctx=null; render();};
   const af=document.getElementById("ac-f"); if(af) af.onchange=()=>{acFil=af.value; acForm=""; ctx=null; render();};
@@ -1067,7 +1095,7 @@ Diagnostic : ${E(JSON.stringify({familles:Object.keys(D.acad||{}),groupes_nation
 document.querySelectorAll(".left button").forEach(b=>b.onclick=()=>{page=b.dataset.p;ctx=null;fpOpen=false;fRegle=null;render();});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&fpOpen){fpOpen=false;document.querySelector(".fp.open")?.classList.remove("open");}});
 document.getElementById("btog").onclick=()=>{bOpen=!bOpen;document.getElementById("banner").classList.toggle("open",bOpen);};
-const VERSION_WIDGET="30/11/2026 22:19";
+const VERSION_WIDGET="30/11/2026 22:43";
 function synEcrire(k,statut,note){
   if(k.startsWith("I:")){const ch=[];if(statut!=null)ch.push([["Relecture"],statut]);if(note!=null)ch.push([["Note de relecture","Note"],note]);ecrire("Syntheses_familles",GX.synf&&GX.synf[k.slice(2)],ch);return;}
   const g=k.slice(2), r=D.reg[g]; if(!r) return; const nat=k.startsWith("N:");
