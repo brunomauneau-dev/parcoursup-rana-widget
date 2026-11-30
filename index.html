@@ -505,6 +505,8 @@ function majMenu(){
   g("nb-hist").textContent=nuit?`+${nbF(nuit)}`:""; g("nb-hist").className="nb"+(nuit?" g":"");
   const fd=d=>d?`${d.slice(8,10)}/${d.slice(5,7)}/${d.slice(0,4)}`:"";
   const lastF=(D.forms.map(f=>f.dt).filter(Boolean).sort().pop()||"").slice(0,10)||last;
+  const vds=D.forms.map(f=>f.vd?f.vd.split("/").reverse().join("-"):"").filter(Boolean).sort(), lastV=vds.length?vds[vds.length-1]:"";
+  if(!D.forms.some(f=>f.dt)&&lastV){ g("relv").innerHTML=`<span class="k">Dernier import SAIO</span><span>${fd(lastV)}</span><span style="color:var(--muted)">relevé des fiches publiées à partir du 17/12</span>`; return; }
   g("relv").innerHTML=`<span class="k">Dernier relevé</span>${lastF?`<span>${fd(lastF)}</span><span style="color:var(--muted)">${EN_GRIST()?"prochain : la nuit suivante":"données de la maquette"}</span>`:`<span style="color:var(--muted)">aucun relevé pour l'instant : le relevé de nuit commence le 17/12</span>`}`;
 }
 // Bloc « Synthèse IA » unique : en-tête, statut, texte, relecture, indicateurs.
@@ -533,7 +535,7 @@ function navRow(g,pi){
   return `<div class="nav">${page!=="pts"&&n?`<button type="button" class="navb" data-nav="pts" data-g="${g}">Points d'attention (${n}) →</button>`:""}${D.reg[g]?`<button type="button" class="navb" data-nav="reg" data-g="${g}"${pt}>Comparaison régionale →</button>`:""}${D.reg[g]&&D.acad[f.fam]?`<button type="button" class="navb" data-nav="acad" data-g="${g}"${pt}>Comparaison inter-académique →</button>`:""}<a class="navb" href="https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=${g}&typeBac=0&originePc=0" target="_blank" rel="noopener">Fiche Parcoursup ↗</a></div>`;
 }
 function filt(arr){const q=fQ.trim().toLowerCase();return arr.filter(x=>(!fAcad||x.a===fAcad)&&(!fType||x.tf===fType)&&(!fFil||x.fl===fFil)&&(!fVoie||x.voie===fVoie)&&(!fFam||x.fam===fFam)&&(!q||(/^\d+$/.test(q)?String(x.g)===q:(x.e||"").toLowerCase().includes(q))));}
-function opts(list,cur,all){return `<option value="">${all}</option>`+list.map(([v,n])=>`<option value="${E(v)}"${v===cur?" selected":""}>${E(v)} (${n})</option>`).join("");}
+function opts(list,cur,all){return `<option value="">${all}</option>`+list.filter(([v])=>v!==""&&v!=null).map(([v,n])=>`<option value="${E(v)}"${v===cur?" selected":""}>${E(v)} (${n})</option>`).join("");}
 function count(key,base){const m=new Map();for(const f of base)m.set(f[key],(m.get(f[key])||0)+1);return [...m.entries()].sort((a,b)=>b[1]-a[1]);}
 function filters(){
   const b1=D.forms.filter(f=>!fAcad||f.a===fAcad);
@@ -545,7 +547,7 @@ function filters(){
    <select id="fl" aria-label="Filière" style="max-width:230px"${fType?"":" disabled"}>${fType?opts(count("fl",b2),fFil,"Toutes filières"):'<option value="">Filière : choisir un type</option>'}</select>
    <select id="fv" aria-label="Voie"><option value="">Toutes voies</option>${["Scolaire","Apprentissage"].map(v=>`<option${v===fVoie?" selected":""}>${v}</option>`).join("")}</select>
    <select id="ff" aria-label="Famille d'analyse"><option value="">Toutes familles d'analyse</option>${[...new Set(D.forms.map(f=>f.fam).filter(Boolean))].sort().map(v=>`<option${v===fFam?" selected":""}>${v}</option>`).join("")}</select>
-   <input id="fq" type="search" placeholder="Établissement ou code" value="${E(fQ)}" aria-label="Rechercher" style="font:inherit;font-size:12px;border:1px solid var(--line);border-radius:3px;padding:2px 6px;width:150px;background:#fff;color:var(--fg)">
+   <input id="fq" type="search" placeholder="Établissement ou code" value="${E(fQ)}" aria-label="Rechercher" style="font:inherit;font-size:12px;border:1px solid var(--line);border-radius:3px;padding:2px 6px;width:210px;background:#fff;color:var(--fg)">
   </span></span>`;}
 function bindFilters(){
   const g=id=>document.getElementById(id);
@@ -1095,7 +1097,7 @@ Diagnostic : ${E(JSON.stringify({familles:Object.keys(D.acad||{}),groupes_nation
 document.querySelectorAll(".left button").forEach(b=>b.onclick=()=>{page=b.dataset.p;ctx=null;fpOpen=false;fRegle=null;render();});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&fpOpen){fpOpen=false;document.querySelector(".fp.open")?.classList.remove("open");}});
 document.getElementById("btog").onclick=()=>{bOpen=!bOpen;document.getElementById("banner").classList.toggle("open",bOpen);};
-const VERSION_WIDGET="30/11/2026 22:43";
+const VERSION_WIDGET="30/11/2026 22:58";
 function synEcrire(k,statut,note){
   if(k.startsWith("I:")){const ch=[];if(statut!=null)ch.push([["Relecture"],statut]);if(note!=null)ch.push([["Note de relecture","Note"],note]);ecrire("Syntheses_familles",GX.synf&&GX.synf[k.slice(2)],ch);return;}
   const g=k.slice(2), r=D.reg[g]; if(!r) return; const nat=k.startsWith("N:");
