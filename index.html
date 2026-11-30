@@ -550,7 +550,7 @@ const ecart=(dv,seuil)=>`<span class="${Math.abs(dv)>=seuil?(dv>0?"pz e":"pz b")
 function navRow(g,pi){
   const f=D.forms.find(x=>x.g===g)||{}, n=D.pts.filter(p=>p.g===g).length;
   const pt=pi!=null?` data-pt="${pi}"`:"";
-  return `<div class="nav">${page!=="pts"&&n?`<button type="button" class="navb" data-nav="pts" data-g="${g}">Points d'attention (${n}) →</button>`:""}${D.reg[g]?`<button type="button" class="navb" data-nav="reg" data-g="${g}"${pt}>Comparaison régionale →</button>`:""}${D.reg[g]&&D.acad[f.fam]?`<button type="button" class="navb" data-nav="acad" data-g="${g}"${pt}>Comparaison inter-académique →</button>`:""}<a class="navb" href="https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=${g}&typeBac=0&originePc=0" target="_blank" rel="noopener">Fiche Parcoursup ↗</a></div>`;
+  return `<div class="nav">${page!=="pts"&&n?`<button type="button" class="navb" data-nav="pts" data-g="${g}">Points d'attention (${n}) →</button>`:""}${D.reg[g]?`<button type="button" class="navb" data-nav="reg" data-g="${g}"${pt}>Comparaison régionale →</button>`:""}${D.reg[g]&&D.acad[f.fam]?`<button type="button" class="navb" data-nav="acad" data-g="${g}"${pt}>Comparaison inter-académique →</button>`:""}<a class="navb" href="https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=${g}&typeBac=0&originePc=0" target="_blank" rel="noopener"${f.st==="Paramétrée"?"":' title="La fiche en ligne est celle de la session 2026 tant que la formation n’est pas publiée pour 2027"'}>Fiche Parcoursup${f.st==="Paramétrée"?"":" (2026)"} ↗</a></div>`;
 }
 function filt(arr){const q=fQ.trim().toLowerCase();return arr.filter(x=>(!fAcad||x.a===fAcad)&&(!fType||x.tf===fType)&&(!fFil||x.fl===fFil)&&(!fVoie||x.voie===fVoie)&&(!fFam||x.fam===fFam)&&(!q||(/^\d+$/.test(q)?String(x.g)===q:(x.e||"").toLowerCase().includes(q))));}
 function opts(list,cur,all){return `<option value="">${all}</option>`+list.filter(([v])=>v!==""&&v!=null).map(([v,n])=>`<option value="${E(v)}"${v===cur?" selected":""}>${E(v)} (${n})</option>`).join("");}
@@ -1139,7 +1139,7 @@ document.getElementById("btog").onclick=()=>{bOpen=!bOpen;document.getElementByI
     else if(e.key==="Escape"){l.hidden=true;} });
   q.addEventListener("blur",()=>setTimeout(()=>{l.hidden=true;},150));
 })();
-const VERSION_WIDGET="30/11/2026 23:12";
+const VERSION_WIDGET="30/11/2026 23:33";
 function synEcrire(k,statut,note){
   if(k.startsWith("I:")){const ch=[];if(statut!=null)ch.push([["Relecture"],statut]);if(note!=null)ch.push([["Note de relecture","Note"],note]);ecrire("Syntheses_familles",GX.synf&&GX.synf[k.slice(2)],ch);return;}
   const g=k.slice(2), r=D.reg[g]; if(!r) return; const nat=k.startsWith("N:");
