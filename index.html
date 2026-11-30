@@ -77,6 +77,7 @@ table.g.kv td{white-space:normal;max-width:none;line-height:1.4;padding:6px 8px}
 .nav{display:flex;flex-wrap:wrap;gap:8px}
 .navb{all:unset;cursor:pointer;font-size:12.5px;font-weight:500;color:#0b6b46;border:1px solid var(--green);border-radius:4px;padding:5px 10px;background:#fff}
 .navb:hover{background:var(--green-soft)} .navb:focus-visible{outline:2px solid var(--green);outline-offset:1px}
+.ref26{background:#fff6e0;border:1px solid #f0d58a;color:#5c4300;border-radius:4px;padding:7px 12px;font-size:12.5px}
 .ctxban{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:#eef3ff;border:1px solid #c9d6f5;border-radius:4px;padding:8px 12px;font-size:12.5px}
 table.g tr.ctxrow td{background:#eef3ff;font-weight:600;box-shadow:inset 0 1px 0 #1f3f80,inset 0 -1px 0 #1f3f80}
 table.g td.up{background:#ffe3cc;color:#7a3600;font-weight:600} table.g td.dn{background:#dbe8ff;color:#1f3f80;font-weight:600}
@@ -296,10 +297,15 @@ async function chargerGrist() {
   // Colonne Formation : référence (identifiant de ligne) ou code de la formation, selon la conversion faite dans Grist
   const formDe = (t, i) => { const c = colId(t, "Formation"); if (!c) return null; const v = GX.tables[t][c][i];
     const ty = GX.types[GX.real[t] + "." + c] || ""; if (ty.startsWith("Ref:")) return fById[v] || null; return fByCode[String(v)] || null; };
+  // Règles en pause : leurs points sont masqués (comptés pour la page des règles)
+  const PAUSE = new Set(); GX.nPause = {};
+  (GX.tables.Regles ? GX.tables.Regles.id : []).forEach((_, i) => { if (/pause/i.test(V("Regles", i, "Statut") || "")) PAUSE.add(String(V("Regles", i, "Identifiant technique", "Id_technique") || "")); });
   // Points
   const pts = [];
   (GX.tables.Points ? GX.tables.Points.id : []).forEach((rid, i) => {
     const f = formDe("Points", i); if (!f) return;
+    const rid0 = String(V("Points", i, "Clé", "Cle") || "").split("·")[1] || "";
+    if (PAUSE.has(rid0)) { if (V("Points", i, "Session")) GX.nPause[rid0] = (GX.nPause[rid0] || 0) + 1; return; }
     const val = V("Points", i, "Constat") || "";
     pts.push({_rid: rid, g: f.g, e: f.e, a: f.a, fam: f.fam, tf: f.tf, fl: f.fl, pt: V("Points", i, "Point") || val, val,
       prio: PRIO_INV[V("Points", i, "Priorité", "Priorite")] || "mid", cat: CAT_INV[V("Points", i, "Par rapport à", "Par_rapport_a")] || "A",
@@ -487,6 +493,7 @@ function majMenu(){
 // Bloc « Synthèse IA » unique : en-tête, statut, texte, relecture, indicateurs.
 let synSt={}, synNt={};
 function synBlock(o){
+  if((o.k.startsWith("N:")||o.k.startsWith("I:"))&&!o._r26) return `<div style="display:grid;gap:8px">${REF26}${synBlock({...o,_r26:1})}</div>`;
   const st=synSt[o.k]||"Proposée par l'IA";
   const badge=`<span class="ch ${st==="Validée"?"ok":st==="À reprendre"?"hi":"vio"}">${st}</span>`;
   const body=o.txt?`<div class="syn"><p>${o.txt}</p></div>${o.pistes?`<div class="s" style="font-weight:600;color:var(--fg)">Pistes pour les agents</div><ul style="margin:0;padding-left:18px">${o.pistes.map(x=>`<li>${E(x)}</li>`).join("")}</ul>`:""}
@@ -813,11 +820,12 @@ function synNat(cx){
     src:"Rédigée par Claude pour la maquette, à partir des seuls indicateurs ci-contre. En production : Albert.",
     vide:(EN_GRIST()?"Pas encore de synthèse pour cette formation : elle sera rédigée par Albert et proposée à la relecture.":"Pas de synthèse dans la maquette pour cette formation. En production, Albert en rédige une pour chaque formation, à partir des indicateurs ci-contre.")});
 }
+const REF26='<div class="ref26"><strong>Référence 2026.</strong> Les grilles des autres académies sont celles de la session 2026 : à lire avec précaution, les pratiques changent en 2027 (lettre de motivation notamment). Mise à jour avec les fiches 2027 à partir du 17 décembre.</div>';
 function acadP(){
-  const famSel=FIL2FAM[acFil]; if(!famSel) return acSel(); famA=famSel;
+  const famSel=FIL2FAM[acFil]; if(!famSel) return REF26+acSel(); famA=famSel;
   if(!(D.acad&&D.acad[famA]&&D.acad[famA].some(x=>x.a==="Moyenne nationale"))) return acSel()+`<div class="w"><div class="wt">Comparaison inter-académique indisponible</div><div class="cw"><p style="margin:0">Le document ne contient pas les grilles des autres académies pour cette famille. Le plus souvent, la colonne « Groupe de comparaison » manque dans la table Grilles_nationales : c'est le cas si le document a été créé avec la première version du fichier Excel (7 onglets). Réimportez le fichier à jour (8 onglets) dans un nouveau document.</p><p class="s" style="margin:0">Colonnes trouvées dans Grilles_nationales : ${E(Object.keys(GX.tables.Grilles_nationales||{}).join(", ")||"table absente")}</p></div></div>`;
-  if(!acForm) return acadTout();
-  return acadForm();
+  if(!acForm) return REF26+acadTout();
+  return REF26+acadForm();
 }
 let acView="crit";
 function critTabs(){return `<div class="ctabs" role="tablist" style="padding:0 12px">${CATS.map(c=>`<button type="button" role="tab" class="ctab" data-c="${c}" aria-selected="${acView==="crit"&&c===critA}">${CAB[c].replace(/^./,m=>m.toUpperCase())}</button>`).join("")}<button type="button" role="tab" class="ctab" data-all="1" aria-selected="${acView==="all"}">Tous les critères</button></div>`;}
@@ -942,7 +950,7 @@ function nbRegle(r,i){
 function regles(){
   initRG();
   const mode=m=>m==="ia"?'<span class="md ia" title="Appliquée par Albert, qui lit le texte des fiches ; chaque point cite le passage exact">lue par l’IA</span>':m==="admin"?'<span class="md ad">demandée à l’administrateur</span>':'<span class="md ca" title="Appliquée par l’outil, sans IA, de façon reproductible">calculée</span>';
-  const st=r=>r.statut==="En essai"?'<span class="ch blue">en essai</span>':r.statut==="Demandée"?'<span class="ch grey">en attente</span>':r.f?'<span class="s">à partir de la session 2027</span>':"";
+  const st=r=>/pause/i.test(r.statut||"")?`<span class="ch grey" title="Les points de cette règle sont calculés mais masqués dans l'outil. Remettre le statut « Active » dans la table Regles pour les afficher.">en pause${typeof GX!=="undefined"&&GX.nPause&&GX.nPause[r.id]?` · ${nbF(GX.nPause[r.id])} points masqués`:""}</span>`:r.statut==="En essai"?'<span class="ch blue">en essai</span>':r.statut==="Demandée"?'<span class="ch grey">en attente</span>':r.f?'<span class="s">à partir de la session 2027</span>':"";
   const lab=c=>c==="F"?"Évolution 2026 → 2027":CATN[c];
   const chip=c=>`<strong>${catChip(c)}</strong>`;
   const tri=triRes?`<div class="tri ${triRes.r.k}"><strong>${triRes.r.k==="texte"?"Question de texte":triRes.r.k==="calc"?"Règle à calculer":"Formulation à préciser"}</strong> · ${E(triRes.r.why)}
@@ -1059,7 +1067,7 @@ Diagnostic : ${E(JSON.stringify({familles:Object.keys(D.acad||{}),groupes_nation
 document.querySelectorAll(".left button").forEach(b=>b.onclick=()=>{page=b.dataset.p;ctx=null;fpOpen=false;fRegle=null;render();});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&fpOpen){fpOpen=false;document.querySelector(".fp.open")?.classList.remove("open");}});
 document.getElementById("btog").onclick=()=>{bOpen=!bOpen;document.getElementById("banner").classList.toggle("open",bOpen);};
-const VERSION_WIDGET="30/11/2026 22:01";
+const VERSION_WIDGET="30/11/2026 22:19";
 function synEcrire(k,statut,note){
   if(k.startsWith("I:")){const ch=[];if(statut!=null)ch.push([["Relecture"],statut]);if(note!=null)ch.push([["Note de relecture","Note"],note]);ecrire("Syntheses_familles",GX.synf&&GX.synf[k.slice(2)],ch);return;}
   const g=k.slice(2), r=D.reg[g]; if(!r) return; const nat=k.startsWith("N:");
@@ -1077,9 +1085,10 @@ async function demarrer(){
       document.getElementById("banner").classList.remove("err","open");
       const demo=/d[ée]mo/i.test(GX.mode), ent=!demo&&/entra/i.test(GX.mode);
       const pill=document.getElementById("pill");
-      pill.textContent=demo?"Démonstration":ent?"Entraînement":"Document réel";
-      pill.className="pill"+(demo||ent?" demo":" reel");
-      pill.title=`${demo||ent?"Données fictives : à supprimer après usage. ":""}Données lues dans le document Grist à ${h}. Les statuts de suivi, la relecture des synthèses et les règles modifiés ici sont enregistrés dans le document. Version du widget : ${VERSION_WIDGET}.`;
+      const copie=/copie/i.test(GX.mode);
+      pill.textContent=copie?"Copie de la production":demo?"Démonstration":ent?"Entraînement":"Document réel";
+      pill.className="pill"+(demo||ent||copie?" demo":" reel");
+      pill.title=`${copie?GX.mode+" : données réelles figées à cette date, les modifications faites ici ne sont pas reportées dans le document réel. ":demo||ent?"Données fictives : à supprimer après usage. ":""}Données lues dans le document Grist à ${h}. Les statuts de suivi, la relecture des synthèses et les règles modifiés ici sont enregistrés dans le document. Version du widget : ${VERSION_WIDGET}.`;
       document.getElementById("lu").textContent=`lu à ${h}`;
       const act=document.getElementById("act"); act.hidden=false; act.onclick=demarrer;
     } else {
