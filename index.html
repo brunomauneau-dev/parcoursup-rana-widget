@@ -655,7 +655,7 @@ function regional(g){
   const ec=CATS.filter(c=>Math.abs((me.gr[c]||0)-r.mean[c])>=10).map(c=>`${CAB[c].toLowerCase()} ${me.gr[c]} % contre ${Math.round(r.mean[c])} % en moyenne`);
   const coh={}; r.peers.forEach(x=>{const kk=ekey(x.e)+" · "+stl(x.st);(coh[kk]=coh[kk]||new Set()).add(CATS.map(c=>x.gr[c]).join("/"));});
   const cnt={}; r.peers.forEach(x=>{const kk=ekey(x.e)+" · "+stl(x.st);cnt[kk]=(cnt[kk]||0)+1;});
-  const multi=Object.keys(cnt).filter(kk=>cnt[kk]>1).map(kk=>`${kk} : ${cnt[kk]} fiches, ${coh[kk].size} grille${coh[kk].size>1?"s":""}`);
+  const multi=Object.keys(cnt).filter(kk=>cnt[kk]>1&&kk.startsWith(k+" · ")).map(kk=>`${kk} : ${cnt[kk]} fiches, ${coh[kk].size} grille${coh[kk].size>1?"s":""}`);
   const pts=D.pts.filter(p=>p.g===g).map(p=>p.pt);
   const ind=[["R1","Cette formation",gt(me.gr)],["R2",`Moyenne régionale · ${r.grp} (${r.n} fiches, ${r.ndist} grilles différentes)`,gt(r.mean)],
     ["R3","Rang régional par critère (1 = poids le plus élevé, ex æquo possibles)",CATS.map(c=>`${CAB[c].toLowerCase()} ${r.ranks[c]}e sur ${r.n}`).join(" · ")],
@@ -663,7 +663,7 @@ function regional(g){
     ["R5","Grilles identiques dans la région",r.same.length?r.same.map(s=>{const x=r.peers.find(y=>y.g===s);return `${x.e} (${stl(x.st)})`}).join(" · "):"aucune : grille unique"],
     ["R6","Autres fiches du même établissement",memeEt.length?memeEt.map(x=>`${x.e} (${x.nm||stl(x.st)}) : ${gt(x.gr)}`).join(" · "):"aucune"],
     ["R7","Points d'attention de la fiche",pts.length?pts.join(" · "):"aucun"],
-    ["R8","Cohérence entre sites d'un même établissement",multi.length?multi.join(" · "):"aucun établissement avec plusieurs fiches"]];
+    ["R8","Cohérence entre sites de cet établissement",multi.length?multi.join(" · "):"une seule fiche pour cet établissement dans le groupe"]];
   const syn=synBlock({k:"R:"+g,titre:"la formation dans la région",txt:r.syn?E(r.syn).replace(/\[(R\d)\]/g,'<sup>[$1]</sup>'):"",
     src:"Rédigée par Claude pour la maquette, à partir des seuls indicateurs ci-contre. En production : Albert, pour chaque formation, après chaque relevé.",
     vide:"Pas de synthèse dans la maquette pour cette formation, qui n'a pas de point d'attention. En production, Albert en rédige une pour chaque formation après chaque relevé.",ind});
@@ -1045,7 +1045,7 @@ Diagnostic : ${E(JSON.stringify({familles:Object.keys(D.acad||{}),groupes_nation
 document.querySelectorAll(".left button").forEach(b=>b.onclick=()=>{page=b.dataset.p;ctx=null;fpOpen=false;fRegle=null;render();});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&fpOpen){fpOpen=false;document.querySelector(".fp.open")?.classList.remove("open");}});
 document.getElementById("btog").onclick=()=>{bOpen=!bOpen;document.getElementById("banner").classList.toggle("open",bOpen);};
-const VERSION_WIDGET="30/11/2026 11:45";
+const VERSION_WIDGET="30/11/2026 14:22";
 function synEcrire(k,statut,note){
   if(k.startsWith("I:")){const ch=[];if(statut!=null)ch.push([["Relecture"],statut]);if(note!=null)ch.push([["Note de relecture","Note"],note]);ecrire("Syntheses_familles",GX.synf&&GX.synf[k.slice(2)],ch);return;}
   const g=k.slice(2), r=D.reg[g]; if(!r) return; const nat=k.startsWith("N:");
