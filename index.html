@@ -223,7 +223,10 @@ td input.cell:focus{border-color:var(--cursor);background:#fff;outline:none}
 .fbar .wt{justify-content:flex-start!important;flex-wrap:wrap}
 .fbar .ctl{justify-content:flex-start!important}
 .clr{all:unset;cursor:pointer;font-size:12px;color:#8a1c12;font-weight:500;text-transform:none;letter-spacing:0;padding:2px 8px;border:1px solid #e8a29b;border-radius:10px}
-.fpx{display:none;all:unset;cursor:pointer;font-size:20px;line-height:1;padding:0 6px;color:var(--muted)}
+.fpx{all:unset;cursor:pointer;font-size:20px;line-height:1;padding:0 6px;color:var(--muted);display:inline-block}
+.fpx:hover{color:var(--fg)}
+.fsplit.sansfp{grid-template-columns:minmax(0,1fr)!important}
+.fsplit.sansfp>.fp{display:none}
 .fpsticky{position:sticky;top:0;max-height:calc(100vh - 120px);overflow:auto}
 tr.grp td{background:#f4f4f6;border-top:2px solid var(--line);white-space:normal;height:auto;padding:6px 8px;font-size:12.5px;cursor:pointer}
 tr.grp td .nbp{float:right;color:var(--muted);font-size:11.5px}
@@ -490,7 +493,7 @@ const valCell=f=>f.val==="Validée"?`<span class="ch ok" title="Paramétrage val
 const paramCell=f=>f.st==="Paramétrée"?FD(f.d):'<span class="muted" title="Pas encore publiée sur la carte">—</span>';
 // Nombre de points : « — » quand aucune famille d'analyse ne couvre la formation (aucune règle de comparaison ne tourne).
 const ptsCell=(n)=>n?`${n}`:'<span style="color:var(--muted)">0</span>'; // toutes les fiches passent par les règles générales
-let fOpen=false, bOpen=false, fpOpen=false, fRegle=null;
+let fOpen=false, bOpen=false, fpOpen=false, fpHide=false, fRegle=null;  // fpHide : fiche masquée par la croix (écran large)
 const EN_GRIST=()=>typeof DANS_GRIST!=="undefined"&&DANS_GRIST;
 const MODE=()=>(typeof GX!=="undefined"&&GX.mode)||"";
 const nbF=n=>Number(n).toLocaleString("fr-FR");
@@ -619,7 +622,7 @@ function forms(){
   const TH=(k,l,t)=>`<th class="fsort${fSort.k===k?" sorted":""}" data-fs="${k}" title="${t||"Trier"} (clic : croissant, décroissant, puis tri par défaut)">${l}${fSort.k===k?(fSort.dir>0?" ↑":" ↓"):""}</th>`;
   if(!selF||!F.find(f=>f.g===selF)) selF=F[0]?.g;
   return `${fbar()}
-  <div class="split fsplit" style="grid-template-columns:minmax(0,2.7fr) minmax(0,1fr)">
+  <div class="split fsplit${fpHide?" sansfp":""}" style="grid-template-columns:minmax(0,2.7fr) minmax(0,1fr)">
    <div class="w" style="max-height:62vh"><div class="wt">${pl(F.length,"formation")}</div><div class="wb"><table class="g" id="tf"><thead><tr><th class="rn"></th>${TH("g","Code")}${TH("e","Établissement")}${TH("a","Académie")}${TH("fl","Filière")}${TH("voie","Voie")}${TH("pl","Places","Capacité d'accueil 2027 (en gris : capacité 2026, formation pas encore paramétrée)")}${HASV()?TH("v","Validée","Paramétrage validé dans l'export SAIO, avant publication sur Parcoursup"):""}${HASP()?TH("d","Publiée"):""}${HASP()?TH("nmod","Champs","Champs modifiés depuis la publication"):""}${TH("np","Points")}</tr></thead><tbody>${F.map((x,i)=>`<tr data-g="${x.g}" class="${x.g===selF?"on":""}"><td class="rn">${i+1}</td><td>${x.g}</td><td class="et" title="${E(x.e)}">${E(x.e)}</td><td>${x.a}</td><td class="et" title="${E(x.tf)} · ${E(x.fl)}">${E(x.fl)}</td><td title="${x.voie}">${x.voie==="Apprentissage"?"Apprent.":x.voie}</td><td class="num">${placesCell(x)}</td>${HASV()?`<td>${valCell(x)}</td>`:""}${HASP()?`<td>${paramCell(x)}</td><td class="num">${x.st==="Paramétrée"?x.nmod:""}</td>`:""}<td class="num">${ptsCell(x.np,x.fam)}</td></tr>`).join("")}</tbody></table></div></div>
    ${ficheF(selF)}
   </div>
@@ -697,7 +700,7 @@ function pts(){
   const chipR=fRegle!=null&&RG[fRegle]?`<span style="display:inline-flex;gap:6px;align-items:center;font-size:12px;padding:2px 8px;border:1px solid var(--green);border-radius:10px;color:#0b6b46;text-transform:none;letter-spacing:0;font-weight:500">Règle : ${E(RG[fRegle].nom.slice(0,70))}${RG[fRegle].nom.length>70?"…":""}<button type="button" class="fpx" style="display:inline;font-size:14px" id="clrRegle" aria-label="Retirer le filtre par règle">×</button></span>`:"";
   const pills=`<div class="wt" style="border-bottom:none;justify-content:flex-start;gap:6px;flex-wrap:wrap"><span>Par rapport à</span>${["",...Object.keys(CATN)].map(k=>`<button type="button" class="catb${fCat===k?" on":""}" data-k="${k}">${k?catChip(k):"Tous"} <span style="color:var(--muted)">${k?base.filter(p=>p.cat===k).length:base.length}</span></button>`).join("")}${chipR}</div>`;
   return `${fbar(pills)}
-  <div class="split fsplit" style="grid-template-columns:minmax(0,2.2fr) minmax(0,1fr);align-items:start">
+  <div class="split fsplit${fpHide?" sansfp":""}" style="grid-template-columns:minmax(0,2.2fr) minmax(0,1fr);align-items:start">
     <div class="fdos${pTab==="26"&&TABV===2?" d26":""}">${onglets}<div class="w" style="max-height:74vh"><div class="wt"><span>Points d'attention · ${pl(P.length,"point")} · ${pl(G.length,"formation")}</span><span class="ctl">Ordre des formations : <button type="button" class="nbr${pSort.k==="e"?" r":""}" data-ps="e" title="Trier les formations par nom d'établissement (clic : A→Z, Z→A, puis priorité)">${pSort.k==="e"?(pSort.dir>0?"établissement A → Z":"établissement Z → A"):"priorité d'abord"}</button></span></div><div class="wb"><table class="g" id="tp"><thead><tr>${THP("prio","Priorité")}${THP("cat","Par rapport à")}${THP("pt","Constat")}${THP("suivi","Suivi")}</tr></thead><tbody>${corps}</tbody></table></div></div></div>
     <div class="w fp fpsticky${fpOpen?" open":""}"><div class="wt"><span>Fiche de la formation</span><button type="button" class="fpx" data-fpx aria-label="Fermer la fiche">×</button></div><div class="wb" id="wid">${widget(D.pts[selP])}</div></div></div>`;
 }
@@ -1103,21 +1106,21 @@ Diagnostic : ${E(JSON.stringify({familles:Object.keys(D.acad||{}),groupes_nation
   bindNav(v);
   const ft=document.getElementById("ftog"); if(ft) ft.onclick=()=>{fOpen=!fOpen;render();};
   document.querySelectorAll(".syn sup").forEach(x=>x.onclick=()=>{const ids=(x.textContent.match(/[IJRN]\d/g)||[]);document.querySelectorAll(".ind").forEach(i=>i.classList.toggle("hl",ids.includes(i.id.slice(4))));});
-  v.querySelectorAll("#tf tr[data-g]").forEach(r=>r.onclick=()=>{selF=r.dataset.g;fpOpen=true;const sc=r.closest(".wb")?.scrollTop;render();const w=document.querySelector("#tf")?.closest(".wb");if(w&&sc!=null)w.scrollTop=sc;});
-  v.querySelectorAll("[data-fpx]").forEach(b=>b.onclick=e=>{e.stopPropagation();fpOpen=false;b.closest(".fp")?.classList.remove("open");});
+  v.querySelectorAll("#tf tr[data-g]").forEach(r=>r.onclick=()=>{selF=r.dataset.g;fpOpen=true;fpHide=false;const sc=r.closest(".wb")?.scrollTop;render();const w=document.querySelector("#tf")?.closest(".wb");if(w&&sc!=null)w.scrollTop=sc;});
+  v.querySelectorAll("[data-fpx]").forEach(b=>b.onclick=e=>{e.stopPropagation();fpOpen=false;fpHide=true;b.closest(".fp")?.classList.remove("open");b.closest(".fsplit")?.classList.add("sansfp");});
   const fc=document.getElementById("fclr"); if(fc) fc.onclick=()=>{fAcad="";fType="";fFil="";fVoie="";fFam="";fQ="";render();};
   const cr=document.getElementById("clrRegle"); if(cr) cr.onclick=()=>{fRegle=null;render();};
   v.querySelectorAll("[data-rf]").forEach(b=>b.onclick=()=>{fRegle=+b.dataset.rf;fCat="";selP=null;page="pts";render();document.getElementById("view").scrollTop=0;});
   majMenu(); redimensionnable(v);
   v.querySelectorAll("[data-ps]").forEach(h=>h.onclick=()=>{const k=h.dataset.ps; if(pSort.k!==k) pSort={k,dir:1}; else if(pSort.dir===1) pSort.dir=-1; else pSort={k:null,dir:1}; render();});
   v.querySelectorAll("th[data-fs]").forEach(h=>h.onclick=()=>{const k=h.dataset.fs; if(fSort.k!==k) fSort={k,dir:1}; else if(fSort.dir===1) fSort.dir=-1; else fSort={k:null,dir:1}; render();});
-  v.querySelectorAll("tr[data-pt]").forEach(r=>r.onclick=e=>{if(e.target.closest("select,input"))return; selP=+r.dataset.pt; if(page!=="pts"){page="pts";render();return;} v.querySelectorAll("#tp tr.ptr").forEach(x=>x.classList.toggle("on",x.dataset.pt===r.dataset.pt)); const W=document.getElementById("wid"); W.innerHTML=widget(D.pts[selP]); bindNav(W);
+  v.querySelectorAll("tr[data-pt]").forEach(r=>r.onclick=e=>{if(e.target.closest("select,input"))return; selP=+r.dataset.pt; fpHide=false; if(page!=="pts"){page="pts";render();return;} v.querySelectorAll("#tp tr.ptr").forEach(x=>x.classList.toggle("on",x.dataset.pt===r.dataset.pt)); const W=document.getElementById("wid"); W.innerHTML=widget(D.pts[selP]); bindNav(W);
     W.querySelectorAll("select.cell").forEach(sel=>sel.onchange=()=>{const t=v.querySelector(`#tp select.cell[data-i="${sel.dataset.i}"]`); if(t){t.value=sel.value; t.dispatchEvent(new Event("change"));}});
-    fpOpen=true; document.querySelector(".fp")?.classList.add("open");});
+    fpOpen=true; fpHide=false; document.querySelector(".fp")?.classList.add("open"); document.querySelector(".fsplit")?.classList.remove("sansfp");});
   v.querySelectorAll("select.cell").forEach(s=>s.onchange=()=>{const p=D.pts[+s.dataset.i];p.suivi=s.value;p.agent="Vous";p.date="aujourd'hui";ecrire("Points",p._rid,[[["Suivi"],s.value]]);render();});
   v.querySelectorAll("input.cell").forEach(s=>s.oninput=()=>{D.pts[+s.dataset.c].com=s.value;});
 }
-document.querySelectorAll(".left button").forEach(b=>b.onclick=()=>{page=b.dataset.p;ctx=null;fpOpen=false;fRegle=null;render();});
+document.querySelectorAll(".left button").forEach(b=>b.onclick=()=>{page=b.dataset.p;ctx=null;fpOpen=false;fpHide=false;fRegle=null;render();});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&fpOpen){fpOpen=false;document.querySelector(".fp.open")?.classList.remove("open");}});
 document.getElementById("btog").onclick=()=>{bOpen=!bOpen;document.getElementById("banner").classList.toggle("open",bOpen);};
 // Recherche rapide : aller à la fiche d'une formation depuis n'importe quelle page
@@ -1126,7 +1129,7 @@ document.getElementById("btog").onclick=()=>{bOpen=!bOpen;document.getElementByI
   const nz=x=>String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
   let res=[], k=0;
   const aller=f=>{ if(!filt([f]).length){fAcad="";fType="";fFil="";fVoie="";fFam="";fQ="";}
-    selF=f.g; fpOpen=true; page="forms"; q.value=""; l.hidden=true; render(); const v=document.getElementById("view"); if(v) v.scrollTop=0;
+    selF=f.g; fpOpen=true; fpHide=false; page="forms"; q.value=""; l.hidden=true; render(); const v=document.getElementById("view"); if(v) v.scrollTop=0;
     setTimeout(()=>{const r=document.querySelector(`#tf tr[data-g="${f.g}"]`); if(r) r.scrollIntoView({block:"center"});},50); };
   const voir=()=>{ const t=nz(q.value.trim()); if(!t||!D){l.hidden=true;return;}
     res=D.forms.filter(f=>/^\d+$/.test(t)?String(f.g).startsWith(t):nz(f.e+" "+f.form).includes(t)).slice(0,12); k=0;
@@ -1139,7 +1142,7 @@ document.getElementById("btog").onclick=()=>{bOpen=!bOpen;document.getElementByI
     else if(e.key==="Escape"){l.hidden=true;} });
   q.addEventListener("blur",()=>setTimeout(()=>{l.hidden=true;},150));
 })();
-const VERSION_WIDGET="30/11/2026 23:33";
+const VERSION_WIDGET="30/11/2026 23:37";
 function synEcrire(k,statut,note){
   if(k.startsWith("I:")){const ch=[];if(statut!=null)ch.push([["Relecture"],statut]);if(note!=null)ch.push([["Note de relecture","Note"],note]);ecrire("Syntheses_familles",GX.synf&&GX.synf[k.slice(2)],ch);return;}
   const g=k.slice(2), r=D.reg[g]; if(!r) return; const nat=k.startsWith("N:");
