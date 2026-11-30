@@ -666,7 +666,7 @@ function regional(g){
     ["R8","Cohérence entre sites de cet établissement",multi.length?multi.join(" · "):"une seule fiche pour cet établissement dans le groupe"]];
   const syn=synBlock({k:"R:"+g,titre:"la formation dans la région",txt:r.syn?E(r.syn).replace(/\[(R\d)\]/g,'<sup>[$1]</sup>'):"",
     src:"Rédigée par Claude pour la maquette, à partir des seuls indicateurs ci-contre. En production : Albert, pour chaque formation, après chaque relevé.",
-    vide:"Pas de synthèse dans la maquette pour cette formation, qui n'a pas de point d'attention. En production, Albert en rédige une pour chaque formation après chaque relevé.",ind});
+    vide:(EN_GRIST()?"Pas encore de synthèse pour cette formation : elle sera rédigée par Albert et proposée à la relecture.":"Pas de synthèse dans la maquette pour cette formation, qui n'a pas de point d'attention. En production, Albert en rédige une pour chaque formation après chaque relevé."),ind});
   const MINREG=7, hasMean=r.n>=MINREG, c=regC;
   const rowsC=r.peers.slice().sort((a,b)=>(b.gr[c]||0)-(a.gr[c]||0)||a.e.localeCompare(b.e));
   const M=Math.round(r.mean[c]), v=me.gr[c]||0, oth=r.peers.filter(x=>x.g!==g);
@@ -797,7 +797,7 @@ function synNat(cx){
   const r=D.reg[cx.g]; if(!r||!posNat2.ind) return "";
   return synBlock({k:"N:"+cx.g,titre:"la formation face aux autres académies",txt:r.synNat?E(r.synNat).replace(/\[(N\d)\]/g,'<sup>[$1]</sup>'):"",ind:posNat2.ind,
     src:"Rédigée par Claude pour la maquette, à partir des seuls indicateurs ci-contre. En production : Albert.",
-    vide:"Pas de synthèse dans la maquette pour cette formation. En production, Albert en rédige une pour chaque formation, à partir des indicateurs ci-contre."});
+    vide:(EN_GRIST()?"Pas encore de synthèse pour cette formation : elle sera rédigée par Albert et proposée à la relecture.":"Pas de synthèse dans la maquette pour cette formation. En production, Albert en rédige une pour chaque formation, à partir des indicateurs ci-contre.")});
 }
 function acadP(){
   const famSel=FIL2FAM[acFil]; if(!famSel) return acSel(); famA=famSel;
@@ -1045,7 +1045,7 @@ Diagnostic : ${E(JSON.stringify({familles:Object.keys(D.acad||{}),groupes_nation
 document.querySelectorAll(".left button").forEach(b=>b.onclick=()=>{page=b.dataset.p;ctx=null;fpOpen=false;fRegle=null;render();});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&fpOpen){fpOpen=false;document.querySelector(".fp.open")?.classList.remove("open");}});
 document.getElementById("btog").onclick=()=>{bOpen=!bOpen;document.getElementById("banner").classList.toggle("open",bOpen);};
-const VERSION_WIDGET="30/11/2026 14:22";
+const VERSION_WIDGET="30/11/2026 16:56";
 function synEcrire(k,statut,note){
   if(k.startsWith("I:")){const ch=[];if(statut!=null)ch.push([["Relecture"],statut]);if(note!=null)ch.push([["Note de relecture","Note"],note]);ecrire("Syntheses_familles",GX.synf&&GX.synf[k.slice(2)],ch);return;}
   const g=k.slice(2), r=D.reg[g]; if(!r) return; const nat=k.startsWith("N:");
