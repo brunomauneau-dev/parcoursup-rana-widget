@@ -27,7 +27,9 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:13px
 .titre-ra b{font-size:18px}.titre-ra span{color:var(--muted);font-size:12px}
 .w.cal{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:22px;align-items:center;padding:10px 16px;flex-direction:row}
 .cal .k{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#4a4a5a;font-weight:600}
-.cal .tr{position:relative;height:46px;margin:0 46px}
+.cal .tr{position:relative;height:66px;margin:0 46px}
+.cal .per{position:absolute;top:47px;text-align:center;font-size:11px;color:#3d8f6e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cal .per.nuit{color:#0b6b46;font-weight:600}
 .cal .ln{position:absolute;left:0;right:0;top:21px;height:3px;background:#d9d9de}
 .cal .j{position:absolute;top:23px;width:0}
 .cal .j i{position:absolute;left:-4px;top:-5px;width:8px;height:8px;border-radius:50%;background:#000091}
@@ -217,6 +219,20 @@ table.expt mark{background:#ffd94d;padding:0 2px}
 .expw .wb{overflow:auto}
 .exphd{display:flex;align-items:center;gap:12px;padding:12px 14px 4px}.exphd b{font-size:15px}.exphd .fpx{margin-left:auto}
 .exptag{font-size:11px;font-weight:700;background:#d7f2e4;color:#0d5c3c;padding:1px 7px;border-radius:3px}
+
+/* Agencement du tableau de bord */
+.tdb1,.tdb3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:stretch}
+.tdb1 .col,.tdb3 .col{display:grid;gap:12px;align-content:start;min-width:0}
+.tdb1 .lat,.tdb3 .lat{position:relative;min-width:0}
+.tdb1 .lat>.w,.tdb3 .lat>.w{position:absolute;inset:0;display:flex;flex-direction:column}
+.tdb1 .lat>.w>.wb,.tdb3 .lat>.w>.wb{flex:1;max-height:none!important}
+.tdb3{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
+.tdb2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:stretch}
+.tdb2>div{min-width:0;display:flex}.tdb2>div>.w{flex:1;display:flex;flex-direction:column}
+.tdb2>div.haut>.w>.wb{max-height:46vh!important;flex:1}
+table.g th.nh{text-align:right}
+table.g td.num{width:1%;white-space:nowrap}
+@media (max-width:1100px){.tdb1,.tdb2,.tdb3{grid-template-columns:1fr}.tdb1 .lat>.w,.tdb3 .lat>.w{position:static}}
 .kpi.off{background:#f6f6f8}.kpi.off b{color:#b4b4c0}
 .muted{color:var(--muted)}
 .card{padding:10px 14px;display:grid;grid-template-columns:150px 1fr;gap:6px 12px;font-size:12.5px}
@@ -671,7 +687,9 @@ function calendrier(){
   return `<div class="w cal"><span class="k">Calendrier</span><div class="tr"><div class="ln"></div>
    <div class="ln" style="right:auto;width:${pos(J[0].d)}%;background:#9fdcc2" title="Imports des exports des paramétrages validés"></div>
    <div class="ln" style="left:${pos(J[1].d)}%;right:0;background:#16b378" title="Relevé de nuit des fiches publiées"></div>
-   ${pts.map((x,i)=>`<div class="j${x.a?" auj":""}" style="left:${pos(x.d)}%"><i></i><span style="${i%2?"bottom:9px":"top:9px"};${pos(x.d)>94?"left:auto;right:-6px;text-align:right":pos(x.d)<6?"left:-6px;text-align:left":""}"><b>${fd(x.d)}</b> ${x.l}</span></div>`).join("")}</div>
+   <span class="per" style="left:0;width:${pos(J[0].d)}%">◂ dépôts des exports (paramétrages validés) ▸</span>
+   <span class="per nuit" style="left:${pos(J[1].d)}%;right:0">◂ relevé automatique des fiches publiées, chaque nuit, du ${fd(J[1].d)} au ${fd(J[3].d)} ▸</span>
+   ${pts.map((x,i)=>`<div class="j${x.a?" auj":""}" style="left:${pos(x.d)}%"><i></i><span style="${i%2?"bottom:9px":"top:9px"};${pos(x.d)>94?"left:auto;right:-6px;width:auto;text-align:right":pos(x.d)<6?"left:-6px;text-align:left":""}"><b>${fd(x.d)}</b> ${x.l}</span></div>`).join("")}</div>
    <span class="cd">${cd}</span></div>`;
 }
 const RLAB={app_cv:"CV demandé ou évalué (apprentissage)",app_entretien:"Entretien en apprentissage",apprentissage:"Épreuves de sélection en apprentissage",conseils_courts:"Conseils très courts",
@@ -699,13 +717,11 @@ function dash(){
       :`<div class="w kpi"><b style="color:#a32a20">${nbF(P.filter(p=>!IS26(p)&&p.suivi==="À voir"&&p.prio==="hi").length)}</b><span>points 2027 en priorité Haute</span></div>
     <div class="w kpi"><b>${(()=>{const m=new Map();F.forEach(f=>{const k=f.e+"|"+f.a,x=m.get(k)||[0,0];x[0]++;if(f.val==="Validée"||f.st==="Paramétrée")x[1]++;m.set(k,x);});const T=[...m.values()];return `${T.filter(x=>x[1]&&x[1]<x[0]).length}</b><span>établissements en cours de validation · ${nbF(T.filter(x=>!x[1]).length)} pas commencés</span>`;})()}</div>`}
   </div>
-  <div class="split" style="grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start">
-    <div style="display:grid;gap:12px;min-width:0"><div class="w"><div class="wt">Suivi par académie</div><div class="wb"><table class="g"><thead><tr><th class="rn"></th><th>Académie</th><th>Formations</th>${HASV()?"<th>Validées</th>":""}${HASP()?"<th>Publiées</th>":""}<th>${HASP()?"% publiées":"% validées"}</th><th title="Points 2027 à voir">Points 2027 à voir</th><th>Hérités de 2026</th><th>Échanges</th></tr></thead><tbody>${acs.map((x,i)=>`<tr><td class="rn">${i+1}</td><td>${x.a}</td><td class="num">${x.n}</td>${HASV()?`<td class="num">${x.va+x.p}</td>`:""}${HASP()?`<td class="num">${x.p}</td>`:""}<td class="num">${Math.round(100*(HASP()?x.p:x.va+x.p)/x.n)} %</td><td class="num">${x.v}</td><td class="num">${nbF(x.h)}</td><td class="num">${x.r}</td></tr>`).join("")}</tbody></table></div></div>
-    ${parRegle(P)}</div>
-    ${HASV()?avEtab(F):""}
-  </div>
-  <div class="w"><div class="wt">Paramétrage par type de formation</div><div class="wb" style="max-height:40vh"><table class="g"><thead><tr><th class="rn"></th><th>Type de formation</th><th>Formations</th>${HASV()?"<th>Validées</th>":""}${HASP()?"<th>Publiées</th>":""}<th>${HASP()?"% publiées":"% validées"}</th><th>Points 2027 à voir</th><th>Hérités de 2026</th></tr></thead><tbody>${count("tf",F).map(([t,n],i)=>{const ft=F.filter(f=>f.tf===t),p=ft.filter(f=>f.st==="Paramétrée").length,va=ft.filter(f=>f.val==="Validée"||f.st==="Paramétrée").length,pt=P.filter(x=>x.tf===t&&x.suivi==="À voir");return `<tr><td class="rn">${i+1}</td><td>${E(t)}</td><td class="num">${n}</td>${HASV()?`<td class="num">${va}</td>`:""}${HASP()?`<td class="num">${p}</td>`:""}<td class="num">${Math.round(100*(HASP()?p:va)/n)} %</td><td class="num">${pt.filter(x=>!IS26(x)).length}</td><td class="num">${nbF(pt.filter(x=>IS26(x)).length)}</td></tr>`}).join("")}</tbody></table></div></div>
-  <div class="w"><div class="wt">${par?"5 dernières formations publiées":"5 derniers paramétrages validés"}</div><div class="wb"><table class="g" id="last5"><thead><tr><th class="rn"></th><th>${par?"Publiée le":"Validé le"}</th><th>Code</th><th>Établissement</th><th>Filière</th><th>Académie</th><th>Points</th></tr></thead><tbody>${(par?last5:F.filter(f=>f.vd).sort((a,b)=>b.vd.split("/").reverse().join("").localeCompare(a.vd.split("/").reverse().join(""))||(+b.g)-(+a.g)).slice(0,5)).map((f,i)=>`<tr data-g5="${f.g}"><td class="rn">${i+1}</td><td>${par?FD(f.d):E(f.vd)}</td><td>${f.g}</td><td class="et2" title="${E(f.e)}">${E(f.e)}</td><td class="et" title="${E(f.fl)}">${E(f.fl)}</td><td>${f.a}</td><td class="num">${ptsCell(f.np,f.fam)}</td></tr>`).join("")}</tbody></table></div></div>`;
+  ${(()=>{const V=window.TDBV||1;
+    const SUIVI=`<div class="w"><div class="wt">Suivi par académie</div><div class="wb"><table class="g"><thead><tr><th class="rn"></th><th>Académie</th><th>Formations</th>${HASV()?"<th>Validées</th>":""}${HASP()?"<th>Publiées</th>":""}<th>${HASP()?"% publiées":"% validées"}</th><th title="Points 2027 à voir">Points 2027 à voir</th><th>Hérités de 2026</th><th>Échanges</th></tr></thead><tbody>${acs.map((x,i)=>`<tr><td class="rn">${i+1}</td><td>${x.a}</td><td class="num">${x.n}</td>${HASV()?`<td class="num">${x.va+x.p}</td>`:""}${HASP()?`<td class="num">${x.p}</td>`:""}<td class="num">${Math.round(100*(HASP()?x.p:x.va+x.p)/x.n)} %</td><td class="num">${x.v}</td><td class="num">${nbF(x.h)}</td><td class="num">${x.r}</td></tr>`).join("")}</tbody></table></div></div>`, REG=`${parRegle(P)}`, ETAB=`${HASV()?avEtab(F):""}`, TYPES=`<div class="w"><div class="wt">Paramétrage par type de formation</div><div class="wb" style="max-height:40vh"><table class="g"><thead><tr><th class="rn"></th><th>Type de formation</th><th>Formations</th>${HASV()?"<th>Validées</th>":""}${HASP()?"<th>Publiées</th>":""}<th>${HASP()?"% publiées":"% validées"}</th><th>Points 2027 à voir</th><th>Hérités de 2026</th></tr></thead><tbody>${count("tf",F).map(([t,n],i)=>{const ft=F.filter(f=>f.tf===t),p=ft.filter(f=>f.st==="Paramétrée").length,va=ft.filter(f=>f.val==="Validée"||f.st==="Paramétrée").length,pt=P.filter(x=>x.tf===t&&x.suivi==="À voir");return `<tr><td class="rn">${i+1}</td><td>${E(t)}</td><td class="num">${n}</td>${HASV()?`<td class="num">${va}</td>`:""}${HASP()?`<td class="num">${p}</td>`:""}<td class="num">${Math.round(100*(HASP()?p:va)/n)} %</td><td class="num">${pt.filter(x=>!IS26(x)).length}</td><td class="num">${nbF(pt.filter(x=>IS26(x)).length)}</td></tr>`}).join("")}</tbody></table></div></div>`, LAST=`<div class="w"><div class="wt">${par?"5 dernières formations publiées":"5 derniers paramétrages validés"}</div><div class="wb"><table class="g" id="last5"><thead><tr><th class="rn"></th><th>${par?"Publiée le":"Validé le"}</th><th>Code</th><th>Établissement</th><th>Filière</th><th>Académie</th><th>Points</th></tr></thead><tbody>${(par?last5:F.filter(f=>f.vd).sort((a,b)=>b.vd.split("/").reverse().join("").localeCompare(a.vd.split("/").reverse().join(""))||(+b.g)-(+a.g)).slice(0,5)).map((f,i)=>`<tr data-g5="${f.g}"><td class="rn">${i+1}</td><td>${par?FD(f.d):E(f.vd)}</td><td>${f.g}</td><td class="et2" title="${E(f.e)}">${E(f.e)}</td><td class="et" title="${E(f.fl)}">${E(f.fl)}</td><td>${f.a}</td><td class="num">${ptsCell(f.np,f.fam)}</td></tr>`).join("")}</tbody></table></div></div>`;
+    if(V===2) return `<div class="tdb2"><div>${SUIVI}</div><div>${REG}</div><div class="haut">${ETAB}</div><div class="haut">${TYPES}</div></div>${LAST}`;
+    if(V===3) return `<div class="tdb3"><div class="col">${SUIVI}${REG}${TYPES}${LAST}</div><div class="lat">${ETAB}</div></div>`;
+    return `<div class="tdb1"><div class="col">${SUIVI}${REG}</div><div class="lat">${ETAB}</div></div>${TYPES}${LAST}`;})()}`
 }
 // Avancement de la validation par établissement : les moins avancés d'abord (pour les relances)
 let etTab="cours";
@@ -1219,6 +1235,7 @@ Diagnostic : ${E(JSON.stringify({familles:Object.keys(D.acad||{}),groupes_nation
   const cr=document.getElementById("clrRegle"); if(cr) cr.onclick=()=>{fRegle=null;render();};
   v.querySelectorAll("[data-rf]").forEach(b=>b.onclick=()=>{fRegle=+b.dataset.rf;fCat="";selP=null;page="pts";render();document.getElementById("view").scrollTop=0;});
   majMenu(); redimensionnable(v);
+  v.querySelectorAll("table.g").forEach(t=>{const r=t.tBodies[0]&&t.tBodies[0].rows[0], h=t.tHead&&t.tHead.rows[0]; if(!r||!h||r.cells.length!==h.cells.length) return; [...r.cells].forEach((c,i)=>{if(c.classList.contains("num")) h.cells[i].classList.add("nh");});});
   v.querySelectorAll("[data-ps]").forEach(h=>h.onclick=()=>{const k=h.dataset.ps; if(pSort.k!==k) pSort={k,dir:1}; else if(pSort.dir===1) pSort.dir=-1; else pSort={k:null,dir:1}; render();});
   v.querySelectorAll("th[data-fs]").forEach(h=>h.onclick=()=>{const k=h.dataset.fs; if(fSort.k!==k) fSort={k,dir:1}; else if(fSort.dir===1) fSort.dir=-1; else fSort={k:null,dir:1}; render();});
   v.querySelectorAll("tr[data-pt]").forEach(r=>r.onclick=e=>{if(e.target.closest("select,input"))return; selP=+r.dataset.pt; fpHide=false; if(page!=="pts"){page="pts";render();return;} v.querySelectorAll("#tp tr.ptr").forEach(x=>x.classList.toggle("on",x.dataset.pt===r.dataset.pt)); const W=document.getElementById("wid"); expOuvert=null; W.innerHTML=widget(D.pts[selP]); bindNav(W); bindExp();
@@ -1249,7 +1266,7 @@ document.getElementById("btog").onclick=()=>{bOpen=!bOpen;document.getElementByI
     else if(e.key==="Escape"){l.hidden=true;} });
   q.addEventListener("blur",()=>setTimeout(()=>{l.hidden=true;},150));
 })();
-const VERSION_WIDGET="01/12/2026 11:50";
+const VERSION_WIDGET="01/12/2026 11:53";
 function synEcrire(k,statut,note){
   if(k.startsWith("I:")){const ch=[];if(statut!=null)ch.push([["Relecture"],statut]);if(note!=null)ch.push([["Note de relecture","Note"],note]);ecrire("Syntheses_familles",GX.synf&&GX.synf[k.slice(2)],ch);return;}
   const g=k.slice(2), r=D.reg[g]; if(!r) return; const nat=k.startsWith("N:");
