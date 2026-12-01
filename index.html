@@ -237,6 +237,13 @@ table.expt mark{background:#ffd94d;padding:0 2px}
 table.g th.nh{text-align:right}
 table.g td.num{width:1%;white-space:nowrap}
 @media (max-width:1100px){.tdb1,.tdb2,.tdb3{grid-template-columns:1fr}.tdb1 .lat>.w,.tdb3 .lat>.w{position:static}}
+.depz{display:grid;grid-template-columns:minmax(240px,320px) minmax(0,1fr);gap:16px;padding:12px}
+.depa{display:flex;flex-direction:column;gap:8px}
+.depb{display:flex;flex-direction:column;gap:2px;border:2px dashed #a3a3f5;border-radius:6px;padding:14px;text-align:center;cursor:pointer;background:#f5f5fe;color:#000091}
+.depb:hover{background:#e3e3fd}.depb span{font-size:11.5px;color:var(--muted)}.depb.off{cursor:default;border-style:solid;border-color:var(--line);background:#f6f6f8;color:var(--muted)}
+.depm{font-size:12px;padding:6px 10px;border-radius:4px;background:#e3e3fd;color:#000091}
+.depl{min-width:0;overflow:auto}
+@media (max-width:900px){.depz{grid-template-columns:1fr}}
 .kpi.off{background:#f6f6f8}.kpi.off b{color:#b4b4c0}
 .muted{color:var(--muted)}
 .card{padding:10px 14px;display:grid;grid-template-columns:150px 1fr;gap:6px 12px;font-size:12.5px}
@@ -354,7 +361,7 @@ const NUM = v => { const n = Number(String(v ?? "").replace(",", ".").replace("%
 const jourHeure = v => { const t = iso(v); return t ? `${t.slice(8, 10)}/${t.slice(5, 7)}/${t.slice(0, 4)}${t.length > 10 && t.slice(11, 16) !== "00:00" ? " " + t.slice(11, 16) : ""}` : ""; };
 const iso = v => { if (v == null || v === "") return ""; if (typeof v === "number") return new Date(v * 1000).toISOString().slice(0, 16).replace("T", " "); return String(v).slice(0, 16); };
 async function chargerGrist() {
-  const noms = ["Formations", "Points", "Grilles_region", "Grilles_nationales", "Champs_fiches", "Regles", "Syntheses_familles", "Historique", "Parametres", "Lignes_export"];
+  const noms = ["Formations", "Points", "Grilles_region", "Grilles_nationales", "Champs_fiches", "Regles", "Syntheses_familles", "Historique", "Parametres", "Lignes_export", "Depots_exports"];
   const meta = await grist.docApi.fetchTable("_grist_Tables").catch(() => null);
   const metaC = await grist.docApi.fetchTable("_grist_Tables_column").catch(() => null);
   const tabIds = meta ? meta.tableId : noms;
@@ -493,7 +500,26 @@ async function chargerGrist() {
   (GX.tables.Lignes_export ? GX.tables.Lignes_export.id : []).forEach((_, i) => {
     try { EXP[String(V("Lignes_export", i, "Code"))] = {ligne: V("Lignes_export", i, "Ligne"), date: jourHeure(V("Lignes_export", i, "Date de l'export", "Date_export")).slice(0, 5), cols: JSON.parse(V("Lignes_export", i, "Colonnes") || "[]")}; } catch (e) {}
   });
+  // Dépôts des exports (table Depots_exports)
+  DEPOTS = (GX.tables.Depots_exports ? GX.tables.Depots_exports.id : []).map((rid, i) => {
+    const pj = V("Depots_exports", i, "Fichier"); return {rid, fichier: Array.isArray(pj) && pj.length > 1,
+      depose: jourHeure(V("Depots_exports", i, "Déposé le", "Depose_le")).slice(0, 10), traite: V("Depots_exports", i, "Traité le", "Traite_le") || "",
+      bilan: V("Depots_exports", i, "Bilan") || ""};
+  }).reverse();
   return [{forms, pts, hist, reg, nat, acad, famGrp, jum: {}}, FI];
+}
+// Dépôt d'un export depuis le widget : pièce jointe envoyée au document, puis ligne ajoutée dans Depots_exports
+async function deposerExport(fichier) {
+  if (!DANS_GRIST) throw new Error("Dépôt possible seulement dans Grist.");
+  if (!/\.xlsx?$/i.test(fichier.name)) throw new Error("Le fichier doit être un export Excel (.xls ou .xlsx).");
+  const tk = await grist.docApi.getAccessToken({readOnly: false});
+  const fd = new FormData(); fd.append("upload", fichier, fichier.name);
+  const r = await fetch(`${tk.baseUrl}/attachments?auth=${tk.token}`, {method: "POST", body: fd});
+  if (!r.ok) throw new Error(`envoi refusé (${r.status})`);
+  const ids = await r.json();
+  const t = GX.real.Depots_exports || "Depots_exports", jour = Math.floor(Date.now() / 86400000) * 86400;
+  const f = {}; f[colId("Depots_exports", "Fichier") || "Fichier"] = ["L", ...ids]; f[colId("Depots_exports", "Déposé le", "Depose_le") || "Depose_le"] = jour;
+  await grist.docApi.applyUserActions([["AddRecord", t, null, f]]);
 }
 let RG_TABLE = null;
 async function ecrire(table, rid, champs) {
@@ -542,7 +568,7 @@ const catChip=c=>`<span class="dot" style="--c:${CATCOL[c]}">${c==="F"?"Évoluti
 const PRC={hi:"#d8463b",mid:"#e3a21a",lo:"#b7bfbb"};
 const prioC=k=>`<span class="pr" style="--c:${PRC[k]}"><i></i>${PR[k][0]}</span>`;
 // Dates au jour près, avec l'année : le relevé court du 17 décembre 2026 au 17 janvier 2027.
-const FD=d=>d?`${d}/${d.slice(3,5)==="12"?"2026":"2027"}`:"";
+const FD=d=>d?`${d}/${+d.slice(3,5)>=9?"2026":"2027"}`:"";  // campagne de novembre 2026 à janvier 2027
 // Capacité d'accueil : places 2027 si la formation est paramétrée, sinon rappel des places 2026
 const placesCell=f=>f.pl!=null&&f.pl!==""?nbF(f.pl):f.pl26!=null&&f.pl26!==""?`<span style="color:var(--muted)" title="Capacité 2026 : la formation n'est pas encore paramétrée pour 2027">${nbF(f.pl26)} <small>en 2026</small></span>`:'<span style="color:var(--muted)">—</span>';
 const placesN=f=>f.pl!=null&&f.pl!==""?+f.pl:f.pl26!=null&&f.pl26!==""?+f.pl26:null;
@@ -828,9 +854,21 @@ function pts(){
     <div class="fdos${pTab==="26"&&TABV===2?" d26":""}">${onglets}<div class="w" style="max-height:74vh"><div class="wt"><span>Points d'attention · ${pl(P.length,"point")} · ${pl(G.length,"formation")}</span><span class="ctl">Ordre des formations : <button type="button" class="nbr${pSort.k==="e"?" r":""}" data-ps="e" title="Trier les formations par nom d'établissement (clic : A→Z, Z→A, puis priorité)">${pSort.k==="e"?(pSort.dir>0?"établissement A → Z":"établissement Z → A"):"priorité d'abord"}</button></span></div><div class="wb"><table class="g" id="tp"><thead><tr>${THP("prio","Priorité")}${THP("cat","Par rapport à")}${THP("pt","Constat")}${THP("suivi","Suivi")}</tr></thead><tbody>${corps}</tbody></table></div></div></div>
     <div class="w fp fpsticky${fpOpen?" open":""}"><div class="wt"><span>Fiche de la formation</span><button type="button" class="fpx" data-fpx aria-label="Fermer la fiche">×</button></div><div class="wb" id="wid">${widget(D.pts[selP])}</div></div></div>`;
 }
+let DEPOTS=[], depMsg="";
+function blocDepots(){
+  const lim=PDATE("datedernierexport","2026-12-16"), auj=new Date().toISOString().slice(0,10), ouvert=auj<=lim, fd=d=>d?`${d.slice(8,10)}/${d.slice(5,7)}`:"";
+  const L=DEPOTS.slice(0,6);
+  return `<div class="w"><div class="wt"><span>Dépôts des exports (paramétrages validés)</span><span class="s" style="text-transform:none;letter-spacing:0;font-weight:400">${ouvert?`dépôts jusqu'au ${fd(lim)} inclus · traités dans l'heure`:`dépôts clos depuis le ${fd(lim)} : la fiche publiée fait foi`}</span></div>
+   <div class="depz">
+    <div class="depa">${ouvert?`<label class="depb"><input type="file" id="depf" accept=".xls,.xlsx" hidden><b>⇪ Déposer un export</b><span>fichier Excel « Suivi_CGEV » (.xls ou .xlsx)</span></label>`:`<div class="depb off"><b>Dépôts clos</b><span>depuis le ${fd(lim)}</span></div>`}
+     ${depMsg?`<div class="depm">${depMsg}</div>`:""}
+     <p class="s" style="margin:0;color:var(--muted)">Le dernier dépôt de chaque académie fait foi. Les contacts présents dans le fichier ne sont jamais repris.</p></div>
+    <div class="depl">${L.length?`<table class="g"><thead><tr><th>Déposé le</th><th>Traitement</th><th>Bilan</th></tr></thead><tbody>${L.map(d=>`<tr><td>${E(d.depose?d.depose.slice(0,5):"—")}</td><td>${d.traite?`<span class="ch ok">traité le ${E(d.traite)}</span>`:d.fichier?'<span class="ch blue">en attente (dans l\'heure)</span>':'<span class="ch grey">sans fichier</span>'}</td><td class="wrap2">${/illisible|non traité/i.test(d.bilan)?`<span class="ch hi">${E(d.bilan)}</span>`:E(d.bilan||"—")}</td></tr>`).join("")}</tbody></table>`:'<p class="empty">Aucun dépôt pour l\'instant.</p>'}</div>
+   </div></div>`;
+}
 function hist(){
   const H=filt(D.hist.map(h=>({...h,fam:(D.forms.find(f=>f.g===h.g)||{}).fam})));
-  return `${fbar()}<div class="w" style="max-height:78vh"><div class="wt">Historique des relevés · ${pl(H.length,"événement")}</div><div class="wb"><table class="g"><thead><tr><th class="rn"></th><th>Date</th><th>Code</th><th>Établissement</th><th>Académie</th><th>Événement</th><th>Détail</th></tr></thead><tbody>${H.map((h,i)=>`<tr data-g5="${h.g}" title="Ouvrir la formation"><td class="rn">${i+1}</td><td>${FD(h.d)}</td><td>${h.g}</td><td>${E(h.e)}</td><td>${h.a}</td><td>${ch(h.ev,h.ev==="Champ modifié"?"grey":"ok")}</td><td class="wrap2">${E(h.det)}</td></tr>`).join("")}</tbody></table></div></div>`;
+  return `${fbar()}${blocDepots()}<div class="w" style="max-height:62vh"><div class="wt">Historique des relevés · ${pl(H.length,"événement")}</div><div class="wb"><table class="g"><thead><tr><th class="rn"></th><th>Date</th><th>Code</th><th>Établissement</th><th>Académie</th><th>Événement</th><th>Détail</th></tr></thead><tbody>${H.map((h,i)=>`<tr data-g5="${h.g}" title="Ouvrir la formation"><td class="rn">${i+1}</td><td>${FD(h.d)}</td><td>${h.g}</td><td>${E(h.e)}</td><td>${h.a}</td><td>${ch(h.ev,h.ev==="Champ modifié"?"grey":"ok")}</td><td class="wrap2">${E(h.det)}</td></tr>`).join("")}</tbody></table></div></div>`;
 }
 
 const CATS=["Résultats scolaires","Méthodes de travail","Savoir-être","Motivation","Engagement et activités"];
@@ -1219,6 +1257,9 @@ Diagnostic : ${E(JSON.stringify({familles:Object.keys(D.acad||{}),groupes_nation
   document.querySelectorAll(".catb").forEach(b=>b.onclick=()=>{fCat=b.dataset.k;render();});
   document.querySelectorAll("tr[data-rg]").forEach(r=>r.onclick=()=>{initRG(); const i=RG.findIndex(x=>x.id===r.dataset.rg||x.labs&&x.labs.includes(r.dataset.rg)); fRegle=i>=0?i:null; fCat=""; pTab="27"; selP=null; fpHide=true; page="pts"; render(); const v=document.getElementById("view"); if(v) v.scrollTop=0;});
   bindExp();
+  const dfi=document.getElementById("depf"); if(dfi) dfi.onchange=async()=>{const f=dfi.files[0]; if(!f) return; depMsg=`Envoi de « ${E(f.name)} »…`; render();
+    try{ await deposerExport(f); depMsg=`« ${E(f.name)} » déposé : traité dans l'heure (ou tout de suite via « Run workflow » sur GitHub). Cliquez ensuite sur Actualiser.`; await demarrer(); }
+    catch(e){ depMsg=`Dépôt impossible : ${E(e.message||e)}`; render(); }};
   document.querySelectorAll("[data-et]").forEach(b=>b.onclick=()=>{etTab=b.dataset.et;render();});
   document.querySelectorAll("[data-fx]").forEach(b=>b.onclick=()=>{({fAcad:()=>fAcad="",fType:()=>{fType="";fFil="";},fFil:()=>fFil="",fVoie:()=>fVoie="",fFam:()=>fFam="",fQ:()=>fQ=""})[b.dataset.fx](); render();});
   document.querySelectorAll("[data-ptab]").forEach(b=>b.onclick=()=>{pTab=b.dataset.ptab;selP=null;fpHide=true;render();});
@@ -1269,7 +1310,7 @@ document.getElementById("btog").onclick=()=>{bOpen=!bOpen;document.getElementByI
     else if(e.key==="Escape"){l.hidden=true;} });
   q.addEventListener("blur",()=>setTimeout(()=>{l.hidden=true;},150));
 })();
-const VERSION_WIDGET="01/12/2026 12:05";
+const VERSION_WIDGET="01/12/2026 15:02";
 function synEcrire(k,statut,note){
   if(k.startsWith("I:")){const ch=[];if(statut!=null)ch.push([["Relecture"],statut]);if(note!=null)ch.push([["Note de relecture","Note"],note]);ecrire("Syntheses_familles",GX.synf&&GX.synf[k.slice(2)],ch);return;}
   const g=k.slice(2), r=D.reg[g]; if(!r) return; const nat=k.startsWith("N:");
