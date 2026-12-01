@@ -728,7 +728,7 @@ function calendrier(){
    ${auj<=ouv?`<div class="auj" style="left:${pos(auj)}%"><span>aujourd'hui</span></div>`:""}
   </div><span class="cd">${cd}</span></div>`;
 }
-const RLAB={app_cv:"CV demandé ou évalué (apprentissage)",app_entretien:"Entretien en apprentissage",apprentissage:"Épreuves de sélection en apprentissage",conseils_courts:"Conseils très courts",
+const RLAB={scol_cv:"CV demandé ou évalué (hors apprentissage)",app_entretien:"Entretien en apprentissage",apprentissage:"Épreuves de sélection en apprentissage",conseils_courts:"Conseils très courts",
   lm_interdite:"Lettre de motivation citée sans être lue pour tous",region_ecart:"Écart à la moyenne régionale",national_rare:"Poids rare dans les autres académies",session:"Information datée d'une session antérieure",
   evol_poids:"Évolution du poids 2026 → 2027",texte_copie:"Présentation copiée d'un autre établissement",petit_poids:"Critère à poids presque nul",epreuve_grille:"Épreuve absente de la grille",
   sites_differents:"Grille différente entre sites",element_vide:"Élément évalué vide",saio_ecart:"Grille publiée différente de l'export validé"};
@@ -1318,7 +1318,7 @@ document.getElementById("btog").onclick=()=>{bOpen=!bOpen;document.getElementByI
     else if(e.key==="Escape"){l.hidden=true;} });
   q.addEventListener("blur",()=>setTimeout(()=>{l.hidden=true;},150));
 })();
-const VERSION_WIDGET="01/12/2026 16:26";
+const VERSION_WIDGET="01/12/2026 17:13";
 function synEcrire(k,statut,note){
   if(k.startsWith("I:")){const ch=[];if(statut!=null)ch.push([["Relecture"],statut]);if(note!=null)ch.push([["Note de relecture","Note"],note]);ecrire("Syntheses_familles",GX.synf&&GX.synf[k.slice(2)],ch);return;}
   const g=k.slice(2), r=D.reg[g]; if(!r) return; const nat=k.startsWith("N:");
