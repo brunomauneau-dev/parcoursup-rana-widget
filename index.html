@@ -502,7 +502,7 @@ async function chargerGrist() {
   });
   // Dépôts des exports (table Depots_exports)
   DEPOTS = (GX.tables.Depots_exports ? GX.tables.Depots_exports.id : []).map((rid, i) => {
-    const pj = V("Depots_exports", i, "Fichier"); return {rid, fichier: (Array.isArray(pj) && pj.length > 1) || !!V("Depots_exports", i, "Contenu"), nom: V("Depots_exports", i, "Nom du fichier", "Nom_du_fichier") || "",
+    const pj = V("Depots_exports", i, "Fichier"); return {rid, fichier: (Array.isArray(pj) && pj.length > 1) || !!V("Depots_exports", i, "Contenu"), nom: V("Depots_exports", i, "Nom du fichier", "Nom_du_fichier") || "", par: V("Depots_exports", i, "Déposé par", "Depose_par") || "",
       depose: jourHeure(V("Depots_exports", i, "Déposé le", "Depose_le")).slice(0, 10), traite: V("Depots_exports", i, "Traité le", "Traite_le") || "",
       bilan: V("Depots_exports", i, "Bilan") || ""};
   }).reverse();
@@ -866,7 +866,7 @@ function blocDepots(){
     <div class="depa">${ouvert?`<label class="depb"><input type="file" id="depf" accept=".xls,.xlsx" hidden><b>⇪ Déposer un export</b><span>fichier Excel « Suivi_CGEV » (.xls ou .xlsx)</span></label>`:`<div class="depb off"><b>Dépôts clos</b><span>depuis le ${fd(lim)}</span></div>`}
      ${depMsg?`<div class="depm">${depMsg}</div>`:""}
      <p class="s" style="margin:0;color:var(--muted)">Le dernier dépôt de chaque académie fait foi. Les contacts présents dans le fichier ne sont jamais repris.</p></div>
-    <div class="depl">${L.length?`<table class="g"><thead><tr><th>Déposé le</th><th>Traitement</th><th>Bilan</th></tr></thead><tbody>${L.map(d=>`<tr><td>${E(d.depose?d.depose.slice(0,5):"—")}</td><td>${d.traite?`<span class="ch ok">traité le ${E(d.traite)}</span>`:d.fichier?'<span class="ch blue">en attente (dans l\'heure)</span>':'<span class="ch grey">sans fichier</span>'}</td><td class="wrap2">${d.nom?`<span class="s" style="color:var(--muted)">${E(d.nom)}</span><br>`:""}${/illisible|non traité/i.test(d.bilan)?`<span class="ch hi">${E(d.bilan)}</span>`:E(d.bilan||"—")}</td></tr>`).join("")}</tbody></table>`:'<p class="empty">Aucun dépôt pour l\'instant.</p>'}</div>
+    <div class="depl">${L.length?`<table class="g"><thead><tr><th>Déposé le</th><th>Par</th><th>Traitement</th><th>Bilan</th></tr></thead><tbody>${L.map(d=>`<tr><td>${E(d.depose?d.depose.slice(0,5):"—")}</td><td>${E(d.par||"—")}</td><td>${d.traite?`<span class="ch ok">traité le ${E(d.traite)}</span>`:d.fichier?'<span class="ch blue">en attente (dans l\'heure)</span>':'<span class="ch grey">sans fichier</span>'}</td><td class="wrap2">${d.nom?`<span class="s" style="color:var(--muted)">${E(d.nom)}</span><br>`:""}${/illisible|non traité/i.test(d.bilan)?`<span class="ch hi">${E(d.bilan)}</span>`:E(d.bilan||"—")}</td></tr>`).join("")}</tbody></table>`:'<p class="empty">Aucun dépôt pour l\'instant.</p>'}</div>
    </div></div>`;
 }
 function hist(){
@@ -1313,7 +1313,7 @@ document.getElementById("btog").onclick=()=>{bOpen=!bOpen;document.getElementByI
     else if(e.key==="Escape"){l.hidden=true;} });
   q.addEventListener("blur",()=>setTimeout(()=>{l.hidden=true;},150));
 })();
-const VERSION_WIDGET="01/12/2026 15:08";
+const VERSION_WIDGET="01/12/2026 15:34";
 function synEcrire(k,statut,note){
   if(k.startsWith("I:")){const ch=[];if(statut!=null)ch.push([["Relecture"],statut]);if(note!=null)ch.push([["Note de relecture","Note"],note]);ecrire("Syntheses_familles",GX.synf&&GX.synf[k.slice(2)],ch);return;}
   const g=k.slice(2), r=D.reg[g]; if(!r) return; const nat=k.startsWith("N:");
