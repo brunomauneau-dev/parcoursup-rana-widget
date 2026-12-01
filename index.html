@@ -792,7 +792,7 @@ function ficheF(g){
    <div><div class="t">${E(f.e)}</div><div class="s">${f.g} · ${E(f.form)}</div></div>
    <table class="g kv"><tbody>
     <tr><th>Type · filière</th><td>${E(f.tf)} · ${E(f.fl)}</td></tr>
-    <tr><th>Famille d'analyse</th><td>${f.fam?E(f.fam):'<span style="color:var(--muted)">non définie</span>'}</td></tr>
+    <tr><th>Ministère</th><td>${f.min?E(f.min):'<span style="color:var(--muted)">non connu</span>'}</td></tr>
     <tr><th>Académie · voie</th><td>${f.a} · ${f.voie}</td></tr>
     <tr><th>Places</th><td>${placesCell(f)}${f.pl!=null&&f.pl!==""&&f.pl26!=null&&f.pl26!==""&&+f.pl!==+f.pl26?` <span class="s" style="color:var(--muted)">(${nbF(f.pl26)} en 2026, ${+f.pl>+f.pl26?"+":"−"}${nbF(Math.abs(f.pl-f.pl26))})</span>`:""}</td></tr>
     ${HASV()?`<tr><th>Paramétrage validé</th><td>${f.val==="Validée"?`le ${E(f.vd)}${f.st==="Paramétrée"?"":" · en attente de publication"}`:f.val?'<span class="ch hi">Retiré du dernier export</span>':'<span class="muted">pas encore</span>'}</td></tr>`:""}
@@ -938,7 +938,7 @@ function regional(g){
 let SYN={}; // synthèses par famille : table Syntheses_familles du document
 const FAML=f=>{const g=((D&&D.famGrp)||{})[f]||({"BTS MCO":"BTS MCO sous statut scolaire","Licences de droit":"Licences de droit et LAS"})[f]||f; return /^Licences/.test(g)?g.charAt(0).toLowerCase()+g.slice(1):g;};
 function synth(){
-  const S=SYN[famA]; if(!S) return `<div class="w synw"><div class="wt"><span>Synthèse IA · inter-académique · ${FAML(famA)}</span></div><p class="empty">Pas encore de synthèse pour cette famille dans le document.</p></div>`;
+  const S=SYN[famA]; if(!S) return `<div class="w synw"><div class="wt"><span>Synthèse IA · inter-académique · ${FAML(famA)}</span></div><p class="empty">Pas encore de synthèse pour cette filière dans le document.</p></div>`;
   return synBlock({k:"I:"+famA,titre:"inter-académique · "+FAML(famA),txt:S.txt,pistes:S.pistes,ind:S.ind,
     intro:"Calculés automatiquement, sans IA. La synthèse ne peut rien affirmer d'autre : chaque phrase cite au moins un indicateur, et un contrôle vérifie que chaque chiffre cité y figure.",
     src:"Rédigée par Claude pour la maquette, à partir des seuls indicateurs ci-contre. En production : Albert après chaque relevé hebdomadaire, ou Claude à la demande."});
@@ -1128,10 +1128,10 @@ function acadTout(){
   ${legInter(NATR)}</div>
   ${synth()}
   <p class="s" style="color:var(--muted);font-size:12px">Le seuil est plus bas que dans la comparaison régionale (20 points) car une moyenne d'académie lisse les écarts entre formations. Cette coloration situe les académies ; elle ne produit pas de point d'attention.</p>
-  <p class="s" style="color:var(--muted);font-size:12px">La comparaison se fait par famille d'analyse. Dans la maquette, deux familles sont disponibles ; en production, chaque famille définie avec vous aura la sienne. Données réelles 2026 : 705 fiches copiées dans toutes les académies. Les académies avec peu de formations ont des moyennes très sensibles à une seule grille (le nombre de formations est indiqué).</p>`;
+  <p class="s" style="color:var(--muted);font-size:12px">La comparaison porte sur les formations de la même filière dans toutes les académies (grilles 2026). Les académies avec peu de formations ont des moyennes très sensibles à une seule grille (le nombre de formations est indiqué).</p>`;
 }
 let RG=null, addCat=null;
-const CATDESC={B:"Ce que la procédure Parcoursup impose ou garantit",A:"La cohérence de la fiche avec elle-même",C:"La fiche comparée aux formations de la même famille dans la région",D:"La fiche comparée aux formations comparables des autres académies",E:"La fiche comparée aux autres sites du même établissement",G:"La clarté et la qualité des textes destinés aux candidats",F:"Ce qui a changé par rapport à la fiche 2026"};
+const CATDESC={B:"Ce que la procédure Parcoursup impose ou garantit",A:"La cohérence de la fiche avec elle-même",C:"La fiche comparée aux formations comparables de la région (même filière)",D:"La fiche comparée aux formations comparables des autres académies",E:"La fiche comparée aux autres sites du même établissement",G:"La clarté et la qualité des textes destinés aux candidats",F:"Ce qui a changé par rapport à la fiche 2026"};
 const CATORD=["B","A","C","D","E","G","F"];
 function initRG(){ if(RG) return; if(RG_TABLE){RG=RG_TABLE;return;} const R=(cat,nom,mode,labs,extra={})=>({cat,nom,mode,labs,actif:true,statut:"Active",auteur:"Paramétrage initial",...extra}); RG=[
  R("B","Une formation en apprentissage ne présente pas d'épreuves de sélection : l'admission est garantie avec un contrat.","calc",["Tests écrits de sélection en apprentissage","Entretien présenté comme épreuve de sélection"]),
@@ -1141,7 +1141,7 @@ function initRG(){ if(RG) return; if(RG_TABLE){RG=RG_TABLE;return;} const R=(cat
  R("A","Chaque critère est rangé dans la rubrique qui correspond à ce qu'il évalue.","ia",["Méthodes évaluées par des notes","Lettre de motivation classée en méthodes"]),
  R("A","Chaque critère précise l'élément évalué.","calc",["Élément évalué vide"]),
  R("A","Aucun critère n'est affiché avec un poids presque nul.","calc",["Critères à 1 %","Lettre de motivation à 1 %"]),
- R("C","Un critère ne pèse pas nettement plus, ou nettement moins, que dans les formations de la même famille de la région.","calc",[],{cats:"C"}),
+ R("C","Un critère ne pèse pas nettement plus, ou nettement moins, que dans les formations comparables de la région.","calc",[],{cats:"C"}),
  R("D","Un critère n'a pas un poids rare parmi les formations comparables des autres académies.","calc",[],{cats:"D"}),
  R("E","Une même formation proposée sur plusieurs sites d'un établissement a la même grille partout.","calc",[],{cats:"E"}),
  R("G","Les conseils aux candidats sont suffisamment développés.","calc",["Conseils très courts"]),
@@ -1318,7 +1318,7 @@ document.getElementById("btog").onclick=()=>{bOpen=!bOpen;document.getElementByI
     else if(e.key==="Escape"){l.hidden=true;} });
   q.addEventListener("blur",()=>setTimeout(()=>{l.hidden=true;},150));
 })();
-const VERSION_WIDGET="01/12/2026 16:03";
+const VERSION_WIDGET="01/12/2026 16:26";
 function synEcrire(k,statut,note){
   if(k.startsWith("I:")){const ch=[];if(statut!=null)ch.push([["Relecture"],statut]);if(note!=null)ch.push([["Note de relecture","Note"],note]);ecrire("Syntheses_familles",GX.synf&&GX.synf[k.slice(2)],ch);return;}
   const g=k.slice(2), r=D.reg[g]; if(!r) return; const nat=k.startsWith("N:");
