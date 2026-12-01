@@ -655,15 +655,16 @@ function bindFilters(){
   if(g("ff"))g("ff").onchange=()=>{fFam=g("ff").value;render();};
   if(g("fq"))g("fq").onchange=()=>{fQ=g("fq").value;render();};
 }
-// Calendrier de la campagne : dates modifiables dans la table Parametres (Date dernier export, Date publication, Date fin paramétrage, Date dernier relevé)
+// Calendrier de la campagne : dates modifiables dans la table Parametres (Date dernier export, Date publication, Date fin paramétrage, Date ouverture voeux)
 const PDATE=(k,d)=>{try{const v=GX.params&&GX.params[k]; if(v==null||v==="") return d; if(typeof v==="number") return new Date(v*1000).toISOString().slice(0,10); return String(v).slice(0,10);}catch(e){return d;}};
 function calendrier(){
-  const J=[["datedernierexport","2026-12-16","dernier export"],["datepublication","2026-12-17","publication"],["datefinparametrage","2027-01-17","fin du paramétrage"],["datedernierreleve","2027-01-18","dernier relevé"]].map(([k,d,l])=>({d:PDATE(k,d),l}));
+  const J=[["datedernierexport","2026-12-16","dernier export"],["datepublication","2026-12-17","publication des fiches"],["datefinparametrage","2027-01-14","fin du paramétrage (23h59)"],["dateouverturevoeux","2027-01-18","ouverture des vœux · dernier relevé"]].map(([k,d,l])=>({d:PDATE(k,d),l}));
   const t=x=>Date.parse(x+"T12:00:00Z"), auj=new Date().toISOString().slice(0,10), jour=86400000;
   const fin=t(J[3].d), deb=Math.min(t(auj),t(J[0].d))-7*jour, pos=x=>Math.max(0,Math.min(100,100*(t(x)-deb)/(fin-deb)));
   const pts=[{d:auj,l:"aujourd'hui",a:1},...J].sort((a,b)=>a.d.localeCompare(b.d));
   const fd=d=>`${d.slice(8,10)}/${d.slice(5,7)}`, n=Math.round((t(J[1].d)-t(auj))/jour);
-  const cd=n>0?`J−${n} avant la publication`:auj<=J[2].d?`Paramétrage en cours · fin le ${fd(J[2].d)}`:"Campagne terminée";
+  const nv=Math.round((t(J[3].d)-t(auj))/jour);
+  const cd=n>0?`J−${n} avant la publication`:auj<=J[2].d?`Paramétrage en cours · fin le ${fd(J[2].d)} à 23h59`:nv>0?`J−${nv} avant l'ouverture des vœux`:"Vœux ouverts";
   return `<div class="w cal"><span class="k">Calendrier</span><div class="tr"><div class="ln"></div>
    <div class="ln" style="right:auto;width:${pos(J[0].d)}%;background:#9fdcc2" title="Imports des exports des paramétrages validés"></div>
    <div class="ln" style="left:${pos(J[1].d)}%;right:0;background:#16b378" title="Relevé de nuit des fiches publiées"></div>
@@ -1245,7 +1246,7 @@ document.getElementById("btog").onclick=()=>{bOpen=!bOpen;document.getElementByI
     else if(e.key==="Escape"){l.hidden=true;} });
   q.addEventListener("blur",()=>setTimeout(()=>{l.hidden=true;},150));
 })();
-const VERSION_WIDGET="01/12/2026 11:33";
+const VERSION_WIDGET="01/12/2026 11:45";
 function synEcrire(k,statut,note){
   if(k.startsWith("I:")){const ch=[];if(statut!=null)ch.push([["Relecture"],statut]);if(note!=null)ch.push([["Note de relecture","Note"],note]);ecrire("Syntheses_familles",GX.synf&&GX.synf[k.slice(2)],ch);return;}
   const g=k.slice(2), r=D.reg[g]; if(!r) return; const nat=k.startsWith("N:");
