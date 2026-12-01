@@ -27,15 +27,15 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:13px
 .titre-ra b{font-size:18px}.titre-ra span{color:var(--muted);font-size:12px}
 .w.cal{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:22px;align-items:center;padding:10px 16px;flex-direction:row}
 .cal .k{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#4a4a5a;font-weight:600}
-.cal .tr{position:relative;height:66px;margin:0 46px}
-.cal .per{position:absolute;top:47px;text-align:center;font-size:11px;color:#3d8f6e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cal .per.nuit{color:#0b6b46;font-weight:600}
-.cal .ln{position:absolute;left:0;right:0;top:21px;height:3px;background:#d9d9de}
-.cal .j{position:absolute;top:23px;width:0}
-.cal .j i{position:absolute;left:-4px;top:-5px;width:8px;height:8px;border-radius:50%;background:#000091}
-.cal .j.auj i{left:-6px;top:-7px;width:12px;height:12px;background:#d8463b}
-.cal .j span{position:absolute;width:150px;left:-75px;text-align:center;font-size:11.5px;white-space:nowrap;color:#3a3a4a}
-.cal .j.auj span{color:#d8463b}
+.cal .tr{position:relative;height:66px;margin:0 6px}
+.cal .bd{position:absolute;top:24px;height:22px;display:flex;align-items:center;font-size:12px;white-space:nowrap;overflow:hidden}
+.cal .b1{background:#d7f2e4;color:#0d5c3c;border-radius:4px 0 0 4px;justify-content:flex-end;padding-right:12px}
+.cal .b2{background:#16b378;color:#fff;font-weight:600;border-radius:0 4px 4px 0;padding-left:12px}
+.cal .jl{position:absolute;top:0;transform:translateX(-50%);font-size:11.5px;white-space:nowrap;text-align:center;color:#3a3a4a}
+.cal .jl i{display:block;width:1px;height:8px;background:#8a8a9a;margin:2px auto 0}
+.cal .jo{position:absolute;right:0;top:48px;font-size:11.5px;white-space:nowrap;color:#3a3a4a}
+.cal .auj{position:absolute;top:16px;bottom:0;width:2px;background:#d8463b}
+.cal .auj span{position:absolute;top:-16px;left:50%;transform:translateX(-50%);font-size:11.5px;color:#d8463b;font-weight:600;white-space:nowrap}
 .cal .cd{font-size:12px;font-weight:600;padding:2px 8px;border-radius:3px;background:var(--c-blue);color:var(--c-blue-fg);white-space:nowrap}
 .rgl td{cursor:pointer}.rgl tr:hover td{background:var(--sel)}
 .rgl .bar{height:10px;border-radius:2px;background:#e3e3e8;position:relative;overflow:hidden}.rgl .bar i{position:absolute;inset:0 auto 0 0;background:#d8463b}
@@ -677,20 +677,19 @@ function bindFilters(){
 // Calendrier de la campagne : dates modifiables dans la table Parametres (Date dernier export, Date publication, Date fin paramétrage, Date ouverture voeux)
 const PDATE=(k,d)=>{try{const v=GX.params&&GX.params[k]; if(v==null||v==="") return d; if(typeof v==="number") return new Date(v*1000).toISOString().slice(0,10); return String(v).slice(0,10);}catch(e){return d;}};
 function calendrier(){
-  const J=[["datedernierexport","2026-12-16","dernier export"],["datepublication","2026-12-17","publication des fiches"],["datefinparametrage","2027-01-14","fin du paramétrage (23h59)"],["dateouverturevoeux","2027-01-18","ouverture des vœux · dernier relevé"]].map(([k,d,l])=>({d:PDATE(k,d),l}));
-  const t=x=>Date.parse(x+"T12:00:00Z"), auj=new Date().toISOString().slice(0,10), jour=86400000;
-  const fin=t(J[3].d), deb=Math.min(t(auj),t(J[0].d))-7*jour, pos=x=>Math.max(0,Math.min(100,100*(t(x)-deb)/(fin-deb)));
-  const pts=[{d:auj,l:"aujourd'hui",a:1},...J].sort((a,b)=>a.d.localeCompare(b.d));
-  const fd=d=>`${d.slice(8,10)}/${d.slice(5,7)}`, n=Math.round((t(J[1].d)-t(auj))/jour);
-  const nv=Math.round((t(J[3].d)-t(auj))/jour);
-  const cd=n>0?`J−${n} avant la publication`:auj<=J[2].d?`Paramétrage en cours · fin le ${fd(J[2].d)} à 23h59`:nv>0?`J−${nv} avant l'ouverture des vœux`:"Vœux ouverts";
-  return `<div class="w cal"><span class="k">Calendrier</span><div class="tr"><div class="ln"></div>
-   <div class="ln" style="right:auto;width:${pos(J[0].d)}%;background:#9fdcc2" title="Imports des exports des paramétrages validés"></div>
-   <div class="ln" style="left:${pos(J[1].d)}%;right:0;background:#16b378" title="Relevé de nuit des fiches publiées"></div>
-   <span class="per" style="left:0;width:${pos(J[0].d)}%">◂ dépôts des exports (paramétrages validés) ▸</span>
-   <span class="per nuit" style="left:${pos(J[1].d)}%;right:0">◂ relevé automatique des fiches publiées, chaque nuit, du ${fd(J[1].d)} au ${fd(J[3].d)} ▸</span>
-   ${pts.map((x,i)=>`<div class="j${x.a?" auj":""}" style="left:${pos(x.d)}%"><i></i><span style="${i%2?"bottom:9px":"top:9px"};${pos(x.d)>94?"left:auto;right:-6px;width:auto;text-align:right":pos(x.d)<6?"left:-6px;text-align:left":""}"><b>${fd(x.d)}</b> ${x.l}</span></div>`).join("")}</div>
-   <span class="cd">${cd}</span></div>`;
+  const J=[["datedernierexport","2026-12-16"],["datepublication","2026-12-17"],["datefinparametrage","2027-01-14"],["dateouverturevoeux","2027-01-18"]].map(([k,d])=>PDATE(k,d));
+  const [exp,pub,fin,ouv]=J, t=x=>Date.parse(x+"T12:00:00Z"), auj=new Date().toISOString().slice(0,10), jour=86400000;
+  const deb=Math.min(t(auj),t(exp))-7*jour, end=t(ouv), pos=x=>Math.max(0,Math.min(100,100*(t(x)-deb)/(end-deb)));
+  const fd=d=>`${d.slice(8,10)}/${d.slice(5,7)}`, n=Math.round((t(pub)-t(auj))/jour), nv=Math.round((t(ouv)-t(auj))/jour);
+  const cd=n>0?`J−${n} avant la publication`:auj<=fin?`Paramétrage en cours · fin le ${fd(fin)} à 23h59`:nv>0?`J−${nv} avant l'ouverture des vœux`:"Vœux ouverts";
+  const jal=(d,l)=>`<div class="jl" style="left:${pos(d)}%"><b>${fd(d)}</b> ${l}<i></i></div>`;
+  return `<div class="w cal"><span class="k">Calendrier</span><div class="tr">
+   <div class="bd b1" style="left:0;width:${pos(exp)+0.5}%" title="Dépôts des exports jusqu'au ${fd(exp)}"><span>Dépôts des exports (paramétrages validés)</span></div>
+   <div class="bd b2" style="left:${pos(pub)}%;right:0" title="Relevé automatique des fiches publiées, chaque nuit, du ${fd(pub)} au ${fd(ouv)}"><span>Relevé automatique des fiches publiées, chaque nuit</span></div>
+   ${jal(pub,"publication")}${jal(fin,"fin du paramétrage (23h59)")}
+   <div class="jo"><b>${fd(ouv)}</b> ouverture des vœux</div>
+   ${auj<=ouv?`<div class="auj" style="left:${pos(auj)}%"><span>aujourd'hui</span></div>`:""}
+  </div><span class="cd">${cd}</span></div>`;
 }
 const RLAB={app_cv:"CV demandé ou évalué (apprentissage)",app_entretien:"Entretien en apprentissage",apprentissage:"Épreuves de sélection en apprentissage",conseils_courts:"Conseils très courts",
   lm_interdite:"Lettre de motivation citée sans être lue pour tous",region_ecart:"Écart à la moyenne régionale",national_rare:"Poids rare dans les autres académies",session:"Information datée d'une session antérieure",
@@ -1266,7 +1265,7 @@ document.getElementById("btog").onclick=()=>{bOpen=!bOpen;document.getElementByI
     else if(e.key==="Escape"){l.hidden=true;} });
   q.addEventListener("blur",()=>setTimeout(()=>{l.hidden=true;},150));
 })();
-const VERSION_WIDGET="01/12/2026 11:53";
+const VERSION_WIDGET="01/12/2026 12:00";
 function synEcrire(k,statut,note){
   if(k.startsWith("I:")){const ch=[];if(statut!=null)ch.push([["Relecture"],statut]);if(note!=null)ch.push([["Note de relecture","Note"],note]);ecrire("Syntheses_familles",GX.synf&&GX.synf[k.slice(2)],ch);return;}
   const g=k.slice(2), r=D.reg[g]; if(!r) return; const nat=k.startsWith("N:");
