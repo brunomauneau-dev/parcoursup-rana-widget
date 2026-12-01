@@ -31,6 +31,8 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:13px
 .titre-ra b{font-size:18px}.titre-ra span{color:var(--muted);font-size:12px}
 .w.cal{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:22px;align-items:center;padding:10px 16px;flex-direction:row}
 .cal .k{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#4a4a5a;font-weight:600}
+.cal .calt{all:unset;cursor:pointer;white-space:nowrap}.cal .calt:hover{color:#000091}
+.w.cal.ferme{padding:6px 16px}
 .cal .tr{position:relative;height:66px;margin:0 6px}
 .cal .bd{position:absolute;top:24px;height:22px;display:flex;align-items:center;font-size:12px;white-space:nowrap;overflow:hidden}
 .cal .b1{background:#e3e3fd;color:#000091;border-radius:4px 0 0 4px;justify-content:flex-end;padding-right:12px}
@@ -383,7 +385,7 @@ async function chargerGrist() {
       fam: V("Formations", i, "Famille d'analyse", "Famille") || "", pl: V("Formations", i, "Places"), pl26: V("Formations", i, "Places 2026", "Places_2026"),
       st: V("Formations", i, "Paramétrage 2027", "Parametrage") || "Non paramétrée", dt, d: dt ? dt.slice(8, 10) + "/" + dt.slice(5, 7) : "",
       np: 0, nmod: 0, suivi: "", val: V("Formations", i, "Paramétrage validé", "Parametrage_valide", "Validation SAIO", "Validation_SAIO") || "",
-      vd: jourHeure(V("Formations", i, "Validée le", "Validee_le")).slice(0, 10)};
+      vd: jourHeure(V("Formations", i, "Validée le", "Validee_le")).slice(0, 10), min: V("Formations", i, "Ministère", "Ministere") || ""};
     fById[rid] = f; fByCode[f.g] = f; return f;
   });
   // Colonne Formation : référence (identifiant de ligne) ou code de la formation, selon la conversion faite dans Grist
@@ -631,7 +633,7 @@ function srcTxt(s){ if(!EN_GRIST()) return s; return /d[ée]mo/i.test(MODE())?"R
 // Barre de filtres commune à toutes les pages
 function fbar(extra){
   const nAct=[fAcad,fType,fFil,fVoie,fFam,fQ].filter(Boolean).length;
-  const chips=[["fAcad",fAcad],["fType",fType],["fFil",fFil],["fVoie",fVoie],["fFam",fFam],["fQ",fQ&&`« ${fQ} »`]].filter(x=>x[1]).map(([k,v])=>`<button type="button" class="fchip" data-fx="${k}" title="Retirer ce filtre">${E(v)} ✕</button>`).join("");
+  const chips=[["fAcad",fAcad],["fType",fType],["fFil",fFil],["fVoie",fVoie],["fFam",fFam==="—"?"Ministère non connu":fFam],["fQ",fQ&&`« ${fQ} »`]].filter(x=>x[1]).map(([k,v])=>`<button type="button" class="fchip" data-fx="${k}" title="Retirer ce filtre">${E(v)} ✕</button>`).join("");
   return `<div class="w fbar"><div class="wt"><span>Filtrer</span>${filters()}${nAct?`<button type="button" class="clr" id="fclr">✕ Effacer les filtres (${nAct})</button>`:""}</div>${nAct?`<div class="fchips"><span class="s" style="color:var(--muted)">Filtré sur :</span>${chips}</div>`:""}${extra||""}</div>`;
 }
 // Points produits par une règle (clé technique en production, libellés dans la maquette)
@@ -683,7 +685,7 @@ function navRow(g,pi){
   const pt=pi!=null?` data-pt="${pi}"`:"";
   return `<div class="nav">${page!=="pts"&&n?`<button type="button" class="navb" data-nav="pts" data-g="${g}">Points d'attention (${n}) →</button>`:""}${D.reg[g]?`<button type="button" class="navb" data-nav="reg" data-g="${g}"${pt}>Comparaison régionale →</button>`:""}${D.reg[g]&&D.acad[f.fam]?`<button type="button" class="navb" data-nav="acad" data-g="${g}"${pt}>Comparaison inter-académique →</button>`:""}<a class="navb" href="https://dossier.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=${g}&typeBac=0&originePc=0" target="_blank" rel="noopener"${f.st==="Paramétrée"?"":' title="La fiche en ligne est celle de la session 2026 tant que la formation n’est pas publiée pour 2027"'}>Fiche Parcoursup${f.st==="Paramétrée"?"":" (2026)"} ↗</a></div>`;
 }
-function filt(arr){const q=fQ.trim().toLowerCase();return arr.filter(x=>(!fAcad||x.a===fAcad)&&(!fType||x.tf===fType)&&(!fFil||x.fl===fFil)&&(!fVoie||x.voie===fVoie)&&(!fFam||x.fam===fFam)&&(!q||(/^\d+$/.test(q)?String(x.g)===q:(x.e||"").toLowerCase().includes(q))));}
+function filt(arr){const q=fQ.trim().toLowerCase();return arr.filter(x=>(!fAcad||x.a===fAcad)&&(!fType||x.tf===fType)&&(!fFil||x.fl===fFil)&&(!fVoie||x.voie===fVoie)&&(!fFam||(x.min||(D.forms.find(f=>f.g===x.g)||{}).min||"—")===fFam)&&(!q||(/^\d+$/.test(q)?String(x.g)===q:(x.e||"").toLowerCase().includes(q))));}
 function opts(list,cur,all){return `<option value="">${all}</option>`+list.filter(([v])=>v!==""&&v!=null).map(([v,n])=>`<option value="${E(v)}"${v===cur?" selected":""}>${E(v)} (${n})</option>`).join("");}
 function count(key,base){const m=new Map();for(const f of base)m.set(f[key],(m.get(f[key])||0)+1);return [...m.entries()].sort((a,b)=>b[1]-a[1]);}
 function filters(){
@@ -695,7 +697,7 @@ function filters(){
    <select id="ft" aria-label="Type de formation" style="max-width:190px">${opts(count("tf",b1),fType,"Tous types")}</select>
    <select id="fl" aria-label="Filière" style="max-width:230px"${fType?"":" disabled"}>${fType?opts(count("fl",b2),fFil,"Toutes filières"):'<option value="">Filière : choisir un type</option>'}</select>
    <select id="fv" aria-label="Voie"><option value="">Toutes voies</option>${["Scolaire","Apprentissage"].map(v=>`<option${v===fVoie?" selected":""}>${v}</option>`).join("")}</select>
-   <select id="ff" aria-label="Famille d'analyse"><option value="">Toutes familles d'analyse</option>${[...new Set(D.forms.map(f=>f.fam).filter(Boolean))].sort().map(v=>`<option${v===fFam?" selected":""}>${v}</option>`).join("")}</select>
+   <select id="ff" aria-label="Ministère de tutelle" title="Ministère de tutelle de l'établissement, connu par les exports des paramétrages validés">${opts(count("min",D.forms.map(f=>({min:f.min||"—"}))).map(([v,n])=>[v,n]),fFam,"Tous ministères").replace('<option value="—"','<option value="—" title="pas encore dans un export"').replace(/>— \(/,">Ministère non connu (")}</select>
    <input id="fq" type="search" placeholder="Établissement ou code" value="${E(fQ)}" aria-label="Rechercher" style="font:inherit;font-size:12px;border:1px solid var(--line);border-radius:3px;padding:2px 6px;width:210px;background:#fff;color:var(--fg)">
   </span></span>`;}
 function bindFilters(){
@@ -709,6 +711,7 @@ function bindFilters(){
 }
 // Calendrier de la campagne : dates modifiables dans la table Parametres (Date dernier export, Date publication, Date fin paramétrage, Date ouverture voeux)
 const PDATE=(k,d)=>{try{const v=GX.params&&GX.params[k]; if(v==null||v==="") return d; if(typeof v==="number") return new Date(v*1000).toISOString().slice(0,10); return String(v).slice(0,10);}catch(e){return d;}};
+let calFerme=false; try{calFerme=localStorage.getItem("calFerme")==="1";}catch(e){}
 function calendrier(){
   const J=[["datedernierexport","2026-12-16"],["datepublication","2026-12-17"],["datefinparametrage","2027-01-14"],["dateouverturevoeux","2027-01-18"]].map(([k,d])=>PDATE(k,d));
   const [exp,pub,fin,ouv]=J, t=x=>Date.parse(x+"T12:00:00Z"), auj=new Date().toISOString().slice(0,10), jour=86400000;
@@ -716,7 +719,8 @@ function calendrier(){
   const fd=d=>`${d.slice(8,10)}/${d.slice(5,7)}`, n=Math.round((t(pub)-t(auj))/jour), nv=Math.round((t(ouv)-t(auj))/jour);
   const cd=n>0?`J−${n} avant la publication`:auj<=fin?`Paramétrage en cours · fin le ${fd(fin)} à 23h59`:nv>0?`J−${nv} avant l'ouverture des vœux`:"Vœux ouverts";
   const jal=(d,l)=>`<div class="jl" style="left:${pos(d)}%"><b>${fd(d)}</b> ${l}<i></i></div>`;
-  return `<div class="w cal"><span class="k">Calendrier</span><div class="tr">
+  if(calFerme) return `<div class="w cal ferme"><button type="button" class="k calt" aria-expanded="false" title="Déplier le calendrier">▸ Calendrier</button><span class="s" style="color:var(--muted)">dépôts jusqu'au ${fd(exp)} · publication le ${fd(pub)} · fin du paramétrage le ${fd(fin)} · ouverture des vœux le ${fd(ouv)}</span><span class="cd">${cd}</span></div>`;
+  return `<div class="w cal"><button type="button" class="k calt" aria-expanded="true" title="Replier le calendrier">▾ Calendrier</button><div class="tr">
    <div class="bd b1" style="left:0;width:${pos(exp)+0.5}%" title="Dépôts des exports jusqu'au ${fd(exp)}"><span>Dépôts des exports (paramétrages validés)</span></div>
    <div class="bd b2" style="left:${pos(pub)}%;right:0" title="Relevé automatique des fiches publiées, chaque nuit, du ${fd(pub)} au ${fd(ouv)}"><span>Relevé automatique des fiches publiées, chaque nuit</span></div>
    ${jal(pub,"publication")}${jal(fin,"fin du paramétrage (23h59)")}
@@ -750,7 +754,7 @@ function dash(){
     <div class="w kpi"><b>${(()=>{const m=new Map();F.forEach(f=>{const k=f.e+"|"+f.a,x=m.get(k)||[0,0];x[0]++;if(f.val==="Validée"||f.st==="Paramétrée")x[1]++;m.set(k,x);});const T=[...m.values()];return `${T.filter(x=>x[1]&&x[1]<x[0]).length}</b><span>établissements en cours de validation · ${nbF(T.filter(x=>!x[1]).length)} pas commencés</span>`;})()}</div>`}
   </div>
   ${(()=>{const V=window.TDBV||1;
-    const SUIVI=`<div class="w"><div class="wt">Suivi par académie</div><div class="wb"><table class="g"><thead><tr><th class="rn"></th><th>Académie</th><th>Formations</th>${HASV()?"<th>Validées</th>":""}${HASP()?"<th>Publiées</th>":""}<th>${HASP()?"% publiées":"% validées"}</th><th title="Points 2027 à voir">Points 2027 à voir</th><th>Hérités de 2026</th><th>Échanges</th></tr></thead><tbody>${acs.map((x,i)=>`<tr><td class="rn">${i+1}</td><td>${x.a}</td><td class="num">${x.n}</td>${HASV()?`<td class="num">${x.va+x.p}</td>`:""}${HASP()?`<td class="num">${x.p}</td>`:""}<td class="num">${Math.round(100*(HASP()?x.p:x.va+x.p)/x.n)} %</td><td class="num">${x.v}</td><td class="num">${nbF(x.h)}</td><td class="num">${x.r}</td></tr>`).join("")}</tbody></table></div></div>`, REG=`${parRegle(P)}`, ETAB=`${HASV()?avEtab(F):""}`, TYPES=`<div class="w"><div class="wt">Paramétrage par type de formation</div><div class="wb" style="max-height:40vh"><table class="g"><thead><tr><th class="rn"></th><th>Type de formation</th><th>Formations</th>${HASV()?"<th>Validées</th>":""}${HASP()?"<th>Publiées</th>":""}<th>${HASP()?"% publiées":"% validées"}</th><th>Points 2027 à voir</th><th>Hérités de 2026</th></tr></thead><tbody>${count("tf",F).map(([t,n],i)=>{const ft=F.filter(f=>f.tf===t),p=ft.filter(f=>f.st==="Paramétrée").length,va=ft.filter(f=>f.val==="Validée"||f.st==="Paramétrée").length,pt=P.filter(x=>x.tf===t&&x.suivi==="À voir");return `<tr><td class="rn">${i+1}</td><td>${E(t)}</td><td class="num">${n}</td>${HASV()?`<td class="num">${va}</td>`:""}${HASP()?`<td class="num">${p}</td>`:""}<td class="num">${Math.round(100*(HASP()?p:va)/n)} %</td><td class="num">${pt.filter(x=>!IS26(x)).length}</td><td class="num">${nbF(pt.filter(x=>IS26(x)).length)}</td></tr>`}).join("")}</tbody></table></div></div>`, LAST=`<div class="w"><div class="wt">${par?"5 dernières formations publiées":"5 derniers paramétrages validés"}</div><div class="wb"><table class="g" id="last5"><thead><tr><th class="rn"></th><th>${par?"Publiée le":"Validé le"}</th><th>Code</th><th>Établissement</th><th>Filière</th><th>Académie</th><th>Points</th></tr></thead><tbody>${(par?last5:F.filter(f=>f.vd).sort((a,b)=>b.vd.split("/").reverse().join("").localeCompare(a.vd.split("/").reverse().join(""))||(+b.g)-(+a.g)).slice(0,5)).map((f,i)=>`<tr data-g5="${f.g}"><td class="rn">${i+1}</td><td>${par?FD(f.d):E(f.vd)}</td><td>${f.g}</td><td class="et2" title="${E(f.e)}">${E(f.e)}</td><td class="et" title="${E(f.fl)}">${E(f.fl)}</td><td>${f.a}</td><td class="num">${ptsCell(f.np,f.fam)}</td></tr>`).join("")}</tbody></table></div></div>`;
+    const SUIVI=`<div class="w"><div class="wt">Suivi par académie</div><div class="wb"><table class="g"><thead><tr><th class="rn"></th><th>Académie</th><th>Formations</th>${HASV()?"<th>Validées</th>":""}${HASP()?"<th>Publiées</th>":""}<th>${HASP()?"% publiées":"% validées"}</th><th title="Points 2027 à voir">Points 2027 à voir</th><th>Hérités de 2026</th><th>Échanges</th></tr></thead><tbody>${acs.map((x,i)=>`<tr><td class="rn">${i+1}</td><td>${x.a}</td><td class="num">${x.n}</td>${HASV()?`<td class="num">${x.va+x.p}</td>`:""}${HASP()?`<td class="num">${x.p}</td>`:""}<td class="num">${x.n?Math.round(100*(HASP()?x.p:x.va+x.p)/x.n)+" %":"—"}</td><td class="num">${x.v}</td><td class="num">${nbF(x.h)}</td><td class="num">${x.r}</td></tr>`).join("")}</tbody></table></div></div>`, REG=`${parRegle(P)}`, ETAB=`${HASV()?avEtab(F):""}`, TYPES=`<div class="w"><div class="wt">Paramétrage par type de formation</div><div class="wb" style="max-height:40vh"><table class="g"><thead><tr><th class="rn"></th><th>Type de formation</th><th>Formations</th>${HASV()?"<th>Validées</th>":""}${HASP()?"<th>Publiées</th>":""}<th>${HASP()?"% publiées":"% validées"}</th><th>Points 2027 à voir</th><th>Hérités de 2026</th></tr></thead><tbody>${count("tf",F).map(([t,n],i)=>{const ft=F.filter(f=>f.tf===t),p=ft.filter(f=>f.st==="Paramétrée").length,va=ft.filter(f=>f.val==="Validée"||f.st==="Paramétrée").length,pt=P.filter(x=>x.tf===t&&x.suivi==="À voir");return `<tr><td class="rn">${i+1}</td><td>${E(t)}</td><td class="num">${n}</td>${HASV()?`<td class="num">${va}</td>`:""}${HASP()?`<td class="num">${p}</td>`:""}<td class="num">${Math.round(100*(HASP()?p:va)/n)} %</td><td class="num">${pt.filter(x=>!IS26(x)).length}</td><td class="num">${nbF(pt.filter(x=>IS26(x)).length)}</td></tr>`}).join("")}</tbody></table></div></div>`, LAST=`<div class="w"><div class="wt">${par?"5 dernières formations publiées":"5 derniers paramétrages validés"}</div><div class="wb"><table class="g" id="last5"><thead><tr><th class="rn"></th><th>${par?"Publiée le":"Validé le"}</th><th>Code</th><th>Établissement</th><th>Filière</th><th>Académie</th><th>Points</th></tr></thead><tbody>${(par?last5:F.filter(f=>f.vd).sort((a,b)=>b.vd.split("/").reverse().join("").localeCompare(a.vd.split("/").reverse().join(""))||(+b.g)-(+a.g)).slice(0,5)).map((f,i)=>`<tr data-g5="${f.g}"><td class="rn">${i+1}</td><td>${par?FD(f.d):E(f.vd)}</td><td>${f.g}</td><td class="et2" title="${E(f.e)}">${E(f.e)}</td><td class="et" title="${E(f.fl)}">${E(f.fl)}</td><td>${f.a}</td><td class="num">${ptsCell(f.np,f.fam)}</td></tr>`).join("")}</tbody></table></div></div>`;
     if(V===2) return `<div class="tdb2"><div>${SUIVI}</div><div>${REG}</div><div class="haut">${ETAB}</div><div class="haut">${TYPES}</div></div>${LAST}`;
     if(V===3) return `<div class="tdb3"><div class="col">${SUIVI}${REG}${TYPES}${LAST}</div><div class="lat">${ETAB}</div></div>`;
     return `<div class="tdb1"><div class="col">${SUIVI}${REG}</div><div class="lat">${ETAB}</div></div>${TYPES}${LAST}`;})()}`
@@ -1263,6 +1267,7 @@ Diagnostic : ${E(JSON.stringify({familles:Object.keys(D.acad||{}),groupes_nation
   const dfi=document.getElementById("depf"); if(dfi) dfi.onchange=async()=>{const f=dfi.files[0]; if(!f) return; depMsg=`Envoi de « ${E(f.name)} »…`; render();
     try{ await deposerExport(f); depMsg=`« ${E(f.name)} » déposé : traité dans l'heure (ou tout de suite via « Run workflow » sur GitHub). Cliquez ensuite sur Actualiser.`; await demarrer(); }
     catch(e){ depMsg=`Dépôt impossible : ${E(e.message||e)}`; render(); }};
+  document.querySelectorAll(".calt").forEach(b=>b.onclick=()=>{calFerme=!calFerme; try{localStorage.setItem("calFerme",calFerme?"1":"0");}catch(e){} render();});
   document.querySelectorAll("[data-et]").forEach(b=>b.onclick=()=>{etTab=b.dataset.et;render();});
   document.querySelectorAll("[data-fx]").forEach(b=>b.onclick=()=>{({fAcad:()=>fAcad="",fType:()=>{fType="";fFil="";},fFil:()=>fFil="",fVoie:()=>fVoie="",fFam:()=>fFam="",fQ:()=>fQ=""})[b.dataset.fx](); render();});
   document.querySelectorAll("[data-ptab]").forEach(b=>b.onclick=()=>{pTab=b.dataset.ptab;selP=null;fpHide=true;render();});
@@ -1313,7 +1318,7 @@ document.getElementById("btog").onclick=()=>{bOpen=!bOpen;document.getElementByI
     else if(e.key==="Escape"){l.hidden=true;} });
   q.addEventListener("blur",()=>setTimeout(()=>{l.hidden=true;},150));
 })();
-const VERSION_WIDGET="01/12/2026 15:34";
+const VERSION_WIDGET="01/12/2026 16:03";
 function synEcrire(k,statut,note){
   if(k.startsWith("I:")){const ch=[];if(statut!=null)ch.push([["Relecture"],statut]);if(note!=null)ch.push([["Note de relecture","Note"],note]);ecrire("Syntheses_familles",GX.synf&&GX.synf[k.slice(2)],ch);return;}
   const g=k.slice(2), r=D.reg[g]; if(!r) return; const nat=k.startsWith("N:");
