@@ -700,8 +700,8 @@ function dash(){
     ${parRegle(P)}</div>
     ${HASV()?avEtab(F):""}
   </div>
-  <div class="w"><div class="wt">Paramétrage par type de formation</div><div class="wb" style="max-height:40vh"><table class="g"><thead><tr><th class="rn"></th><th>Type de formation</th><th>Formations</th><th>Paramétrées</th><th>%</th><th>Points d'attention</th></tr></thead><tbody>${count("tf",F).map(([t,n],i)=>{const ft=F.filter(f=>f.tf===t),p=ft.filter(f=>f.st==="Paramétrée").length;return `<tr><td class="rn">${i+1}</td><td>${E(t)}</td><td class="num">${n}</td><td class="num">${p}</td><td class="num">${Math.round(100*p/n)} %</td><td class="num">${ptsCell(P.filter(x=>x.tf===t).length,ft.some(f=>f.fam))}</td></tr>`}).join("")}</tbody></table></div></div>
-  <div class="w"><div class="wt">5 dernières formations paramétrées</div><div class="wb"><table class="g" id="last5"><thead><tr><th class="rn"></th><th>Paramétrée le</th><th>Code</th><th>Établissement</th><th>Filière</th><th>Académie</th><th>Points</th></tr></thead><tbody>${last5.map((f,i)=>`<tr data-g5="${f.g}"><td class="rn">${i+1}</td><td>${FD(f.d)}</td><td>${f.g}</td><td class="et2" title="${E(f.e)}">${E(f.e)}</td><td class="et" title="${E(f.fl)}">${E(f.fl)}</td><td>${f.a}</td><td class="num">${ptsCell(f.np,f.fam)}</td></tr>`).join("")}</tbody></table></div></div>`;
+  <div class="w"><div class="wt">Paramétrage par type de formation</div><div class="wb" style="max-height:40vh"><table class="g"><thead><tr><th class="rn"></th><th>Type de formation</th><th>Formations</th>${HASV()?"<th>Validées</th>":""}${HASP()?"<th>Publiées</th>":""}<th>${HASP()?"% publiées":"% validées"}</th><th>Points 2027 à voir</th><th>Hérités de 2026</th></tr></thead><tbody>${count("tf",F).map(([t,n],i)=>{const ft=F.filter(f=>f.tf===t),p=ft.filter(f=>f.st==="Paramétrée").length,va=ft.filter(f=>f.val==="Validée"||f.st==="Paramétrée").length,pt=P.filter(x=>x.tf===t&&x.suivi==="À voir");return `<tr><td class="rn">${i+1}</td><td>${E(t)}</td><td class="num">${n}</td>${HASV()?`<td class="num">${va}</td>`:""}${HASP()?`<td class="num">${p}</td>`:""}<td class="num">${Math.round(100*(HASP()?p:va)/n)} %</td><td class="num">${pt.filter(x=>!IS26(x)).length}</td><td class="num">${nbF(pt.filter(x=>IS26(x)).length)}</td></tr>`}).join("")}</tbody></table></div></div>
+  <div class="w"><div class="wt">${par?"5 dernières formations publiées":"5 derniers paramétrages validés"}</div><div class="wb"><table class="g" id="last5"><thead><tr><th class="rn"></th><th>${par?"Publiée le":"Validé le"}</th><th>Code</th><th>Établissement</th><th>Filière</th><th>Académie</th><th>Points</th></tr></thead><tbody>${(par?last5:F.filter(f=>f.vd).sort((a,b)=>b.vd.split("/").reverse().join("").localeCompare(a.vd.split("/").reverse().join(""))||(+b.g)-(+a.g)).slice(0,5)).map((f,i)=>`<tr data-g5="${f.g}"><td class="rn">${i+1}</td><td>${par?FD(f.d):E(f.vd)}</td><td>${f.g}</td><td class="et2" title="${E(f.e)}">${E(f.e)}</td><td class="et" title="${E(f.fl)}">${E(f.fl)}</td><td>${f.a}</td><td class="num">${ptsCell(f.np,f.fam)}</td></tr>`).join("")}</tbody></table></div></div>`;
 }
 // Avancement de la validation par établissement : les moins avancés d'abord (pour les relances)
 let etTab="cours";
@@ -1245,7 +1245,7 @@ document.getElementById("btog").onclick=()=>{bOpen=!bOpen;document.getElementByI
     else if(e.key==="Escape"){l.hidden=true;} });
   q.addEventListener("blur",()=>setTimeout(()=>{l.hidden=true;},150));
 })();
-const VERSION_WIDGET="01/12/2026 09:38";
+const VERSION_WIDGET="01/12/2026 10:57";
 function synEcrire(k,statut,note){
   if(k.startsWith("I:")){const ch=[];if(statut!=null)ch.push([["Relecture"],statut]);if(note!=null)ch.push([["Note de relecture","Note"],note]);ecrire("Syntheses_familles",GX.synf&&GX.synf[k.slice(2)],ch);return;}
   const g=k.slice(2), r=D.reg[g]; if(!r) return; const nat=k.startsWith("N:");
