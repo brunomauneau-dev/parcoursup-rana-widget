@@ -202,6 +202,21 @@ td input.cell:focus{border-color:var(--cursor);background:#fff;outline:none}
 .fchips{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:0 12px 8px}
 .fchip{all:unset;cursor:pointer;font-size:12px;padding:2px 9px;border-radius:999px;background:var(--green-soft);color:#0b6b46;border:1px solid #b9e6d2}
 .fchip:focus-visible{outline:2px solid var(--green)}
+.expx{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.expb{border:1px solid #e3a21a;border-radius:4px;overflow:hidden;width:100%}
+.exph{background:#fff8dc;padding:5px 8px;font-size:12px;font-weight:600}
+table.expt td,table.expt th{white-space:normal;max-width:none;height:auto;vertical-align:top}
+table.expt th{position:static;width:32%;font-weight:600;background:#f6f6f8}
+table.expt td.lc{width:30px;color:var(--muted);font-size:11px;text-align:center}
+table.expt tr.on td,table.expt tr.on th{background:#fffbea}
+table.expt tr.hit td:last-child{outline:2px solid #e3a21a;outline-offset:-2px}
+table.expt mark{background:#ffd94d;padding:0 2px}
+.lkb{all:unset;cursor:pointer;color:#0b6b46;font-weight:600;font-size:12px;padding:6px 8px}
+.expm{position:fixed;inset:0;z-index:60;background:rgba(22,22,40,.5);display:flex;align-items:center;justify-content:center;padding:24px}
+.expw{background:#fff;border-radius:6px;width:min(900px,96vw);max-height:90vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.expw .wb{overflow:auto}
+.exphd{display:flex;align-items:center;gap:12px;padding:12px 14px 4px}.exphd b{font-size:15px}.exphd .fpx{margin-left:auto}
+.exptag{font-size:11px;font-weight:700;background:#d7f2e4;color:#0d5c3c;padding:1px 7px;border-radius:3px}
 .kpi.off{background:#f6f6f8}.kpi.off b{color:#b4b4c0}
 .muted{color:var(--muted)}
 .card{padding:10px 14px;display:grid;grid-template-columns:150px 1fr;gap:6px 12px;font-size:12.5px}
@@ -316,7 +331,7 @@ const NUM = v => { const n = Number(String(v ?? "").replace(",", ".").replace("%
 const jourHeure = v => { const t = iso(v); return t ? `${t.slice(8, 10)}/${t.slice(5, 7)}/${t.slice(0, 4)}${t.length > 10 && t.slice(11, 16) !== "00:00" ? " " + t.slice(11, 16) : ""}` : ""; };
 const iso = v => { if (v == null || v === "") return ""; if (typeof v === "number") return new Date(v * 1000).toISOString().slice(0, 16).replace("T", " "); return String(v).slice(0, 16); };
 async function chargerGrist() {
-  const noms = ["Formations", "Points", "Grilles_region", "Grilles_nationales", "Champs_fiches", "Regles", "Syntheses_familles", "Historique", "Parametres"];
+  const noms = ["Formations", "Points", "Grilles_region", "Grilles_nationales", "Champs_fiches", "Regles", "Syntheses_familles", "Historique", "Parametres", "Lignes_export"];
   const meta = await grist.docApi.fetchTable("_grist_Tables").catch(() => null);
   const metaC = await grist.docApi.fetchTable("_grist_Tables_column").catch(() => null);
   const tabIds = meta ? meta.tableId : noms;
@@ -450,6 +465,11 @@ async function chargerGrist() {
   const famGrp = Object.fromEntries(Object.entries(parFam).map(([fam, x]) => [fam, x.grp]));
   for (const k of Object.keys(FIL2FAM)) delete FIL2FAM[k];
   forms.forEach(f => { if (f.fam && acad[f.fam] && f.voie !== "Apprentissage" && reg[f.g] && reg[f.g].grp === famGrp[f.fam]) FIL2FAM[f.fl] = f.fam; });
+  // Lignes de l'export (paramétrage validé), affichées depuis un point
+  EXP = {};
+  (GX.tables.Lignes_export ? GX.tables.Lignes_export.id : []).forEach((_, i) => {
+    try { EXP[String(V("Lignes_export", i, "Code"))] = {ligne: V("Lignes_export", i, "Ligne"), date: jourHeure(V("Lignes_export", i, "Date de l'export", "Date_export")).slice(0, 5), cols: JSON.parse(V("Lignes_export", i, "Colonnes") || "[]")}; } catch (e) {}
+  });
   return [{forms, pts, hist, reg, nat, acad, famGrp, jum: {}}, FI];
 }
 let RG_TABLE = null;
@@ -509,6 +529,46 @@ const valCell=f=>f.val==="Validée"?`<span class="ch ok" title="Paramétrage val
 const paramCell=f=>f.st==="Paramétrée"?FD(f.d):'<span class="muted" title="Pas encore publiée sur la carte">—</span>';
 // Nombre de points : « — » quand aucune famille d'analyse ne couvre la formation (aucune règle de comparaison ne tourne).
 const ptsCell=(n)=>n?`${n}`:'<span style="color:var(--muted)">0</span>'; // toutes les fiches passent par les règles générales
+let EXP={}, expOuvert=null;  // lignes de l'export par code de formation ; point dont l'extrait est déroulé
+// Colonnes de l'export concernées par un point
+function colsExport(p,x){
+  const C=x.cols, h=t=>C.filter(c=>c[1].toLowerCase().startsWith(t.toLowerCase())||c[1].toLowerCase().startsWith(("Poids - "+t).toLowerCase()));
+  const CR={"résultats":"Résultats académiques","compétences":"Compétences académiques","méthodes":"Compétences académiques","savoir-être":"Savoir-être","motivation":"Motivation","engagement":"Engagements"};
+  const ch=(p.champ||"").toLowerCase(), v=(p.val||p.pt||"").toLowerCase();
+  let L=[];
+  for(const [k,t] of Object.entries(CR)) if(ch.includes(k)) L=L.concat(h(t));
+  if(!L.length&&/grille|poids|%/.test(ch+" "+v)){ for(const [k,t] of Object.entries(CR)) if(v.includes(k)) L=L.concat(h(t)); if(!L.length) L=C.filter(c=>c[1].startsWith("Poids"));}
+  if(/conseils/.test(ch)) L=L.concat(h("Enseignements"));
+  if(/attendus/.test(ch)) L=L.concat(h("Attendu local"));
+  if(p.rid==="lm_interdite") L=L.concat(h("Prise en compte de la lettre"),h("Utilisation pour tous"),h("Description d'utilisaton"));
+  return [...new Set(L)];
+}
+function celluleExport(c,p){
+  let t=E(c[2]||""); const parts=String(p.passage||"").split(" | ").map(x=>x.trim()).filter(x=>x.length>3&&!/^(Essentiel|Très important|Important|Complémentaire)$/i.test(x));
+  let hit=false; parts.forEach(x=>{const e=E(x); if(t.includes(e)){t=t.split(e).join(`<mark>${e}</mark>`);hit=true;}});
+  return {html:(t||'<span class="muted">vide</span>').replace(/\n/g,"<br>"),hit};
+}
+function blocExport(p){
+  const x=EXP[p.g]; if(!x) return "";
+  const i=D.pts.indexOf(p), L=colsExport(p,x), ouvert=expOuvert===i;
+  const rows=L.map(c=>{const r=celluleExport(c,p);return `<tr class="${r.hit?"on":""}"><td class="lc">${c[0]}</td><th>${E(c[1])}</th><td>${r.html}</td></tr>`;}).join("");
+  return `<div class="expx"><button type="button" class="navb" data-exp="${i}">${ouvert?"▴":"▾"} Voir dans l'export (ligne ${x.ligne})</button>${ouvert?`<div class="expb"><div class="exph">Export du ${E(x.date)} · ligne ${x.ligne}${L.length?` · colonnes ${L[0][0]}${L.length>1?" à "+L[L.length-1][0]:""}`:""}</div>${rows?`<table class="g expt"><tbody>${rows}</tbody></table>`:'<p class="s" style="padding:6px 8px">Pas de colonne précise pour ce point.</p>'}<button type="button" class="lkb" data-expall="${i}">Afficher toute la ligne →</button></div>`:""}</div>`;
+}
+function bindExp(){
+  document.querySelectorAll("[data-exp]").forEach(b=>b.onclick=e=>{e.stopPropagation(); const i=+b.dataset.exp; expOuvert=expOuvert===i?null:i; const w=document.getElementById("wid"); if(w){w.innerHTML=widget(D.pts[i]); if(typeof bindNav==="function") bindNav(w); bindExp();} else render();});
+  document.querySelectorAll("[data-expall]").forEach(b=>b.onclick=e=>{e.stopPropagation(); fenetreExport(+b.dataset.expall);});
+}
+function fenetreExport(i){
+  const p=D.pts[i], x=EXP[p.g]; if(!x) return; const cib=new Set(colsExport(p,x).map(c=>c[0]));
+  const f=D.forms.find(y=>y.g===p.g)||{};
+  const rows=x.cols.map(c=>{const r=celluleExport(c,p), on=cib.has(c[0]);return `<tr class="${on?"on":""}${r.hit?" hit":""}"><td class="lc">${c[0]}</td><th>${E(c[1])}</th><td>${r.html}</td></tr>`;}).join("");
+  const m=document.createElement("div"); m.className="expm"; m.setAttribute("role","dialog"); m.setAttribute("aria-modal","true");
+  m.innerHTML=`<div class="expw"><div class="exphd"><b>Ligne de l'export · formation ${p.g}</b><span class="exptag">Export du ${E(x.date)} · ligne ${x.ligne}</span><button type="button" class="fpx" aria-label="Fermer">×</button></div>
+   <div class="s" style="padding:0 14px 8px;color:var(--muted);border-bottom:1px solid var(--line)">${E(f.e||"")} · ${E(f.form||"")} — point : <b>${E(p.pt)}</b> · colonnes de contacts non reprises</div><div class="wb"><table class="g expt"><tbody>${rows}</tbody></table></div></div>`;
+  const fermer=()=>m.remove(); m.onclick=e=>{if(e.target===m||e.target.closest(".fpx"))fermer();};
+  document.addEventListener("keydown",function k(e){if(e.key==="Escape"){fermer();document.removeEventListener("keydown",k);}});
+  document.body.appendChild(m); const c=m.querySelector("tr.hit")||m.querySelector("tr.on"); if(c) c.scrollIntoView({block:"center"});
+}
 let fOpen=false, bOpen=false, fpOpen=false, fpHide=false, fRegle=null;  // fpHide : fiche masquée par la croix (écran large)
 const EN_GRIST=()=>typeof DANS_GRIST!=="undefined"&&DANS_GRIST;
 const MODE=()=>(typeof GX!=="undefined"&&GX.mode)||"";
@@ -708,6 +768,7 @@ function widget(p){
       :`<div class="s" style="color:var(--muted)">Avis d'Albert : pas encore rédigé</div>`}
     ${p.absent?'<div class="s">Ce critère vaut 0 % : il n’apparaît pas dans la grille de la fiche.</div>':""}
     ${c?`<div class="fld"><h5>${E(c.champ.replace(/^Détail de la grille > /,"Détail de la grille › "))}</h5>${v}</div>`:""}
+    ${blocExport(p)}
     ${navRow(p.g,i)}</div>`;
 }
 function pts(){
@@ -1134,6 +1195,7 @@ Diagnostic : ${E(JSON.stringify({familles:Object.keys(D.acad||{}),groupes_nation
   v.querySelectorAll(".navb[data-back]").forEach(b=>b.onclick=()=>{selP=+b.dataset.back; const p=D.pts[selP]; fCat=""; page="pts"; ctx=null; render();});
   document.querySelectorAll(".catb").forEach(b=>b.onclick=()=>{fCat=b.dataset.k;render();});
   document.querySelectorAll("tr[data-rg]").forEach(r=>r.onclick=()=>{initRG(); const i=RG.findIndex(x=>x.id===r.dataset.rg||x.labs&&x.labs.includes(r.dataset.rg)); fRegle=i>=0?i:null; fCat=""; pTab="27"; selP=null; page="pts"; render(); const v=document.getElementById("view"); if(v) v.scrollTop=0;});
+  bindExp();
   document.querySelectorAll("[data-et]").forEach(b=>b.onclick=()=>{etTab=b.dataset.et;render();});
   document.querySelectorAll("[data-fx]").forEach(b=>b.onclick=()=>{({fAcad:()=>fAcad="",fType:()=>{fType="";fFil="";},fFil:()=>fFil="",fVoie:()=>fVoie="",fFam:()=>fFam="",fQ:()=>fQ=""})[b.dataset.fx](); render();});
   document.querySelectorAll("[data-ptab]").forEach(b=>b.onclick=()=>{pTab=b.dataset.ptab;selP=null;render();});
@@ -1155,7 +1217,7 @@ Diagnostic : ${E(JSON.stringify({familles:Object.keys(D.acad||{}),groupes_nation
   majMenu(); redimensionnable(v);
   v.querySelectorAll("[data-ps]").forEach(h=>h.onclick=()=>{const k=h.dataset.ps; if(pSort.k!==k) pSort={k,dir:1}; else if(pSort.dir===1) pSort.dir=-1; else pSort={k:null,dir:1}; render();});
   v.querySelectorAll("th[data-fs]").forEach(h=>h.onclick=()=>{const k=h.dataset.fs; if(fSort.k!==k) fSort={k,dir:1}; else if(fSort.dir===1) fSort.dir=-1; else fSort={k:null,dir:1}; render();});
-  v.querySelectorAll("tr[data-pt]").forEach(r=>r.onclick=e=>{if(e.target.closest("select,input"))return; selP=+r.dataset.pt; fpHide=false; if(page!=="pts"){page="pts";render();return;} v.querySelectorAll("#tp tr.ptr").forEach(x=>x.classList.toggle("on",x.dataset.pt===r.dataset.pt)); const W=document.getElementById("wid"); W.innerHTML=widget(D.pts[selP]); bindNav(W);
+  v.querySelectorAll("tr[data-pt]").forEach(r=>r.onclick=e=>{if(e.target.closest("select,input"))return; selP=+r.dataset.pt; fpHide=false; if(page!=="pts"){page="pts";render();return;} v.querySelectorAll("#tp tr.ptr").forEach(x=>x.classList.toggle("on",x.dataset.pt===r.dataset.pt)); const W=document.getElementById("wid"); expOuvert=null; W.innerHTML=widget(D.pts[selP]); bindNav(W); bindExp();
     W.querySelectorAll("select.cell").forEach(sel=>sel.onchange=()=>{const t=v.querySelector(`#tp select.cell[data-i="${sel.dataset.i}"]`); if(t){t.value=sel.value; t.dispatchEvent(new Event("change"));}});
     fpOpen=true; fpHide=false; document.querySelector(".fp")?.classList.add("open"); document.querySelector(".fsplit")?.classList.remove("sansfp");});
   v.querySelectorAll("select.cell").forEach(s=>s.onchange=()=>{const p=D.pts[+s.dataset.i];p.suivi=s.value;p.agent="Vous";p.date="aujourd'hui";ecrire("Points",p._rid,[[["Suivi"],s.value]]);render();});
@@ -1183,7 +1245,7 @@ document.getElementById("btog").onclick=()=>{bOpen=!bOpen;document.getElementByI
     else if(e.key==="Escape"){l.hidden=true;} });
   q.addEventListener("blur",()=>setTimeout(()=>{l.hidden=true;},150));
 })();
-const VERSION_WIDGET="30/11/2026 23:49";
+const VERSION_WIDGET="01/12/2026 09:38";
 function synEcrire(k,statut,note){
   if(k.startsWith("I:")){const ch=[];if(statut!=null)ch.push([["Relecture"],statut]);if(note!=null)ch.push([["Note de relecture","Note"],note]);ecrire("Syntheses_familles",GX.synf&&GX.synf[k.slice(2)],ch);return;}
   const g=k.slice(2), r=D.reg[g]; if(!r) return; const nat=k.startsWith("N:");
