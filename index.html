@@ -279,6 +279,9 @@ table.g tr.pinsep td{background:#fff;border-bottom:2px solid var(--line);padding
 @media (prefers-reduced-motion:reduce){.fp{transition:none}}
 /* Colonnes redimensionnables : glisser le bord droit d'un en-tête ; double-clic pour ajuster au contenu */
 table.g th .rz{position:absolute;top:0;right:-4px;bottom:0;width:8px;cursor:col-resize;z-index:3;touch-action:none}
+table.g th:last-child .rz{display:none}
+.split table.g th{white-space:normal;line-height:1.2}
+.split table.g td.et2{max-width:200px}
 table.g th .rz::after{content:"";position:absolute;top:25%;bottom:25%;left:3px;width:2px;border-radius:1px;background:transparent}
 table.g th:hover .rz::after,table.g th .rz.on::after{background:#9aa1ab}
 table.g.rzd{table-layout:auto}
@@ -1246,7 +1249,7 @@ document.getElementById("btog").onclick=()=>{bOpen=!bOpen;document.getElementByI
     else if(e.key==="Escape"){l.hidden=true;} });
   q.addEventListener("blur",()=>setTimeout(()=>{l.hidden=true;},150));
 })();
-const VERSION_WIDGET="01/12/2026 11:45";
+const VERSION_WIDGET="01/12/2026 11:50";
 function synEcrire(k,statut,note){
   if(k.startsWith("I:")){const ch=[];if(statut!=null)ch.push([["Relecture"],statut]);if(note!=null)ch.push([["Note de relecture","Note"],note]);ecrire("Syntheses_familles",GX.synf&&GX.synf[k.slice(2)],ch);return;}
   const g=k.slice(2), r=D.reg[g]; if(!r) return; const nat=k.startsWith("N:");
