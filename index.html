@@ -5,14 +5,18 @@
 <script src="https://docs.getgrist.com/grist-plugin-api.js"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <style>
+@font-face{font-family:Marianne;src:url('fonts/Marianne-Regular.woff2') format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:Marianne;src:url('fonts/Marianne-Medium.woff2') format('woff2');font-weight:500;font-display:swap}
+@font-face{font-family:Marianne;src:url('fonts/Marianne-Bold.woff2') format('woff2');font-weight:700;font-display:swap}
+
 /* Layout : application plein écran façon tableur relationnel — barre du haut, pages à gauche, widgets liés à droite. Thème clair unique, volontaire. */
 :root{
   color-scheme:light;
   --bg:#ffffff; --panel:#f7f7f7; --fg:#262633; --muted:#7a7a8c; --line:#d9d9de; --grid:#e8e8ec;
-  --green:#16b378; --green-soft:#e6f6ef; --sel:#e8f3ff; --cursor:#16b378;
+  --green:#000091; --green-soft:#e3e3fd; --sel:#e8f3ff; --cursor:#000091;
   --c-hi:#ffd6d1; --c-hi-fg:#8a1c12; --c-mid:#ffe8c2; --c-mid-fg:#7a4a00; --c-lo:#e3e7ee; --c-lo-fg:#394150;
   --c-ok:#d6f2e3; --c-ok-fg:#0f5a39; --c-blue:#dce8ff; --c-blue-fg:#1f3f80; --c-grey:#ececf0; --c-grey-fg:#55556a;
-  --font:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font:"Marianne",arial,system-ui,-apple-system,"Segoe UI",sans-serif;
 }
 html,body{height:100%}
 html{color-scheme:light}
@@ -29,13 +33,13 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:13px
 .cal .k{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#4a4a5a;font-weight:600}
 .cal .tr{position:relative;height:66px;margin:0 6px}
 .cal .bd{position:absolute;top:24px;height:22px;display:flex;align-items:center;font-size:12px;white-space:nowrap;overflow:hidden}
-.cal .b1{background:#d7f2e4;color:#0d5c3c;border-radius:4px 0 0 4px;justify-content:flex-end;padding-right:12px}
-.cal .b2{background:#16b378;color:#fff;font-weight:600;border-radius:0 4px 4px 0;padding-left:12px}
+.cal .b1{background:#e3e3fd;color:#000091;border-radius:4px 0 0 4px;justify-content:flex-end;padding-right:12px}
+.cal .b2{background:#000091;color:#fff;font-weight:600;border-radius:0 4px 4px 0;padding-left:12px}
 .cal .jl{position:absolute;top:0;transform:translateX(-50%);font-size:11.5px;white-space:nowrap;text-align:center;color:#3a3a4a}
 .cal .jl i{display:block;width:1px;height:8px;background:#8a8a9a;margin:2px auto 0}
 .cal .jo{position:absolute;right:0;top:48px;font-size:11.5px;white-space:nowrap;color:#3a3a4a}
-.cal .auj{position:absolute;top:16px;bottom:0;width:2px;background:#d8463b}
-.cal .auj span{position:absolute;top:-16px;left:50%;transform:translateX(-50%);font-size:11.5px;color:#d8463b;font-weight:600;white-space:nowrap}
+.cal .auj{position:absolute;top:16px;bottom:0;width:2px;background:#e1000f}
+.cal .auj span{position:absolute;top:-16px;left:50%;transform:translateX(-50%);font-size:11.5px;color:#e1000f;font-weight:600;white-space:nowrap}
 .cal .cd{font-size:12px;font-weight:600;padding:2px 8px;border-radius:3px;background:var(--c-blue);color:var(--c-blue-fg);white-space:nowrap}
 .rgl td{cursor:pointer}.rgl tr:hover td{background:var(--sel)}
 .rgl .bar{height:10px;border-radius:2px;background:#e3e3e8;position:relative;overflow:hidden}.rgl .bar i{position:absolute;inset:0 auto 0 0;background:#d8463b}
@@ -58,7 +62,7 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:13px
 .left .h{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:6px 16px;font-weight:600}
 .left button{all:unset;cursor:pointer;display:flex;gap:10px;align-items:center;padding:7px 16px;font-size:13px}
 .left button:hover{background:#ececf0}
-.left button[aria-current="page"]{background:var(--green-soft);color:#0b6b46;font-weight:600;box-shadow:inset 3px 0 0 var(--green)}
+.left button[aria-current="page"]{background:var(--green-soft);color:#000091;font-weight:600;box-shadow:inset 3px 0 0 var(--green)}
 .left button:focus-visible{outline:2px solid var(--green);outline-offset:-2px}
 .left .ico{width:14px;height:14px;border:1.5px solid currentColor;border-radius:3px;flex:none;position:relative}
 .left .ico::after{content:"";position:absolute;left:2px;right:2px;top:4px;border-top:1.5px solid currentColor}
@@ -79,17 +83,17 @@ table.g tr.on td{background:var(--sel)}
 table.g tr.on td.rn{background:var(--green);color:#fff}
 table.g td.num{text-align:right;font-variant-numeric:tabular-nums}
 table.g td.et{max-width:170px}
-table.g tr.rana td{background:#eef9f3;font-weight:600}
+table.g tr.rana td{background:#f0f0fe;font-weight:600}
 table.g tr.nat td{background:#f4f4f6;font-style:italic}
-.mini{display:flex;align-items:center;gap:6px}.mini i{display:block;height:8px;background:#16b378;border-radius:2px}
+.mini{display:flex;align-items:center;gap:6px}.mini i{display:block;height:8px;background:#000091;border-radius:2px}
 table.g td.diff{background:#fff1d6}
 .syn p{margin:0 0 8px;line-height:1.6}
-.syn sup{color:#0b6b46;font-weight:600;cursor:pointer}
+.syn sup{color:#000091;font-weight:600;cursor:pointer}
 .ind{border:1px solid var(--grid);border-radius:4px;padding:6px 8px;font-size:12.5px}
 .ind.hl{border-color:var(--green);background:var(--green-soft)}
 table.g th.sortable{cursor:pointer}
 table.g th.sortable:hover{background:#e9e9ee}
-table.g th.sorted{color:#0b6b46;font-weight:600}
+table.g th.sorted{color:#000091;font-weight:600}
 table.g th.fsort{cursor:pointer;user-select:none} table.g th.fsort:hover{background:#e9e9ee}
 table.g td.et2{max-width:340px}
 table.g td.wrap2{white-space:normal;max-width:none;line-height:1.35;padding-top:5px;padding-bottom:5px}
@@ -110,10 +114,10 @@ table.g.kv td{white-space:normal;max-width:none;line-height:1.4;padding:6px 8px}
 .fdos>.w{border-top-left-radius:0}
 .fdos.d26>.w{background:#fffaf0}
 .catb{all:unset;cursor:pointer;font-size:12px;padding:3px 9px;border:1px solid var(--line);border-radius:999px;text-transform:none;letter-spacing:0;font-weight:500;color:var(--fg)}
-.catb.on{background:var(--green-soft);border-color:var(--green);color:#0b6b46}
+.catb.on{background:var(--green-soft);border-color:var(--green);color:#000091}
 .catb:focus-visible{outline:2px solid var(--green)}
 .nav{display:flex;flex-wrap:wrap;gap:8px}
-.navb{all:unset;cursor:pointer;font-size:12.5px;font-weight:500;color:#0b6b46;border:1px solid var(--green);border-radius:4px;padding:5px 10px;background:#fff}
+.navb{all:unset;cursor:pointer;font-size:12.5px;font-weight:500;color:#000091;border:1px solid var(--green);border-radius:4px;padding:5px 10px;background:#fff}
 .navb:hover{background:var(--green-soft)} .navb:focus-visible{outline:2px solid var(--green);outline-offset:1px}
 .ref26 summary{cursor:pointer;list-style:none}.ref26 summary::-webkit-details-marker{display:none}
 .ref26{background:#fff6e0;border:1px solid #f0d58a;color:#5c4300;border-radius:4px;padding:7px 12px;font-size:12.5px}
@@ -131,7 +135,7 @@ details.cat>summary:focus-visible{outline:2px solid var(--green);outline-offset:
 details.cat .cd{color:var(--muted);font-size:12.5px;flex:1;min-width:200px}
 details.cat .cn{color:var(--muted);font-size:12px}
 details.cat .cb{border-top:1px solid var(--grid);padding:6px 12px 12px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
-.c-B{border-left-color:#d8463b}.c-A{border-left-color:#3b6fd8}.c-C{border-left-color:#16a772}.c-D{border-left-color:#e08a1a}.c-E{border-left-color:#8b6a3e}.c-G{border-left-color:#6d7a86}.c-F{border-left-color:#8a5bd0}
+.c-B{border-left-color:#d8463b}.c-A{border-left-color:#3b6fd8}.c-C{border-left-color:#000091}.c-D{border-left-color:#e08a1a}.c-E{border-left-color:#8b6a3e}.c-G{border-left-color:#6d7a86}.c-F{border-left-color:#8a5bd0}
 .ch.vio{background:#ece5f7;color:#4b2f80}
 .dot{display:inline-flex;gap:6px;align-items:center;white-space:nowrap}
 .dot::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c);flex:none}
@@ -146,10 +150,10 @@ ul.rl li:last-child{border-bottom:none}
 ul.rl li.off .rt{color:var(--muted);text-decoration:line-through}
 ul.rl .rt{flex:1;min-width:0}
 .md{font-size:11px;padding:1px 7px;border-radius:10px;border:1px solid;white-space:nowrap}
-.md.ca{color:#0b6b46;border-color:#8fd3b0}.md.ia{color:#5b3a99;border-color:#c3b1e1}.md.ad{color:#55556a;border-color:#c4c4cf}
+.md.ca{color:#000091;border-color:#8fd3b0}.md.ia{color:#5b3a99;border-color:#c3b1e1}.md.ad{color:#55556a;border-color:#c4c4cf}
 .navb.ghost{color:var(--muted);border-color:var(--line)}
 .tri{border-radius:4px;padding:10px 12px;font-size:12.5px;border:1px solid}
-.tri.texte{background:#eef9f3;border-color:#8fd3b0}.tri.calc{background:#eef3ff;border-color:#c9d6f5}.tri.flou{background:#fff8e1;border-color:#f0d27a}
+.tri.texte{background:#f0f0fe;border-color:#8fd3b0}.tri.calc{background:#eef3ff;border-color:#c9d6f5}.tri.flou{background:#fff8e1;border-color:#f0d27a}
 .tri ul{margin:6px 0 0;padding-left:18px}
 table.g.rgl td{height:auto;padding:7px 8px;vertical-align:middle}
 table.g.rgl tr.off td{color:var(--muted)}
@@ -169,9 +173,9 @@ table.g.kvt td{height:auto;padding:7px 10px} table.g.kvt th{position:static}
 .pz{display:inline-block;font-size:11.5px;font-weight:600;padding:1px 8px;border-radius:10px}
 .pz.m{background:#ececf0;color:#55556a}.pz.e{background:#fff1e3;color:#9a4a00}.pz.b{background:#eaf1ff;color:#2a4f86}
 .pz.te{background:#ffd9bf;color:#8a2c00}.pz.tb{background:#cfe0ff;color:#1f3f80}
-table.g tr.ranarow td{background:#d9f2e6;font-weight:700;color:#0b4d33;box-shadow:inset 0 2px 0 #16b378,inset 0 -2px 0 #16b378}
-table.g tr.ownrow td{background:#eef9f3;font-weight:700}
-table.g tr.ranalite td{color:#3f5f52;font-style:italic}
+table.g tr.ranarow td{background:#e3e3fd;font-weight:700;color:#000091;box-shadow:inset 0 2px 0 #000091,inset 0 -2px 0 #000091}
+table.g tr.ownrow td{background:#f0f0fe;font-weight:700}
+table.g tr.ranalite td{color:#3a3a6e;font-style:italic}
 table.g tr.natsep td{background:#f1f1f4;font-weight:700;font-style:normal;border-top:3px solid #55556a;border-bottom:3px solid #55556a}
 table.g tr.natsep td:nth-child(2)::before{content:"── "}
 table.g tr.cutline td{border-top:3px solid #3f3f52}
@@ -181,7 +185,7 @@ table.g tr.cutline td{border-top:3px solid #3f3f52}
 .natleg .nl{display:inline-block;width:34px;border-top:3px solid #3f3f52}
 .ctabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:2px solid var(--line)}
 .ctab{all:unset;cursor:pointer;padding:8px 14px;font-size:13px;font-weight:500;color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-2px}
-.ctab[aria-selected="true"]{color:#0b6b46;border-bottom-color:var(--green);font-weight:600}
+.ctab[aria-selected="true"]{color:#000091;border-bottom-color:var(--green);font-weight:600}
 .ctab:focus-visible{outline:2px solid var(--green);outline-offset:-2px}
 table.g.clist td{height:26px}
 .phr{background:#e8efff;border-left:4px solid #1f3f80;padding:9px 14px;border-radius:0 4px 4px 0;font-size:13.5px;line-height:1.5}
@@ -202,7 +206,7 @@ td input.cell:focus{border-color:var(--cursor);background:#fff;outline:none}
 .kpi span{color:var(--muted);font-size:12px}
 .sev{width:4px;align-self:stretch;min-height:16px;border-radius:2px;background:var(--c);flex:none}
 .fchips{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:0 12px 8px}
-.fchip{all:unset;cursor:pointer;font-size:12px;padding:2px 9px;border-radius:999px;background:var(--green-soft);color:#0b6b46;border:1px solid #b9e6d2}
+.fchip{all:unset;cursor:pointer;font-size:12px;padding:2px 9px;border-radius:999px;background:var(--green-soft);color:#000091;border:1px solid #b9e6d2}
 .fchip:focus-visible{outline:2px solid var(--green)}
 .expx{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
 .expb{border:1px solid #e3a21a;border-radius:4px;overflow:hidden;width:100%}
@@ -213,12 +217,12 @@ table.expt td.lc{width:30px;color:var(--muted);font-size:11px;text-align:center}
 table.expt tr.on td,table.expt tr.on th{background:#fffbea}
 table.expt tr.hit td:last-child{outline:2px solid #e3a21a;outline-offset:-2px}
 table.expt mark{background:#ffd94d;padding:0 2px}
-.lkb{all:unset;cursor:pointer;color:#0b6b46;font-weight:600;font-size:12px;padding:6px 8px}
+.lkb{all:unset;cursor:pointer;color:#000091;font-weight:600;font-size:12px;padding:6px 8px}
 .expm{position:fixed;inset:0;z-index:60;background:rgba(22,22,40,.5);display:flex;align-items:center;justify-content:center;padding:24px}
 .expw{background:#fff;border-radius:6px;width:min(900px,96vw);max-height:90vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.35)}
 .expw .wb{overflow:auto}
 .exphd{display:flex;align-items:center;gap:12px;padding:12px 14px 4px}.exphd b{font-size:15px}.exphd .fpx{margin-left:auto}
-.exptag{font-size:11px;font-weight:700;background:#d7f2e4;color:#0d5c3c;padding:1px 7px;border-radius:3px}
+.exptag{font-size:11px;font-weight:700;background:#e3e3fd;color:#000091;padding:1px 7px;border-radius:3px}
 
 /* Agencement du tableau de bord */
 .tdb1,.tdb3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:stretch}
@@ -256,13 +260,13 @@ table.g td.num{width:1%;white-space:nowrap}
 .banner{display:none}.banner.err{display:block}
 .app{min-height:100vh}.main{min-height:calc(100vh - 40px)}
 .pill{font-size:11px;font-weight:600;padding:3px 9px;border-radius:10px;background:#3f3f52;color:#fff;cursor:help;white-space:nowrap}
-.pill.demo{background:#efe7fb;color:#3b2470}.pill.reel{background:var(--c-ok);color:var(--c-ok-fg)}
+.pill.demo{background:#efe7fb;color:#3b2470}.pill.reel{background:#e3e3fd;color:#000091}
 .top .lu{color:var(--muted);font-size:12px;white-space:nowrap}
-.top .act{all:unset;cursor:pointer;font-size:12px;color:#0b6b46;font-weight:600;white-space:nowrap}.top .act:focus-visible{outline:2px solid var(--green)}
+.top .act{all:unset;cursor:pointer;font-size:12px;color:#000091;font-weight:600;white-space:nowrap}.top .act:focus-visible{outline:2px solid var(--green)}
 .left .ico{border:none!important;width:16px;height:auto;text-align:center;font-size:13px;line-height:1}
 .left .ico::after{display:none}
 .left button .nb{margin-left:auto;font-size:11px;font-weight:600;padding:1px 7px;border-radius:9px;background:#ececf0;color:#55556a;white-space:nowrap}
-.left button .nb.r{background:var(--c-hi);color:var(--c-hi-fg)}.left button .nb.g{background:var(--c-ok);color:var(--c-ok-fg)}
+.left button .nb.r{background:var(--c-hi);color:var(--c-hi-fg)}.left button .nb.g{background:#e3e3fd;color:#000091}
 .left button .nb:empty{display:none}
 .relv{margin:14px 12px 0;padding:10px 12px;border:1px solid var(--line);border-radius:4px;background:#fff;font-size:12px;display:flex;flex-direction:column;gap:2px}
 .relv .k{font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
@@ -531,7 +535,7 @@ function goFromPoint(i,dest){
 }
 const CATN={B:"Cadre de la procédure",A:"La fiche elle-même",C:"La région",D:"Les autres académies",E:"Les autres sites",G:"Qualité de rédaction",F:"Évolution 2026 → 2027"};
 const CATC={B:"hi",A:"blue",C:"ok",D:"mid",E:"grey",G:"lo"};
-const CATCOL={B:"#d8463b",A:"#3b6fd8",C:"#16a772",D:"#e08a1a",E:"#8b6a3e",G:"#6d7a86",F:"#8a5bd0"};
+const CATCOL={B:"#d8463b",A:"#3b6fd8",C:"#009081",D:"#e08a1a",E:"#8b6a3e",G:"#6d7a86",F:"#8a5bd0"};
 const CATK={B:"Procédure",A:"Fiche",C:"Région",D:"Académies",E:"Sites",G:"Rédaction",F:"Évolution"};
 const catShort=c=>`<span class="dot" style="--c:${CATCOL[c]}" title="${c==="F"?"Évolution 2026 → 2027":CATN[c]}">${CATK[c]}</span>`;
 const catChip=c=>`<span class="dot" style="--c:${CATCOL[c]}">${c==="F"?"Évolution 2026 → 2027":CATN[c]}</span>`;
@@ -779,7 +783,7 @@ function widget(p){
         <tr><th>Référence</th><td>${E(p.ref)}</td></tr>
         <tr><th>Règle</th><td>${E(p.regle)}</td></tr>
         ${p.session?`<tr><th>Relevé sur</th><td>${String(p.session)==="2026"?"la fiche 2026 (en attente du paramétrage 2027)":/^Export/.test(p.origine||"")?"le paramétrage 2027 validé (export), pas encore publié":"la fiche 2027 publiée"}</td></tr>`:""}
-        ${p.corrige?`<tr><th>Fiche</th><td style="color:#0b6b46;font-weight:600">Plus constaté depuis le ${E(p.corrige)} : fiche corrigée par l'établissement, ou référence de comparaison qui a changé. À vérifier avant de clore.</td></tr>`:""}
+        ${p.corrige?`<tr><th>Fiche</th><td style="color:#000091;font-weight:600">Plus constaté depuis le ${E(p.corrige)} : fiche corrigée par l'établissement, ou référence de comparaison qui a changé. À vérifier avant de clore.</td></tr>`:""}
       </tbody></table>
       <div class="sv"><span class="s" style="font-weight:600;color:var(--fg)">Suivi</span>${suiviSel(p,i)}${p.date?`<span class="s" style="color:var(--muted)">modifié le ${E(p.date)}${p.agent?" par "+E(p.agent):""}</span>`:""}</div>
     </div>
@@ -815,9 +819,9 @@ function pts(){
   const G=[], gi=new Map();
   P.forEach(x=>{ if(!gi.has(x.p.g)){gi.set(x.p.g,G.length);G.push([]);} G[gi.get(x.p.g)].push(x); });
   const fl=g=>(D.forms.find(f=>f.g===g)||{}).fl||"";
-  const ligne=({p,i})=>`<tr class="ptr${i===selP&&!fpHide?" on":""}" data-pt="${i}"><td>${prioC(p.prio)}</td><td>${catShort(p.cat)}</td><td class="wrap2" style="min-width:200px">${E(p.pt)}</td><td>${suiviSel(p,i)}${p.date?`<div style="font-size:11px;color:var(--muted);white-space:normal">${E(p.date)}${p.agent?" · "+E(p.agent):""}</div>`:""}${p.corrige?`<div style="font-size:11px;color:#0b6b46;font-weight:600;white-space:normal">Plus constaté depuis le ${E(p.corrige)}</div>`:""}</td></tr>`;
+  const ligne=({p,i})=>`<tr class="ptr${i===selP&&!fpHide?" on":""}" data-pt="${i}"><td>${prioC(p.prio)}</td><td>${catShort(p.cat)}</td><td class="wrap2" style="min-width:200px">${E(p.pt)}</td><td>${suiviSel(p,i)}${p.date?`<div style="font-size:11px;color:var(--muted);white-space:normal">${E(p.date)}${p.agent?" · "+E(p.agent):""}</div>`:""}${p.corrige?`<div style="font-size:11px;color:#000091;font-weight:600;white-space:normal">Plus constaté depuis le ${E(p.corrige)}</div>`:""}</td></tr>`;
   const corps=G.map(L=>{const p=L[0].p; return `<tr class="grp" data-pt="${L[0].i}"><td colspan="4"><b>${E(p.e)}</b> <span class="s" style="color:var(--muted)">· ${p.g} · ${p.a}${fl(p.g)?" · "+E(fl(p.g)):""}</span><span class="nbp">${pl(L.length,"point")}</span></td></tr>${L.map(ligne).join("")}`;}).join("");
-  const chipR=fRegle!=null&&RG[fRegle]?`<span style="display:inline-flex;gap:6px;align-items:center;font-size:12px;padding:2px 8px;border:1px solid var(--green);border-radius:10px;color:#0b6b46;text-transform:none;letter-spacing:0;font-weight:500">Règle : ${E(RG[fRegle].nom.slice(0,70))}${RG[fRegle].nom.length>70?"…":""}<button type="button" class="fpx" style="display:inline;font-size:14px" id="clrRegle" aria-label="Retirer le filtre par règle">×</button></span>`:"";
+  const chipR=fRegle!=null&&RG[fRegle]?`<span style="display:inline-flex;gap:6px;align-items:center;font-size:12px;padding:2px 8px;border:1px solid var(--green);border-radius:10px;color:#000091;text-transform:none;letter-spacing:0;font-weight:500">Règle : ${E(RG[fRegle].nom.slice(0,70))}${RG[fRegle].nom.length>70?"…":""}<button type="button" class="fpx" style="display:inline;font-size:14px" id="clrRegle" aria-label="Retirer le filtre par règle">×</button></span>`:"";
   const pills=`<div class="wt" style="border-bottom:none;justify-content:flex-start;gap:6px;flex-wrap:wrap"><span>Par rapport à</span>${["",...Object.keys(CATN)].map(k=>`<button type="button" class="catb${fCat===k?" on":""}" data-k="${k}">${k?catChip(k):"Tous"} <span style="color:var(--muted)">${k?base.filter(p=>p.cat===k).length:base.length}</span></button>`).join("")}${chipR}</div>`;
   return `${fbar(pills)}
   <div class="split fsplit${fpHide?" sansfp":""}" style="grid-template-columns:minmax(0,2.2fr) minmax(0,1fr);align-items:start">
@@ -929,7 +933,7 @@ function posNat(cx){
       <rect x="${X(p5)}" y="${y-6}" width="${Math.max(1,X(p95)-X(p5))}" height="12" fill="#dfe3ea" rx="2"/>
       <rect x="${X(p25)}" y="${y-6}" width="${Math.max(1,X(p75)-X(p25))}" height="12" fill="#b9c2d0" rx="2"/>
       <line x1="${X(p50)}" x2="${X(p50)}" y1="${y-8}" y2="${y+8}" stroke="#55556a" stroke-width="2"/>
-      ${acm&&acm.n>=5?`<path d="M${X(acm[c])-5},${y-12} L${X(acm[c])+5},${y-12} L${X(acm[c])},${y-6} Z" fill="#16b378"><title>Moyenne de l'académie de ${cx.a} : ${Math.round(acm[c])} %</title></path>`:""}
+      ${acm&&acm.n>=5?`<path d="M${X(acm[c])-5},${y-12} L${X(acm[c])+5},${y-12} L${X(acm[c])},${y-6} Z" fill="#000091"><title>Moyenne de l'académie de ${cx.a} : ${Math.round(acm[c])} %</title></path>`:""}
       <circle cx="${X(v)}" cy="${y}" r="6.5" fill="${rare?"#c2410c":"#1f3f80"}" stroke="#fff" stroke-width="2"><title>${E(cx.e)} : ${v} %</title></circle>
       <text x="${L+W+12}" y="${y+4}" class="${rare?"rv":"nv"}"><tspan font-weight="700">${v} %</tspan> · ${txt}</text>`;}).join("");
   const ticks=[0,25,50,75,100].map(t=>`<text x="${X(t)}" y="${CATS.length*H+16}" text-anchor="middle" class="tk">${t} %</text>`).join("");
@@ -941,7 +945,7 @@ function posNat(cx){
     <span><svg width="26" height="10"><rect width="26" height="10" fill="#dfe3ea"/></svg> 90 % des formations</span>
     <span><svg width="26" height="10"><rect width="26" height="10" fill="#b9c2d0"/></svg> 50 % des formations</span>
     <span><svg width="10" height="12"><line x1="5" x2="5" y1="0" y2="12" stroke="#55556a" stroke-width="2"/></svg> médiane</span>
-    ${acm&&acm.n>=5?`<span><svg width="12" height="10"><path d="M1,1 L11,1 L6,8 Z" fill="#16b378"/></svg> moyenne de l'académie de ${cx.a}</span>`:""}</div></div>`;
+    ${acm&&acm.n>=5?`<span><svg width="12" height="10"><path d="M1,1 L11,1 L6,8 Z" fill="#000091"/></svg> moyenne de l'académie de ${cx.a}</span>`:""}</div></div>`;
 }
 function posAcad(ac){
   const fl=D.forms.filter(f=>f.fl===acFil&&f.tf===acType&&f.a===ac&&D.reg[f.g]); if(!fl.length) return "";
@@ -956,14 +960,14 @@ function posAcad(ac){
     return `<text x="${L-10}" y="${y+4}" text-anchor="end" class="lb">${CAB[c]}</text><line x1="${X(0)}" x2="${X(100)}" y1="${y}" y2="${y}" stroke="#e8e8ec"/>
      <rect x="${X(b.p5)}" y="${y-7}" width="${Math.max(1,X(b.p95)-X(b.p5))}" height="14" fill="#dfe3ea" rx="2"/><rect x="${X(b.p25)}" y="${y-7}" width="${Math.max(1,X(b.p75)-X(b.p25))}" height="14" fill="#b9c2d0" rx="2"/>
      <line x1="${X(b.p50)}" x2="${X(b.p50)}" y1="${y-9}" y2="${y+9}" stroke="#55556a" stroke-width="2"/>
-     ${AC&&AC.n>=5?`<path d="M${X(AC[c])-5},${y-14} L${X(AC[c])+5},${y-14} L${X(AC[c])},${y-8} Z" fill="#16b378"/>`:""}${dots}
+     ${AC&&AC.n>=5?`<path d="M${X(AC[c])-5},${y-14} L${X(AC[c])+5},${y-14} L${X(AC[c])},${y-8} Z" fill="#000091"/>`:""}${dots}
      <text x="${L+W+12}" y="${y+4}" class="${nr?"rv":"nv"}">${nr?`${nr} valeur${nr>1?"s":""} rare${nr>1?"s":""}`:"aucune valeur rare"}</text>`}).join("");
   const ticks=[0,25,50,75,100].map(t=>`<text x="${X(t)}" y="${CATS.length*H+18}" text-anchor="middle" class="tk">${t} %</text>`).join("");
   const tbl=`<table class="g"><thead><tr><th class="rn"></th><th>Formation</th>${CATS.map(c=>`<th>${CAB[c]}</th>`).join("")}<th></th></tr></thead><tbody>${pts.sort((a,b)=>a.f.e.localeCompare(b.f.e)).map((p,i)=>{let nr=0;const cells=CATS.map(c=>{const v=p.gr[c]||0,b=B[c],rare=v<b.p5||v>b.p95;if(rare)nr++;const pct=Math.round(100*(b.v.filter(x=>x<v).length+b.v.filter(x=>x===v).length/2)/b.v.length);return `<td class="num" title="${pct>=50?"supérieure à "+pct:"inférieure à "+(100-pct)} % des formations">${v} %${rare?` <span class="pz ${v>b.p95?"e":"b"}">rare</span>`:""}</td>`}).join("");
      return `<tr data-g="${p.f.g}" class="acrow"><td class="rn">${i+1}</td><td class="et2" title="${E(p.f.e)}">${E(nomF(p.f,fl))}</td>${cells}<td><button type="button" class="navb" data-sit="${p.f.g}" style="padding:2px 8px">Situer</button></td></tr>`}).join("")}</tbody></table>`;
   return `<div class="w"><div class="wt">Les ${pts.length} formations de l'académie de ${ac} face aux autres académies<span class="ctl" style="text-transform:none;letter-spacing:0;font-weight:400">${N.length} formations comparables dans les autres académies</span></div>
    <div style="overflow-x:auto;padding:8px 12px"><svg class="pn" viewBox="0 0 ${L+W+300} ${CATS.length*H+26}" role="img" aria-label="Position des formations de l'académie dans la répartition nationale">${rows}${ticks}</svg></div>
-   <div class="s" style="display:flex;gap:16px;flex-wrap:wrap;padding:0 14px 10px;font-size:12px;align-items:center"><span><svg width="14" height="14"><circle cx="7" cy="7" r="5" fill="#1f3f80" fill-opacity=".55"/></svg> une formation de l'académie</span><span><svg width="14" height="14"><circle cx="7" cy="7" r="5" fill="#c2410c"/></svg> valeur rare (hors des 90 % centraux)</span><span><svg width="26" height="10"><rect width="26" height="10" fill="#dfe3ea"/></svg> 90 % des formations</span><span><svg width="26" height="10"><rect width="26" height="10" fill="#b9c2d0"/></svg> 50 %</span><span><svg width="10" height="12"><line x1="5" x2="5" y1="0" y2="12" stroke="#55556a" stroke-width="2"/></svg> médiane</span>${AC&&AC.n>=5?`<span><svg width="12" height="10"><path d="M1,1 L11,1 L6,8 Z" fill="#16b378"/></svg> moyenne de l'académie</span>`:""}</div>
+   <div class="s" style="display:flex;gap:16px;flex-wrap:wrap;padding:0 14px 10px;font-size:12px;align-items:center"><span><svg width="14" height="14"><circle cx="7" cy="7" r="5" fill="#1f3f80" fill-opacity=".55"/></svg> une formation de l'académie</span><span><svg width="14" height="14"><circle cx="7" cy="7" r="5" fill="#c2410c"/></svg> valeur rare (hors des 90 % centraux)</span><span><svg width="26" height="10"><rect width="26" height="10" fill="#dfe3ea"/></svg> 90 % des formations</span><span><svg width="26" height="10"><rect width="26" height="10" fill="#b9c2d0"/></svg> 50 %</span><span><svg width="10" height="12"><line x1="5" x2="5" y1="0" y2="12" stroke="#55556a" stroke-width="2"/></svg> médiane</span>${AC&&AC.n>=5?`<span><svg width="12" height="10"><path d="M1,1 L11,1 L6,8 Z" fill="#000091"/></svg> moyenne de l'académie</span>`:""}</div>
    <div style="overflow-x:auto;border-top:1px solid var(--grid)">${tbl}</div></div>`;
 }
 function posNat2(cx){
@@ -1007,7 +1011,7 @@ function critList(rows,CUTI,NATR,mode,f,me){
   const lab=x=>x.a==="RANA"?'RANA <span class="s">(Bordeaux, Poitiers, Limoges)</span>':E(x.a);
   const cls=x=>mode==="f"?(x._k==="f"?"frow":x.a===f.a?"ownrow":x.a==="RANA"?"ranalite":""):(x.a==="RANA"?"ranarow":rana.includes(x.a)?"rana":"");
   const ec=x=>{ if(x.n!=null&&x.n<5) return '<span class="s" style="color:var(--muted)" title="Moins de 5 formations : moyenne trop fragile">—</span>'; return ecart(Math.round(x[c])-Math.round(NATR[c]),10);};
-  const barc=x=>x._k==="f"?"#1f3f80":x.a==="RANA"?(mode==="f"?"#8fbfa8":"#0b6b46"):(mode==="f"?x.a===f.a:rana.includes(x.a))?"#16b378":"#b8c4bd";
+  const barc=x=>x._k==="f"?"#1f3f80":x.a==="RANA"?(mode==="f"?"#8fbfa8":"#000091"):(mode==="f"?x.a===f.a:rana.includes(x.a))?"#000091":"#b8c4bd";
   const acs=rows.filter(x=>x._k!=="f"&&x.a!=="RANA");
   const nAbove=acs.filter(x=>x[c]>=NATR[c]).length, nBelow=acs.length-nAbove;
   const nat=`<tr class="natline"><td class="rn"></td><td colspan="4"><span>Moyenne nationale · ${Math.round(NATR[c])} %</span> <span class="s">(au-dessus : ${nAbove} académies · en dessous : ${nBelow})</span></td></tr>`;
@@ -1051,7 +1055,7 @@ function acadForm(){
   const CUTF=rows.findIndex(x=>x[critA]<NATR[critA]);
   const tbl=`<table class="g"><thead><tr><th class="rn"></th><th>Académie</th><th>Formations</th>${CATS.map(c=>`<th class="sortable${c===critA?" sorted":""}" data-c="${c}" title="Trier par ${CAB[c].toLowerCase()}">${CAB[c]}${c===critA?" ↓":""}</th>`).join("")}</tr></thead><tbody>
    ${rows.map((x,i)=>`<tr class="${i===CUTF?"cutline ":""}${x._k==="f"?"frow":x._k==="a"&&x.a===f.a?"ownrow":x.a==="RANA"?"ranalite":""}"><td class="rn">${i+1}</td><td>${x.a==="RANA"?"RANA <span class=\"s\">(Bordeaux, Poitiers, Limoges)</span>":E(x.a)}${x._k==="a"&&x.a===f.a?' <span class="ch grey" style="padding:0 5px">son académie</span>':""}</td><td class="num">${x.n??""}</td>${CATS.map(c=>cell(x,c)).join("")}</tr>`).join("")}</tbody></table>`;
-  const rank=rows.map((x,ri)=>(ri===CUTF?`<div class="cutr"><span>moyenne nationale · ${Math.round(NATR[critA])} %</span></div>`:"")+`<div class="mini" style="margin:3px 0;font-size:12px${x._k==="f"?";font-weight:600;color:#1f3f80":x.a===f.a?";font-weight:600":""}"><span style="width:130px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${E(x.a)}">${E(x.a)}</span><i style="width:${Math.max(2,110*x[critA]/max)}px;background:${x._k==="f"?"#1f3f80":x.a===f.a?"#16b378":x.a==="RANA"?"#8fbfa8":"#b8c4bd"}"></i><span style="white-space:nowrap">${Math.round(x[critA])} %</span></div>`).join("");
+  const rank=rows.map((x,ri)=>(ri===CUTF?`<div class="cutr"><span>moyenne nationale · ${Math.round(NATR[critA])} %</span></div>`:"")+`<div class="mini" style="margin:3px 0;font-size:12px${x._k==="f"?";font-weight:600;color:#1f3f80":x.a===f.a?";font-weight:600":""}"><span style="width:130px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${E(x.a)}">${E(x.a)}</span><i style="width:${Math.max(2,110*x[critA]/max)}px;background:${x._k==="f"?"#1f3f80":x.a===f.a?"#000091":x.a==="RANA"?"#8fbfa8":"#b8c4bd"}"></i><span style="white-space:nowrap">${Math.round(x[critA])} %</span></div>`).join("");
   const pos=posNat2(cx);
   return `${acSel()}${ban}
   <div class="w"><div class="wt">Comparaison inter-académique · ${FAML(famA)} (${NATR.n} formations)</div>
@@ -1265,7 +1269,7 @@ document.getElementById("btog").onclick=()=>{bOpen=!bOpen;document.getElementByI
     else if(e.key==="Escape"){l.hidden=true;} });
   q.addEventListener("blur",()=>setTimeout(()=>{l.hidden=true;},150));
 })();
-const VERSION_WIDGET="01/12/2026 12:00";
+const VERSION_WIDGET="01/12/2026 12:05";
 function synEcrire(k,statut,note){
   if(k.startsWith("I:")){const ch=[];if(statut!=null)ch.push([["Relecture"],statut]);if(note!=null)ch.push([["Note de relecture","Note"],note]);ecrire("Syntheses_familles",GX.synf&&GX.synf[k.slice(2)],ch);return;}
   const g=k.slice(2), r=D.reg[g]; if(!r) return; const nat=k.startsWith("N:");
