@@ -796,7 +796,7 @@ function pts(){
   const G=[], gi=new Map();
   P.forEach(x=>{ if(!gi.has(x.p.g)){gi.set(x.p.g,G.length);G.push([]);} G[gi.get(x.p.g)].push(x); });
   const fl=g=>(D.forms.find(f=>f.g===g)||{}).fl||"";
-  const ligne=({p,i})=>`<tr class="ptr${i===selP?" on":""}" data-pt="${i}"><td>${prioC(p.prio)}</td><td>${catShort(p.cat)}</td><td class="wrap2" style="min-width:200px">${E(p.pt)}</td><td>${suiviSel(p,i)}${p.date?`<div style="font-size:11px;color:var(--muted);white-space:normal">${E(p.date)}${p.agent?" · "+E(p.agent):""}</div>`:""}${p.corrige?`<div style="font-size:11px;color:#0b6b46;font-weight:600;white-space:normal">Plus constaté depuis le ${E(p.corrige)}</div>`:""}</td></tr>`;
+  const ligne=({p,i})=>`<tr class="ptr${i===selP&&!fpHide?" on":""}" data-pt="${i}"><td>${prioC(p.prio)}</td><td>${catShort(p.cat)}</td><td class="wrap2" style="min-width:200px">${E(p.pt)}</td><td>${suiviSel(p,i)}${p.date?`<div style="font-size:11px;color:var(--muted);white-space:normal">${E(p.date)}${p.agent?" · "+E(p.agent):""}</div>`:""}${p.corrige?`<div style="font-size:11px;color:#0b6b46;font-weight:600;white-space:normal">Plus constaté depuis le ${E(p.corrige)}</div>`:""}</td></tr>`;
   const corps=G.map(L=>{const p=L[0].p; return `<tr class="grp" data-pt="${L[0].i}"><td colspan="4"><b>${E(p.e)}</b> <span class="s" style="color:var(--muted)">· ${p.g} · ${p.a}${fl(p.g)?" · "+E(fl(p.g)):""}</span><span class="nbp">${pl(L.length,"point")}</span></td></tr>${L.map(ligne).join("")}`;}).join("");
   const chipR=fRegle!=null&&RG[fRegle]?`<span style="display:inline-flex;gap:6px;align-items:center;font-size:12px;padding:2px 8px;border:1px solid var(--green);border-radius:10px;color:#0b6b46;text-transform:none;letter-spacing:0;font-weight:500">Règle : ${E(RG[fRegle].nom.slice(0,70))}${RG[fRegle].nom.length>70?"…":""}<button type="button" class="fpx" style="display:inline;font-size:14px" id="clrRegle" aria-label="Retirer le filtre par règle">×</button></span>`:"";
   const pills=`<div class="wt" style="border-bottom:none;justify-content:flex-start;gap:6px;flex-wrap:wrap"><span>Par rapport à</span>${["",...Object.keys(CATN)].map(k=>`<button type="button" class="catb${fCat===k?" on":""}" data-k="${k}">${k?catChip(k):"Tous"} <span style="color:var(--muted)">${k?base.filter(p=>p.cat===k).length:base.length}</span></button>`).join("")}${chipR}</div>`;
@@ -1194,11 +1194,11 @@ Diagnostic : ${E(JSON.stringify({familles:Object.keys(D.acad||{}),groupes_nation
   const nr=document.getElementById("nr-retour"); if(nr) nr.onclick=()=>{triRes=null;render();};
   v.querySelectorAll(".navb[data-back]").forEach(b=>b.onclick=()=>{selP=+b.dataset.back; const p=D.pts[selP]; fCat=""; page="pts"; ctx=null; render();});
   document.querySelectorAll(".catb").forEach(b=>b.onclick=()=>{fCat=b.dataset.k;render();});
-  document.querySelectorAll("tr[data-rg]").forEach(r=>r.onclick=()=>{initRG(); const i=RG.findIndex(x=>x.id===r.dataset.rg||x.labs&&x.labs.includes(r.dataset.rg)); fRegle=i>=0?i:null; fCat=""; pTab="27"; selP=null; page="pts"; render(); const v=document.getElementById("view"); if(v) v.scrollTop=0;});
+  document.querySelectorAll("tr[data-rg]").forEach(r=>r.onclick=()=>{initRG(); const i=RG.findIndex(x=>x.id===r.dataset.rg||x.labs&&x.labs.includes(r.dataset.rg)); fRegle=i>=0?i:null; fCat=""; pTab="27"; selP=null; fpHide=true; page="pts"; render(); const v=document.getElementById("view"); if(v) v.scrollTop=0;});
   bindExp();
   document.querySelectorAll("[data-et]").forEach(b=>b.onclick=()=>{etTab=b.dataset.et;render();});
   document.querySelectorAll("[data-fx]").forEach(b=>b.onclick=()=>{({fAcad:()=>fAcad="",fType:()=>{fType="";fFil="";},fFil:()=>fFil="",fVoie:()=>fVoie="",fFam:()=>fFam="",fQ:()=>fQ=""})[b.dataset.fx](); render();});
-  document.querySelectorAll("[data-ptab]").forEach(b=>b.onclick=()=>{pTab=b.dataset.ptab;selP=null;render();});
+  document.querySelectorAll("[data-ptab]").forEach(b=>b.onclick=()=>{pTab=b.dataset.ptab;selP=null;fpHide=true;render();});
   const c2=document.getElementById("ca2");
   const at=document.getElementById("ac-t"); if(at) at.onchange=()=>{acType=at.value; const fs=D.forms.filter(f=>f.tf===acType); const m=new Map(); fs.forEach(f=>m.set(f.fl,(m.get(f.fl)||0)+1)); const ent=[...m.entries()].sort((a,b)=>b[1]-a[1]); acFil=(ent.find(([f])=>FIL2FAM[f])||ent[0])[0]; acForm=""; ctx=null; render();};
   const af=document.getElementById("ac-f"); if(af) af.onchange=()=>{acFil=af.value; acForm=""; ctx=null; render();};
@@ -1223,7 +1223,7 @@ Diagnostic : ${E(JSON.stringify({familles:Object.keys(D.acad||{}),groupes_nation
   v.querySelectorAll("select.cell").forEach(s=>s.onchange=()=>{const p=D.pts[+s.dataset.i];p.suivi=s.value;p.agent="Vous";p.date="aujourd'hui";ecrire("Points",p._rid,[[["Suivi"],s.value]]);render();});
   v.querySelectorAll("input.cell").forEach(s=>s.oninput=()=>{D.pts[+s.dataset.c].com=s.value;});
 }
-document.querySelectorAll(".left button").forEach(b=>b.onclick=()=>{page=b.dataset.p;ctx=null;fpOpen=false;fpHide=false;fRegle=null;render();});
+document.querySelectorAll(".left button").forEach(b=>b.onclick=()=>{page=b.dataset.p;ctx=null;fpOpen=false;fpHide=page==="pts";  /* points : fiche repliée à l'arrivée */fRegle=null;render();});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&fpOpen){fpOpen=false;document.querySelector(".fp.open")?.classList.remove("open");}});
 document.getElementById("btog").onclick=()=>{bOpen=!bOpen;document.getElementById("banner").classList.toggle("open",bOpen);};
 // Recherche rapide : aller à la fiche d'une formation depuis n'importe quelle page
@@ -1245,7 +1245,7 @@ document.getElementById("btog").onclick=()=>{bOpen=!bOpen;document.getElementByI
     else if(e.key==="Escape"){l.hidden=true;} });
   q.addEventListener("blur",()=>setTimeout(()=>{l.hidden=true;},150));
 })();
-const VERSION_WIDGET="01/12/2026 10:57";
+const VERSION_WIDGET="01/12/2026 11:33";
 function synEcrire(k,statut,note){
   if(k.startsWith("I:")){const ch=[];if(statut!=null)ch.push([["Relecture"],statut]);if(note!=null)ch.push([["Note de relecture","Note"],note]);ecrire("Syntheses_familles",GX.synf&&GX.synf[k.slice(2)],ch);return;}
   const g=k.slice(2), r=D.reg[g]; if(!r) return; const nat=k.startsWith("N:");
