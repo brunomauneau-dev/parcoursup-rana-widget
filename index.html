@@ -594,12 +594,16 @@ function colsExport(p,x){
   if(!L.length&&/grille|poids|%/.test(ch+" "+v)){ for(const [k,t] of Object.entries(CR)) if(v.includes(k)) L=L.concat(h(t)); if(!L.length) L=C.filter(c=>c[1].startsWith("Poids"));}
   if(/conseils/.test(ch)) L=L.concat(h("Enseignements"));
   if(/attendus/.test(ch)) L=L.concat(h("Attendu local"));
-  if(p.rid==="lm_interdite") L=L.concat(h("Prise en compte de la lettre"),h("Utilisation pour tous"),h("Description d'utilisaton"));
+  if(p.rid==="lm_interdite") L=L.concat(C.filter(c=>!/lettre de motivation|utilisaton/i.test(c[1])&&LMRE.test(c[2]||"")),h("Prise en compte de la lettre"),h("Utilisation pour tous"));
+  if(p.rid==="lm_contradiction") L=L.concat(h("Prise en compte de la lettre"),h("Utilisation pour tous"));
   return [...new Set(L)];
 }
+const LMRE=/lettre de motivation|projet (?:de formation )?motiv|\bLM\b|\bPFM\b/i;
 function celluleExport(c,p){
   let t=E(c[2]||""); const parts=String(p.passage||"").split(" | ").map(x=>x.trim()).filter(x=>x.length>3&&!/^(Essentiel|Très important|Important|Complémentaire)$/i.test(x));
-  let hit=false; parts.forEach(x=>{const e=E(x); if(t.includes(e)){t=t.split(e).join(`<mark>${e}</mark>`);hit=true;}});
+  let hit=false;
+  if(p.rid==="lm_interdite"){ t=t.replace(/lettre de motivation|projet (?:de formation )?motiv\w*|\bLM\b|\bPFM\b/gi,m=>{hit=true;return `<mark>${m}</mark>`;}); }
+  else parts.forEach(x=>{const e=E(x); if(t.includes(e)){t=t.split(e).join(`<mark>${e}</mark>`);hit=true;}});
   return {html:(t||'<span class="muted">vide</span>').replace(/\n/g,"<br>"),hit};
 }
 function blocExport(p){
@@ -729,7 +733,7 @@ function calendrier(){
   </div><span class="cd">${cd}</span></div>`;
 }
 const RLAB={scol_cv:"CV demandé ou évalué (hors apprentissage)",app_entretien:"Entretien en apprentissage",apprentissage:"Épreuves de sélection en apprentissage",conseils_courts:"Conseils très courts",
-  lm_interdite:"Lettre de motivation citée sans être lue pour tous",region_ecart:"Écart à la moyenne régionale",national_rare:"Poids rare dans les autres académies",session:"Information datée d'une session antérieure",
+  lm_interdite:"Lettre de motivation citée sans être lue pour tous",lm_contradiction:"Réponses contradictoires sur la lettre de motivation",region_ecart:"Écart à la moyenne régionale",national_rare:"Poids rare dans les autres académies",session:"Information datée d'une session antérieure",
   evol_poids:"Évolution du poids 2026 → 2027",texte_copie:"Présentation copiée d'un autre établissement",petit_poids:"Critère à poids presque nul",epreuve_grille:"Épreuve absente de la grille",
   sites_differents:"Grille différente entre sites",element_vide:"Élément évalué vide",saio_ecart:"Grille publiée différente de l'export validé"};
 function parRegle(P){
@@ -1318,7 +1322,7 @@ document.getElementById("btog").onclick=()=>{bOpen=!bOpen;document.getElementByI
     else if(e.key==="Escape"){l.hidden=true;} });
   q.addEventListener("blur",()=>setTimeout(()=>{l.hidden=true;},150));
 })();
-const VERSION_WIDGET="01/12/2026 17:13";
+const VERSION_WIDGET="02/12/2026 15:26";
 function synEcrire(k,statut,note){
   if(k.startsWith("I:")){const ch=[];if(statut!=null)ch.push([["Relecture"],statut]);if(note!=null)ch.push([["Note de relecture","Note"],note]);ecrire("Syntheses_familles",GX.synf&&GX.synf[k.slice(2)],ch);return;}
   const g=k.slice(2), r=D.reg[g]; if(!r) return; const nat=k.startsWith("N:");
