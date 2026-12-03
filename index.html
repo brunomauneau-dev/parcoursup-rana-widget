@@ -115,6 +115,7 @@ table.g.kv td{white-space:normal;max-width:none;line-height:1.4;padding:6px 8px}
 .ftabs.v3 .ftab.on{box-shadow:inset 0 3px 0 var(--green)}
 .fdos>.w{border-top-left-radius:0}
 .fdos.d26>.w{background:#fffaf0}
+details.jrn>summary{cursor:pointer;list-style:none}details.jrn>summary::-webkit-details-marker{display:none}details.jrn>summary>span::before{content:"▸ ";color:#000091}details.jrn[open]>summary>span::before{content:"▾ "}details.jrn:not([open])>summary{border-bottom:none}
 .catb{all:unset;cursor:pointer;font-size:12px;padding:3px 9px;border:1px solid var(--line);border-radius:999px;text-transform:none;letter-spacing:0;font-weight:500;color:var(--fg)}
 .catb.on{background:var(--green-soft);border-color:var(--green);color:#000091}
 .catb:focus-visible{outline:2px solid var(--green)}
@@ -366,7 +367,7 @@ const NUM = v => { const n = Number(String(v ?? "").replace(",", ".").replace("%
 const jourHeure = v => { const t = iso(v); return t ? `${t.slice(8, 10)}/${t.slice(5, 7)}/${t.slice(0, 4)}${t.length > 10 && t.slice(11, 16) !== "00:00" ? " " + t.slice(11, 16) : ""}` : ""; };
 const iso = v => { if (v == null || v === "") return ""; if (typeof v === "number") return new Date(v * 1000).toISOString().slice(0, 16).replace("T", " "); return String(v).slice(0, 16); };
 async function chargerGrist() {
-  const noms = ["Formations", "Points", "Grilles_region", "Grilles_nationales", "Champs_fiches", "Regles", "Syntheses_familles", "Historique", "Parametres", "Lignes_export", "Depots_exports"];
+  const noms = ["Formations", "Points", "Grilles_region", "Grilles_nationales", "Champs_fiches", "Regles", "Syntheses_familles", "Historique", "Parametres", "Lignes_export", "Depots_exports", "Journal"];
   const meta = await grist.docApi.fetchTable("_grist_Tables").catch(() => null);
   const metaC = await grist.docApi.fetchTable("_grist_Tables_column").catch(() => null);
   const tabIds = meta ? meta.tableId : noms;
@@ -511,6 +512,9 @@ async function chargerGrist() {
       depose: jourHeure(V("Depots_exports", i, "Déposé le", "Depose_le")).slice(0, 10), traite: V("Depots_exports", i, "Traité le", "Traite_le") || "",
       bilan: V("Depots_exports", i, "Bilan") || ""};
   }).reverse();
+  // Journal de développement (table Journal) : plus récent en haut, ordre de saisie conservé dans la journée
+  JOURNAL = (GX.tables.Journal ? GX.tables.Journal.id : []).map((rid, i) => ({rid, d: iso(V("Journal", i, "Date")).slice(0, 10), type: V("Journal", i, "Type") || "", txt: V("Journal", i, "Entrée", "Entree") || ""}))
+    .filter(x => x.d && x.txt).sort((a, b) => b.d.localeCompare(a.d) || a.rid - b.rid);
   return [{forms, pts, hist, reg, nat, acad, famGrp, jum: {}}, FI];
 }
 // Dépôt d'un export depuis le widget : pièce jointe envoyée au document, puis ligne ajoutée dans Depots_exports
@@ -875,7 +879,19 @@ function pts(){
     <div class="fdos${pTab==="26"&&TABV===2?" d26":""}">${onglets}<div class="w" style="max-height:74vh"><div class="wt"><span>Points d'attention · ${pl(P.length,"point")} · ${pl(G.length,"formation")}</span><span class="ctl">Ordre des formations : <button type="button" class="nbr${pSort.k==="e"?" r":""}" data-ps="e" title="Trier les formations par nom d'établissement (clic : A→Z, Z→A, puis priorité)">${pSort.k==="e"?(pSort.dir>0?"établissement A → Z":"établissement Z → A"):"priorité d'abord"}</button></span></div><div class="wb"><table class="g" id="tp"><thead><tr>${THP("prio","Priorité")}${THP("cat","Par rapport à")}${THP("pt","Constat")}${THP("suivi","Suivi")}</tr></thead><tbody>${corps}</tbody></table></div></div></div>
     <div class="w fp fpsticky${fpOpen?" open":""}"><div class="wt"><span>Fiche de la formation</span><button type="button" class="fpx" data-fpx aria-label="Fermer la fiche">×</button></div><div class="wb" id="wid">${widget(D.pts[selP])}</div></div></div>`;
 }
-let DEPOTS=[], depMsg="";
+let DEPOTS=[], depMsg="", JOURNAL=[];
+// Journal de développement : bloc replié en bas de l'Historique, entrées des 7 derniers jours, lien vers le journal complet
+function blocJournal(){
+  if(!JOURNAL.length) return "";
+  const der=JOURNAL[0].d, lim=new Date(new Date(der).getTime()-6*864e5).toISOString().slice(0,10), L=JOURNAL.filter(x=>x.d>=lim);
+  const fd=d=>`${d.slice(8,10)}/${d.slice(5,7)}`, TC={"Développement":"blue","Correctif":"hi","Décision":"ok","Échange":"vio","Albert":"vio"};
+  let ouvert=false; try{ouvert=localStorage.getItem("jrnOuvert")==="1";}catch(e){}
+  const lien=(GX.params&&GX.params.lienjournal)||"";
+  return `<details class="w jrn"${ouvert?" open":""}><summary class="wt"><span>Journal de développement · dernière entrée le ${fd(der)}</span>${lien?`<a class="s" href="${E(lien)}" target="_blank" rel="noopener" style="text-transform:none;letter-spacing:0;font-weight:500;color:#000091">Journal complet ↗</a>`:""}</summary>
+   <div class="wb" style="max-height:46vh"><table class="g"><thead><tr><th style="width:62px">Date</th><th style="width:120px">Type</th><th>Entrée</th></tr></thead><tbody>${L.map(x=>`<tr><td>${fd(x.d)}</td><td><span class="ch ${TC[x.type]||"grey"}">${E(x.type)}</span></td><td class="wrap2">${E(x.txt)}</td></tr>`).join("")}</tbody></table>
+   <p class="s" style="margin:6px 10px;color:var(--muted)">Entrées des 7 derniers jours${lien?" ; le journal complet est dans le Google Doc":""}.</p></div></details>`;
+}
+document.addEventListener("toggle",e=>{if(e.target.classList&&e.target.classList.contains("jrn")){try{localStorage.setItem("jrnOuvert",e.target.open?"1":"0");}catch(x){}}},true);
 function blocDepots(){
   const lim=PDATE("datedernierexport","2026-12-16"), auj=new Date().toISOString().slice(0,10), ouvert=auj<=lim, fd=d=>d?`${d.slice(8,10)}/${d.slice(5,7)}`:"";
   const L=DEPOTS.slice(0,6);
@@ -889,7 +905,7 @@ function blocDepots(){
 }
 function hist(){
   const H=filt(D.hist.map(h=>({...h,fam:(D.forms.find(f=>f.g===h.g)||{}).fam})));
-  return `${fbar()}${blocDepots()}<div class="w" style="max-height:62vh"><div class="wt">Historique des relevés · ${pl(H.length,"événement")}</div><div class="wb"><table class="g"><thead><tr><th class="rn"></th><th>Date</th><th>Code</th><th>Établissement</th><th>Académie</th><th>Événement</th><th>Détail</th></tr></thead><tbody>${H.map((h,i)=>`<tr data-g5="${h.g}" title="Ouvrir la formation"><td class="rn">${i+1}</td><td>${FD(h.d)}</td><td>${h.g}</td><td>${E(h.e)}</td><td>${h.a}</td><td>${ch(h.ev,h.ev==="Champ modifié"?"grey":"ok")}</td><td class="wrap2">${E(h.det)}</td></tr>`).join("")}</tbody></table></div></div>`;
+  return `${fbar()}${blocDepots()}<div class="w" style="max-height:62vh"><div class="wt">Historique des relevés · ${pl(H.length,"événement")}</div><div class="wb"><table class="g"><thead><tr><th class="rn"></th><th>Date</th><th>Code</th><th>Établissement</th><th>Académie</th><th>Événement</th><th>Détail</th></tr></thead><tbody>${H.map((h,i)=>`<tr data-g5="${h.g}" title="Ouvrir la formation"><td class="rn">${i+1}</td><td>${FD(h.d)}</td><td>${h.g}</td><td>${E(h.e)}</td><td>${h.a}</td><td>${ch(h.ev,h.ev==="Champ modifié"?"grey":"ok")}</td><td class="wrap2">${E(h.det)}</td></tr>`).join("")}</tbody></table></div></div>${blocJournal()}`;
 }
 
 const CATS=["Résultats scolaires","Méthodes de travail","Savoir-être","Motivation","Engagement et activités"];
@@ -1332,7 +1348,7 @@ document.getElementById("btog").onclick=()=>{bOpen=!bOpen;document.getElementByI
     else if(e.key==="Escape"){l.hidden=true;} });
   q.addEventListener("blur",()=>setTimeout(()=>{l.hidden=true;},150));
 })();
-const VERSION_WIDGET="03/12/2026 13:37";
+const VERSION_WIDGET="03/12/2026 13:52";
 function synEcrire(k,statut,note){
   if(k.startsWith("I:")){const ch=[];if(statut!=null)ch.push([["Relecture"],statut]);if(note!=null)ch.push([["Note de relecture","Note"],note]);ecrire("Syntheses_familles",GX.synf&&GX.synf[k.slice(2)],ch);return;}
   const g=k.slice(2), r=D.reg[g]; if(!r) return; const nat=k.startsWith("N:");
