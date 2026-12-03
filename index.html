@@ -257,6 +257,9 @@ table.g td.num{width:1%;white-space:nowrap}
 .cw .fld{border:1px solid var(--grid);border-radius:4px;padding:10px 12px;background:#fbfbfc;white-space:pre-wrap;overflow-wrap:anywhere}
 .cw .fld h5{margin:0 0 6px;font-size:12px;color:var(--muted);font-weight:600;white-space:normal}
 .cw mark{background:#ffd54a;color:#1b1b1b;padding:1px 2px;border-radius:2px;outline:2px solid #c0392b;outline-offset:1px}
+.psup{color:#000091;font-weight:600;cursor:pointer}.psup:hover{text-decoration:underline}
+.elia summary{cursor:pointer;color:#000091;font-weight:600;font-size:12px;margin-top:8px}
+.ai .ind{background:#fff}.ai .ind.hl{border-color:var(--green);background:var(--green-soft)}
 .cw .ai{border-left:3px solid #8a5bd0;background:#f6f1fd;padding:8px 10px;border-radius:0 4px 4px 0;font-size:12.5px}
 .chart{padding:10px 14px}
 .chart svg{width:100%;height:auto;display:block}
@@ -805,6 +808,13 @@ function ficheF(g){
    </tbody></table>
    ${navRow(g)}</div></div>`;
 }
+// Renvois de l'avis d'Albert [P1]…[P5] : appels de note comme la synthèse inter-académique ; clic → ouvre « Éléments transmis à l'IA » et allume la carte
+function renvoisSup(t){return t.replace(/\[(P[1-5](?:\s*[,;]\s*P[1-5])*)\]/g,(m,g)=>`<sup class="psup" data-ids="${g.replace(/\s/g,"")}">[${g}]</sup>`);}
+function elemsIA(p,f){const L=[["P1","Formation",`${p.e} · ${f.form||""} · académie de ${p.a}`],["P2","Constat",`${p.pt} : ${p.val||""}`],["P3","Par rapport à : "+(CATN[p.cat]||p.cat||""),p.ref||"—"],["P4","Règle appliquée",p.regle||"—"],["P5","Passage de la fiche ("+(p.champ||"")+")",(p.passage||"—").slice(0,400)]];
+  const cartes=L.map(([id,t,v])=>`<div class="ind" data-pi="${id}"><b>${id}</b> <span>${E(t)}</span><br><span class="s">${E(v)}</span></div>`).join("");
+  return `<details class="elia"><summary>Éléments transmis à l'IA (P1 à P5)</summary><div style="display:grid;gap:6px;margin-top:6px">${cartes}</div></details>`;}
+document.addEventListener("click",e=>{const x=e.target.closest(".psup"); if(!x) return; const w=x.closest(".ai"); const d=w.querySelector("details.elia"); if(d) d.open=true;
+  const ids=x.dataset.ids.split(/[,;]/); w.querySelectorAll(".ind").forEach(i=>i.classList.toggle("hl",ids.includes(i.dataset.pi))); w.querySelector(`.ind[data-pi="${ids[0]}"]`)?.scrollIntoView({block:"nearest",behavior:"smooth"});});
 function widget(p){
   if(!p) return '<p class="empty">Sélectionnez un point d\'attention.</p>';
   const i=D.pts.indexOf(p), f=D.forms.find(x=>x.g===p.g)||{};
@@ -824,7 +834,7 @@ function widget(p){
       </tbody></table>
       <div class="sv"><span class="s" style="font-weight:600;color:var(--fg)">Suivi</span>${suiviSel(p,i)}${p.date?`<span class="s" style="color:var(--muted)">modifié le ${E(p.date)}${p.agent?" par "+E(p.agent):""}</span>`:""}</div>
     </div>
-    ${p.avis?`<div class="ai"><strong>${p.avisDemo?"Exemple d'avis (démonstration)":"Avis de l'IA"}</strong> · ${E(p.avis)}${p.avisDemo?`<div style="font-size:11px;color:var(--muted);margin-top:4px">Rédigé pour la démonstration à partir des données du point : Albert n'est pas encore branché.</div>`:""}</div>`
+    ${p.avis?`<div class="ai"><strong>${p.avisDemo?"Exemple d'avis (démonstration)":"Avis de l'IA"}</strong> · ${renvoisSup(E(p.avis))}${p.avisDemo?`<div style="font-size:11px;color:var(--muted);margin-top:4px">Rédigé pour la démonstration à partir des données du point : Albert n'est pas encore branché.</div>`:""}${elemsIA(p,f)}</div>`
       :`<div class="s" style="color:var(--muted)">Avis d'Albert : pas encore rédigé</div>`}
     ${p.absent?'<div class="s">Ce critère vaut 0 % : il n’apparaît pas dans la grille de la fiche.</div>':""}
     ${c?`<div class="fld"><h5>${E(c.champ.replace(/^Détail de la grille > /,"Détail de la grille › "))}</h5>${v}</div>`:""}
@@ -1322,7 +1332,7 @@ document.getElementById("btog").onclick=()=>{bOpen=!bOpen;document.getElementByI
     else if(e.key==="Escape"){l.hidden=true;} });
   q.addEventListener("blur",()=>setTimeout(()=>{l.hidden=true;},150));
 })();
-const VERSION_WIDGET="03/12/2026 11:34";
+const VERSION_WIDGET="03/12/2026 13:37";
 function synEcrire(k,statut,note){
   if(k.startsWith("I:")){const ch=[];if(statut!=null)ch.push([["Relecture"],statut]);if(note!=null)ch.push([["Note de relecture","Note"],note]);ecrire("Syntheses_familles",GX.synf&&GX.synf[k.slice(2)],ch);return;}
   const g=k.slice(2), r=D.reg[g]; if(!r) return; const nat=k.startsWith("N:");
