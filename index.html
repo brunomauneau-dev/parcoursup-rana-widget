@@ -120,6 +120,8 @@ details.jrn>summary{cursor:pointer;list-style:none}details.jrn>summary::-webkit-
 .cfm{position:absolute;top:100%;left:0;z-index:30;min-width:240px;max-width:380px;background:#fff;border:1px solid var(--line);border-radius:4px;box-shadow:0 6px 18px rgba(0,0,18,.16);font-weight:400;text-transform:none;letter-spacing:0;white-space:normal}
 .cfh{display:flex;justify-content:space-between;gap:10px;padding:7px 10px;border-bottom:1px solid var(--grid);font-size:12px}.cfh button{all:unset;cursor:pointer;color:#000091}.cfh button:hover{text-decoration:underline}
 .cfl{max-height:300px;overflow:auto;padding:4px 0}.cfl label{display:flex;align-items:flex-start;gap:7px;padding:4px 10px;font-size:12.5px;cursor:pointer}.cfl label:hover{background:#f5f5fe}.cfl input{margin-top:2px;accent-color:#000091}.cfl span{flex:1}.cfl i{font-style:normal;color:var(--muted);font-size:11.5px}
+.chgb{all:unset;cursor:pointer;margin-top:4px;font-size:12px;color:#000091;font-weight:500;border:1px solid #c1c1fb;border-radius:3px;padding:1px 7px;background:#f5f5fe}.chgb:hover{background:#e3e3fd}
+.chgt{table-layout:fixed;width:100%}.chgt th{width:190px;vertical-align:top}.chgt td.dif{white-space:pre-wrap;line-height:1.55}.expw ins,.chgt ins{background:#d8f3dc;color:#0b5d1e;text-decoration:none;border-radius:2px}.expw del,.chgt del{background:#fde2e1;color:#9b1c13;text-decoration:line-through;border-radius:2px}
 .catb{all:unset;cursor:pointer;font-size:12px;padding:3px 9px;border:1px solid var(--line);border-radius:999px;text-transform:none;letter-spacing:0;font-weight:500;color:var(--fg)}
 .catb.on{background:var(--green-soft);border-color:var(--green);color:#000091}
 .catb:focus-visible{outline:2px solid var(--green)}
@@ -428,7 +430,8 @@ async function chargerGrist() {
     const f = formDe("Historique", i); if (!f) return; const dt = iso(V("Historique", i, "Date"));
     const ev = V("Historique", i, "Événement", "Evenement") || "";
     if (ev === "Champ modifié") f.nmod++;
-    hist.push({_dt: dt, d: dt ? dt.slice(8, 10) + "/" + dt.slice(5, 7) : "", g: f.g, e: f.e, a: f.a, ev, det: V("Historique", i, "Détail", "Detail") || V("Historique", i, "Champ") || "", tf: f.tf, fl: f.fl});
+    hist.push({_dt: dt, d: dt ? dt.slice(8, 10) + "/" + dt.slice(5, 7) : "", g: f.g, e: f.e, a: f.a, ev, det: V("Historique", i, "Détail", "Detail") || V("Historique", i, "Champ") || "", tf: f.tf, fl: f.fl,
+      chg: (() => { try { return JSON.parse(V("Historique", i, "Changements") || "null"); } catch (e) { return null; } })()});
   });
   hist.sort((x, y) => y._dt.localeCompare(x._dt));
   // Comparaison régionale
@@ -922,9 +925,30 @@ function blocDepots(){
     <div class="depl">${L.length?`<table class="g"><thead><tr><th>Déposé le</th><th>Par</th><th>Traitement</th><th>Bilan</th></tr></thead><tbody>${L.map(d=>`<tr><td>${E(d.depose?d.depose.slice(0,5):"—")}</td><td>${E(d.par||"—")}</td><td>${d.traite?`<span class="ch ok">traité le ${E(d.traite)}</span>`:d.fichier?'<span class="ch blue">en attente (dans l\'heure)</span>':'<span class="ch grey">sans fichier</span>'}</td><td class="wrap2">${d.nom?`<span class="s" style="color:var(--muted)">${E(d.nom)}</span><br>`:""}${/illisible|non traité/i.test(d.bilan)?`<span class="ch hi">${E(d.bilan)}</span>`:E(d.bilan||"—")}</td></tr>`).join("")}</tbody></table>`:'<p class="empty">Aucun dépôt pour l\'instant.</p>'}</div>
    </div></div>`;
 }
+// Comparaison avant / après d'une modification (mots ajoutés en vert, retirés barrés en rouge)
+function diffMots(a,b){
+  const A=(a||"").split(/(\s+)/), B=(b||"").split(/(\s+)/), n=A.length, m=B.length;
+  if(n*m>4e6) return `<del>${E(a)}</del> <ins>${E(b)}</ins>`;
+  const L=Array.from({length:n+1},()=>new Uint16Array(m+1));
+  for(let i=n-1;i>=0;i--) for(let j=m-1;j>=0;j--) L[i][j]=A[i]===B[j]?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
+  let i=0,j=0,o="",bd="",bi="";const flush=()=>{if(bd.trim())o+=`<del>${E(bd)}</del>${bi.trim()?" ":""}`;else o+=E(bd);if(bi.trim())o+=`<ins>${E(bi)}</ins>`;else o+=E(bi);bd="";bi="";};
+  while(i<n&&j<m){ if(A[i]===B[j]){flush();o+=E(A[i]);i++;j++;} else if(L[i+1][j]>=L[i][j+1]) bd+=A[i++]; else bi+=B[j++]; }
+  while(i<n) bd+=A[i++]; while(j<m) bi+=B[j++]; flush(); return o;
+}
+function fenetreChangements(h){
+  const f=D.forms.find(y=>y.g===h.g)||{};
+  const rows=h.chg.map(([r,a,b])=>`<tr><th>${E(r)}</th><td class="dif">${(a||"").length<=40&&(b||"").length<=40?`<del>${E(a||"vide")}</del> → <ins>${E(b||"vide")}</ins>`:diffMots(a,b)}</td></tr>`).join("");
+  const m=document.createElement("div"); m.className="expm"; m.setAttribute("role","dialog"); m.setAttribute("aria-modal","true");
+  m.innerHTML=`<div class="expw"><div class="exphd"><b>${E(h.ev)} · formation ${h.g}</b><span class="exptag">${FD(h.d)}</span><button type="button" class="fpx" aria-label="Fermer">×</button></div>
+   <div class="s" style="padding:0 14px 8px;color:var(--muted);border-bottom:1px solid var(--line)">${E(f.e||h.e||"")} · ${E(f.form||"")} — <ins>ajouté</ins> · <del>retiré</del> · rubriques modifiées seulement</div><div class="wb"><table class="g expt chgt"><tbody>${rows}</tbody></table></div></div>`;
+  const fermer=()=>m.remove(); m.onclick=e=>{if(e.target===m||e.target.closest(".fpx"))fermer();};
+  document.addEventListener("keydown",function k(e){if(e.key==="Escape"){fermer();document.removeEventListener("keydown",k);}});
+  document.body.appendChild(m);
+}
+let HISTV=[];
 function hist(){
-  const H=filt(D.hist.map(h=>({...h,fam:(D.forms.find(f=>f.g===h.g)||{}).fam})));
-  return `${fbar()}${blocDepots()}<div class="w" style="max-height:62vh"><div class="wt">Historique des relevés · ${pl(H.length,"événement")}</div><div class="wb"><table class="g"><thead><tr><th class="rn"></th><th>Date</th><th>Code</th><th>Établissement</th><th>Académie</th><th>Événement</th><th>Détail</th></tr></thead><tbody>${H.map((h,i)=>`<tr data-g5="${h.g}" title="Ouvrir la formation"><td class="rn">${i+1}</td><td>${FD(h.d)}</td><td>${h.g}</td><td>${E(h.e)}</td><td>${h.a}</td><td>${ch(h.ev,h.ev==="Champ modifié"?"grey":/^Paramétrage modifié/.test(h.ev)?"blue":/^Retirée/.test(h.ev)?"hi":"ok")}</td><td class="wrap2">${E(h.det)}</td></tr>`).join("")}</tbody></table></div></div>${blocJournal()}`;
+  const H=filt(D.hist.map(h=>({...h,fam:(D.forms.find(f=>f.g===h.g)||{}).fam}))); HISTV=H;
+  return `${fbar()}${blocDepots()}<div class="w" style="max-height:62vh"><div class="wt">Historique des relevés · ${pl(H.length,"événement")}</div><div class="wb"><table class="g"><thead><tr><th class="rn"></th><th>Date</th><th>Code</th><th>Établissement</th><th>Académie</th><th>Événement</th><th>Détail</th></tr></thead><tbody>${H.map((h,i)=>`<tr data-g5="${h.g}" title="Ouvrir la formation"><td class="rn">${i+1}</td><td>${FD(h.d)}</td><td>${h.g}</td><td>${E(h.e)}</td><td>${h.a}</td><td>${ch(h.ev,h.ev==="Champ modifié"?"grey":/^Paramétrage modifié/.test(h.ev)?"blue":/^Retirée/.test(h.ev)?"hi":"ok")}</td><td class="wrap2">${E(h.det)}${h.chg&&h.chg.length?`<div><button type="button" class="chgb" data-chg="${i}">Voir les changements</button></div>`:""}</td></tr>`).join("")}</tbody></table></div></div>${blocJournal()}`;
 }
 
 const CATS=["Résultats scolaires","Méthodes de travail","Savoir-être","Motivation","Engagement et activités"];
@@ -1300,6 +1324,7 @@ Diagnostic : ${E(JSON.stringify({familles:Object.keys(D.acad||{}),groupes_nation
   bindFilters();
   v.querySelectorAll(".rtab").forEach(b=>b.onclick=()=>{if(b.dataset.all){regAll=true;}else{regAll=false;regC=b.dataset.c;}render();});
   v.querySelectorAll(".ctab:not(.rtab)").forEach(b=>b.onclick=()=>{if(b.dataset.all){acView="all";}else{acView="crit";critA=b.dataset.c;}render();});
+  v.querySelectorAll("[data-chg]").forEach(b=>b.onclick=e=>{e.stopPropagation(); const h=HISTV[+b.dataset.chg]; if(h&&h.chg) fenetreChangements(h);});
   v.querySelectorAll("tr[data-g5]").forEach(r=>r.onclick=()=>{fAcad="";fType="";fFil="";fVoie="";fFam="";fQ="";selF=r.dataset.g5;page="forms";render();
     document.getElementById("view").scrollTop=0; document.querySelector("#tf tr.on")?.scrollIntoView({block:"center"});});
   v.querySelectorAll(".rg-act").forEach(x=>x.onchange=()=>{const r=RG[+x.dataset.i];r.actif=x.checked;ecrire("Regles",r._rid,[[["Statut"],x.checked?(r.statut||"Active"):"Désactivée"]]);render();});
@@ -1380,7 +1405,7 @@ document.getElementById("btog").onclick=()=>{bOpen=!bOpen;document.getElementByI
     else if(e.key==="Escape"){l.hidden=true;} });
   q.addEventListener("blur",()=>setTimeout(()=>{l.hidden=true;},150));
 })();
-const VERSION_WIDGET="04/12/2026 15:43";
+const VERSION_WIDGET="04/12/2026 15:55";
 function synEcrire(k,statut,note){
   if(k.startsWith("I:")){const ch=[];if(statut!=null)ch.push([["Relecture"],statut]);if(note!=null)ch.push([["Note de relecture","Note"],note]);ecrire("Syntheses_familles",GX.synf&&GX.synf[k.slice(2)],ch);return;}
   const g=k.slice(2), r=D.reg[g]; if(!r) return; const nat=k.startsWith("N:");
