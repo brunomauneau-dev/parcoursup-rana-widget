@@ -116,6 +116,10 @@ table.g.kv td{white-space:normal;max-width:none;line-height:1.4;padding:6px 8px}
 .fdos>.w{border-top-left-radius:0}
 .fdos.d26>.w{background:#fffaf0}
 details.jrn>summary{cursor:pointer;list-style:none}details.jrn>summary::-webkit-details-marker{display:none}details.jrn>summary>span::before{content:"▸ ";color:#000091}details.jrn[open]>summary>span::before{content:"▾ "}details.jrn:not([open])>summary{border-bottom:none}
+.cfth{position:relative}.cfb{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:5px;font-weight:inherit}.cfb svg{color:#b3b3c0}.cfb:hover svg,.cfth.on .cfb svg{color:#000091}.cfth.on .cfb{color:#000091}
+.cfm{position:absolute;top:100%;left:0;z-index:30;min-width:240px;max-width:380px;background:#fff;border:1px solid var(--line);border-radius:4px;box-shadow:0 6px 18px rgba(0,0,18,.16);font-weight:400;text-transform:none;letter-spacing:0;white-space:normal}
+.cfh{display:flex;justify-content:space-between;gap:10px;padding:7px 10px;border-bottom:1px solid var(--grid);font-size:12px}.cfh button{all:unset;cursor:pointer;color:#000091}.cfh button:hover{text-decoration:underline}
+.cfl{max-height:300px;overflow:auto;padding:4px 0}.cfl label{display:flex;align-items:flex-start;gap:7px;padding:4px 10px;font-size:12.5px;cursor:pointer}.cfl label:hover{background:#f5f5fe}.cfl input{margin-top:2px;accent-color:#000091}.cfl span{flex:1}.cfl i{font-style:normal;color:var(--muted);font-size:11.5px}
 .catb{all:unset;cursor:pointer;font-size:12px;padding:3px 9px;border:1px solid var(--line);border-radius:999px;text-transform:none;letter-spacing:0;font-weight:500;color:var(--fg)}
 .catb.on{background:var(--green-soft);border-color:var(--green);color:#000091}
 .catb:focus-visible{outline:2px solid var(--green)}
@@ -564,7 +568,7 @@ function suiviSel(p,i){return `<select class="cell" data-i="${i}" aria-label="St
 let pTab=null; const TABV=window.TABV||2;
 // Points hérités des fiches 2026 (anticipation) / points 2027 (export validé ou fiche publiée) : le cœur du travail est 2027
 const IS26=p=>String(p.session||"")==="2026";
-let fType="", fFil="", fVoie="", fQ="", fCat="", ctx=null, fSort={k:null,dir:1}, pSort={k:null,dir:1};
+let fType="", fFil="", fVoie="", fQ="", fCats=null, CF={prio:null,regle:null,suivi:null}, cfOpen=null, ctx=null, fSort={k:null,dir:1}, pSort={k:null,dir:1};
 function goFromPoint(i,dest){
   const p=D.pts[i]; ctx={pi:i,g:p.g,e:p.e,a:p.a,fam:p.fam,ref:p.ref,cat:p.cat,voie:(D.forms.find(f=>f.g===p.g)||{}).voie};
   if(dest==="acad"){ famA=p.fam; const ff=D.forms.find(f=>f.g===p.g); if(ff){acType=ff.tf; acFil=ff.fl; acForm=D.reg[p.g]?p.g:"";} const m=(p.val||"").match(/^(.+?) : \d+ %/); if(m&&CATS.includes(m[1])) critA=m[1]; page="acad"; }
@@ -643,8 +647,9 @@ const pl=(n,s1,s2)=>`${nbF(n)} ${n>1?(s2||s1+"s"):s1}`;
 function srcTxt(s){ if(!EN_GRIST()) return s; return /d[ée]mo/i.test(MODE())?"Rédigée par Claude pour la démonstration, à partir des seuls indicateurs ci-contre. En production, Albert la rédigera après chaque relevé.":"Rédigée à partir des seuls indicateurs ci-contre : à relire et valider ici."; }
 // Barre de filtres commune à toutes les pages
 function fbar(extra){
-  const nAct=[fAcad,fType,fFil,fVoie,fFam,fQ].filter(Boolean).length;
-  const chips=[["fAcad",fAcad],["fType",fType],["fFil",fFil],["fVoie",fVoie],["fFam",fFam==="—"?"Ministère non connu":fFam],["fQ",fQ&&`« ${fQ} »`]].filter(x=>x[1]).map(([k,v])=>`<button type="button" class="fchip" data-fx="${k}" title="Retirer ce filtre">${E(v)} ✕</button>`).join("");
+  const nCF=page==="pts"?cfNb():0, nAct=[fAcad,fType,fFil,fVoie,fFam,fQ].filter(Boolean).length+nCF;
+  const chips=[["fAcad",fAcad],["fType",fType],["fFil",fFil],["fVoie",fVoie],["fFam",fFam==="—"?"Ministère non connu":fFam],["fQ",fQ&&`« ${fQ} »`]].filter(x=>x[1]).map(([k,v])=>`<button type="button" class="fchip" data-fx="${k}" title="Retirer ce filtre">${E(v)} ✕</button>`).join("")
+    +(nCF?Object.keys(CFK).filter(k=>cfGet(k)).map(k=>{const v=[...cfGet(k)].map(CFK[k].lab);return `<button type="button" class="fchip" data-cfx="${k}" title="Retirer ce filtre">${CFK[k].l} : ${E(v.length>2?v.slice(0,2).join(", ")+" +"+(v.length-2):v.join(", ")||"aucun")} ✕</button>`;}).join(""):"");
   return `<div class="w fbar"><div class="wt"><span>Filtrer</span>${filters()}${nAct?`<button type="button" class="clr" id="fclr">✕ Effacer les filtres (${nAct})</button>`:""}</div>${nAct?`<div class="fchips"><span class="s" style="color:var(--muted)">Filtré sur :</span>${chips}</div>`:""}${extra||""}</div>`;
 }
 // Points produits par une règle (clé technique en production, libellés dans la maquette)
@@ -845,6 +850,20 @@ function widget(p){
     ${blocExport(p)}
     ${navRow(p.g,i)}</div>`;
 }
+// Filtres par colonne du tableau des points (cases à cocher) : priorité, par rapport à, constat (par règle), suivi
+const CFK={prio:{l:"Priorité",v:p=>p.prio,lab:k=>PR[k]?PR[k][0]:k,ord:["hi","mid","lo"]},
+  cat:{l:"Par rapport à",v:p=>p.cat,lab:k=>k==="F"?"Évolution 2026 → 2027":CATN[k]||k},
+  regle:{l:"Constat",v:p=>p.rid?(RLAB[p.rid]||p.rid):p.pt,lab:k=>k},
+  suivi:{l:"Suivi",v:p=>p.suivi||"À voir",lab:k=>k,ord:["À voir","Échange à prévoir","Échange en cours","Clos"]}};
+const cfGet=k=>k==="cat"?fCats:CF[k], cfSet=(k,v)=>{if(k==="cat") fCats=v; else CF[k]=v;};
+const cfOK=(p,sauf)=>Object.keys(CFK).every(k=>k===sauf||!cfGet(k)||cfGet(k).has(CFK[k].v(p)));
+const cfNb=()=>Object.keys(CFK).filter(k=>cfGet(k)).length;
+function cfMenu(k,L){
+  const c={}; L.filter(p=>cfOK(p,k)).forEach(p=>{const v=CFK[k].v(p); c[v]=(c[v]||0)+1;});
+  const sel=cfGet(k), o=CFK[k].ord, vals=Object.keys(c).sort((a,b)=>o?((o.indexOf(a)+1||99)-(o.indexOf(b)+1||99)):c[b]-c[a]||CFK[k].lab(a).localeCompare(CFK[k].lab(b),"fr"));
+  return `<div class="cfm" data-cfm="${k}"><div class="cfh"><b>${CFK[k].l}</b><span><button type="button" data-cfall="${k}">Tout</button> · <button type="button" data-cfnone="${k}">Aucun</button></span></div>
+   <div class="cfl">${vals.map(v=>`<label><input type="checkbox" data-cfk="${k}" value="${E(v)}"${!sel||sel.has(v)?" checked":""}><span>${E(CFK[k].lab(v))}</span><i>${c[v]}</i></label>`).join("")||'<p class="s">Aucune valeur</p>'}</div></div>`;
+}
 function pts(){
   const PRK={hi:0,mid:1,lo:2}, SUK={"À voir":0,"Échange à prévoir":1,"Échange en cours":2,"Clos":3};
   const defP=(a,b)=>PRK[a.p.prio]-PRK[b.p.prio]||a.p.e.localeCompare(b.p.e,"fr");
@@ -862,9 +881,9 @@ function pts(){
   const voir=L=>L.filter(p=>p.suivi==="À voir").length;
   const tabs=TABV===3?[["all","Tous les points",base0,""],["27","2027",L27,""],["26","Hérités de 2026",L26,""]]
     :[["27","Points 2027",L27,"paramétrage validé (export) ou fiche publiée"],["26","Hérités de 2026",L26,"anticipation : fiche 2027 pas encore disponible"]];
-  const onglets=`<div class="ftabs v${TABV}" role="tablist">${tabs.map(([k,l,L0,sub])=>{const L=L0.filter(p=>!fCat||p.cat===fCat);return `<button type="button" role="tab" class="ftab${pTab===k?" on":""}" data-ptab="${k}" aria-selected="${pTab===k}"><span>${l}<span class="n">${nbF(L.length)}</span></span>${TABV===2?`<small>${sub} · ${nbF(voir(L))} à voir</small>`:""}</button>`}).join("")}</div>`;  // le compteur de chaque dossier suit tous les filtres, y compris « Par rapport à »
-  const P=base.filter(p=>!fCat||p.cat===fCat).map(p=>({p,i:D.pts.indexOf(p)})).sort(pSort.k?(a,b)=>pSort.dir*PK[pSort.k](a,b)||defP(a,b):defP);
-  const THP=(k,l)=>`<th class="fsort${pSort.k===k?" sorted":""}" data-ps="${k}" title="Trier (clic : croissant, décroissant, puis tri par défaut)">${l}${pSort.k===k?(pSort.dir>0?" ↑":" ↓"):""}</th>`;
+  const onglets=`<div class="ftabs v${TABV}" role="tablist">${tabs.map(([k,l,L0,sub])=>{const L=L0.filter(p=>cfOK(p));return `<button type="button" role="tab" class="ftab${pTab===k?" on":""}" data-ptab="${k}" aria-selected="${pTab===k}"><span>${l}<span class="n">${nbF(L.length)}</span></span>${TABV===2?`<small>${sub} · ${nbF(voir(L))} à voir</small>`:""}</button>`}).join("")}</div>`;  // le compteur de chaque dossier suit tous les filtres, y compris « Par rapport à »
+  const P=base.filter(p=>cfOK(p)).map(p=>({p,i:D.pts.indexOf(p)})).sort(pSort.k?(a,b)=>pSort.dir*PK[pSort.k](a,b)||defP(a,b):defP);
+  const THP=(k,l)=>`<th class="cfth${cfGet(k)?" on":""}"><button type="button" class="cfb" data-cf="${k}" title="Filtrer sur cette colonne" aria-expanded="${cfOpen===k}">${l} <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M0 1h10L6 5.5V10L4 9V5.5z" fill="currentColor"/></svg></button>${cfOpen===k?cfMenu(k,base):""}</th>`;
   if(selP==null||!P.find(x=>x.i===selP)) selP=P[0]?.i;
   // regroupement par formation, dans l'ordre du tri choisi
   const G=[], gi=new Map();
@@ -873,10 +892,10 @@ function pts(){
   const ligne=({p,i})=>`<tr class="ptr${i===selP&&!fpHide?" on":""}" data-pt="${i}"><td>${prioC(p.prio)}</td><td>${catShort(p.cat)}</td><td class="wrap2" style="min-width:200px">${E(p.pt)}</td><td>${suiviSel(p,i)}${p.date?`<div style="font-size:11px;color:var(--muted);white-space:normal">${E(p.date)}${p.agent?" · "+E(p.agent):""}</div>`:""}${p.corrige?`<div style="font-size:11px;color:#000091;font-weight:600;white-space:normal">Plus constaté depuis le ${E(p.corrige)}</div>`:""}</td></tr>`;
   const corps=G.map(L=>{const p=L[0].p; return `<tr class="grp" data-pt="${L[0].i}"><td colspan="4"><b>${E(p.e)}</b> <span class="s" style="color:var(--muted)">· ${p.g} · ${p.a}${fl(p.g)?" · "+E(fl(p.g)):""}</span><span class="nbp">${pl(L.length,"point")}</span></td></tr>${L.map(ligne).join("")}`;}).join("");
   const chipR=fRegle!=null&&RG[fRegle]?`<span style="display:inline-flex;gap:6px;align-items:center;font-size:12px;padding:2px 8px;border:1px solid var(--green);border-radius:10px;color:#000091;text-transform:none;letter-spacing:0;font-weight:500">Règle : ${E(RG[fRegle].nom.slice(0,70))}${RG[fRegle].nom.length>70?"…":""}<button type="button" class="fpx" style="display:inline;font-size:14px" id="clrRegle" aria-label="Retirer le filtre par règle">×</button></span>`:"";
-  const pills=`<div class="wt" style="border-bottom:none;justify-content:flex-start;gap:6px;flex-wrap:wrap"><span>Par rapport à</span>${["",...Object.keys(CATN)].map(k=>`<button type="button" class="catb${fCat===k?" on":""}" data-k="${k}">${k?catChip(k):"Tous"} <span style="color:var(--muted)">${k?base.filter(p=>p.cat===k).length:base.length}</span></button>`).join("")}${chipR}</div>`;
+  const pills=`<div class="wt" style="border-bottom:none;justify-content:flex-start;gap:6px;flex-wrap:wrap"><span>Par rapport à</span>${["",...Object.keys(CATN)].map(k=>`<button type="button" class="catb${(k?fCats&&fCats.size===1&&fCats.has(k):!fCats)?" on":""}" data-k="${k}">${k?catChip(k):"Tous"} <span style="color:var(--muted)">${k?base.filter(p=>p.cat===k&&cfOK(p,"cat")).length:base.filter(p=>cfOK(p,"cat")).length}</span></button>`).join("")}${chipR}</div>`;
   return `${fbar(pills)}
   <div class="split fsplit${fpHide?" sansfp":""}" style="grid-template-columns:minmax(0,2.2fr) minmax(0,1fr);align-items:start">
-    <div class="fdos${pTab==="26"&&TABV===2?" d26":""}">${onglets}<div class="w" style="max-height:74vh"><div class="wt"><span>Points d'attention · ${pl(P.length,"point")} · ${pl(G.length,"formation")}</span><span class="ctl">Ordre des formations : <button type="button" class="nbr${pSort.k==="e"?" r":""}" data-ps="e" title="Trier les formations par nom d'établissement (clic : A→Z, Z→A, puis priorité)">${pSort.k==="e"?(pSort.dir>0?"établissement A → Z":"établissement Z → A"):"priorité d'abord"}</button></span></div><div class="wb"><table class="g" id="tp"><thead><tr>${THP("prio","Priorité")}${THP("cat","Par rapport à")}${THP("pt","Constat")}${THP("suivi","Suivi")}</tr></thead><tbody>${corps}</tbody></table></div></div></div>
+    <div class="fdos${pTab==="26"&&TABV===2?" d26":""}">${onglets}<div class="w" style="max-height:74vh"><div class="wt"><span>Points d'attention · ${pl(P.length,"point")} · ${pl(G.length,"formation")}</span><span class="ctl">Ordre des formations : <button type="button" class="nbr${pSort.k==="e"?" r":""}" data-ps="e" title="Trier les formations par nom d'établissement (clic : A→Z, Z→A, puis priorité)">${pSort.k==="e"?(pSort.dir>0?"établissement A → Z":"établissement Z → A"):"priorité d'abord"}</button></span></div><div class="wb"><table class="g" id="tp"><thead><tr>${THP("prio","Priorité")}${THP("cat","Par rapport à")}${THP("regle","Constat")}${THP("suivi","Suivi")}</tr></thead><tbody>${corps}</tbody></table></div></div></div>
     <div class="w fp fpsticky${fpOpen?" open":""}"><div class="wt"><span>Fiche de la formation</span><button type="button" class="fpx" data-fpx aria-label="Fermer la fiche">×</button></div><div class="wb" id="wid">${widget(D.pts[selP])}</div></div></div>`;
 }
 let DEPOTS=[], depMsg="", JOURNAL=[];
@@ -1227,7 +1246,7 @@ function bindNav(root){
   root.querySelectorAll("button.navb[data-nav]").forEach(b=>b.onclick=()=>{
     const g=b.dataset.g, d=b.dataset.nav;
     if(b.dataset.pt!=null){goFromPoint(+b.dataset.pt,d);return;}
-    fAcad="";fType="";fFil="";fVoie="";fFam="";fQ="";fCat=""; ctx=null;
+    fAcad="";fType="";fFil="";fVoie="";fFam="";fQ="";fCats=null; ctx=null;
     if(d==="pts"){fQ=g; selP=null; page="pts";}
     else if(d==="reg"){selF=g; page="forms";}
     else {const f=D.forms.find(x=>x.g===g); famA=f.fam; acType=f.tf; acFil=f.fl; acForm=g; acView="crit"; page="acad";}
@@ -1263,6 +1282,8 @@ function redimensionnable(root){
     });
   });
 }
+document.addEventListener("click",e=>{if(cfOpen&&!e.target.closest(".cfm,.cfb")){cfOpen=null;render();}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&cfOpen){cfOpen=null;render();}});
 function render(){
   const v=document.getElementById("view");
   try{ v.innerHTML=PAGES[page][1](); }
@@ -1290,9 +1311,9 @@ Diagnostic : ${E(JSON.stringify({familles:Object.keys(D.acad||{}),groupes_nation
   const nf=document.getElementById("nr-force"); if(nf) nf.onclick=()=>add("ia","En essai");
   const na=document.getElementById("nr-admin"); if(na) na.onclick=()=>add("admin","Demandée");
   const nr=document.getElementById("nr-retour"); if(nr) nr.onclick=()=>{triRes=null;render();};
-  v.querySelectorAll(".navb[data-back]").forEach(b=>b.onclick=()=>{selP=+b.dataset.back; const p=D.pts[selP]; fCat=""; page="pts"; ctx=null; render();});
-  document.querySelectorAll(".catb").forEach(b=>b.onclick=()=>{fCat=b.dataset.k;render();});
-  document.querySelectorAll("tr[data-rg]").forEach(r=>r.onclick=()=>{initRG(); const i=RG.findIndex(x=>x.id===r.dataset.rg||x.labs&&x.labs.includes(r.dataset.rg)); fRegle=i>=0?i:null; fCat=""; pTab="27"; selP=null; fpHide=true; page="pts"; render(); const v=document.getElementById("view"); if(v) v.scrollTop=0;});
+  v.querySelectorAll(".navb[data-back]").forEach(b=>b.onclick=()=>{selP=+b.dataset.back; const p=D.pts[selP]; fCats=null; page="pts"; ctx=null; render();});
+  document.querySelectorAll(".catb").forEach(b=>b.onclick=()=>{fCats=b.dataset.k?new Set([b.dataset.k]):null;render();});
+  document.querySelectorAll("tr[data-rg]").forEach(r=>r.onclick=()=>{initRG(); const i=RG.findIndex(x=>x.id===r.dataset.rg||x.labs&&x.labs.includes(r.dataset.rg)); fRegle=i>=0?i:null; fCats=null; pTab="27"; selP=null; fpHide=true; page="pts"; render(); const v=document.getElementById("view"); if(v) v.scrollTop=0;});
   bindExp();
   const dfi=document.getElementById("depf"); if(dfi) dfi.onchange=async()=>{const f=dfi.files[0]; if(!f) return; depMsg=`Envoi de « ${E(f.name)} »…`; render();
     try{ await deposerExport(f); depMsg=`« ${E(f.name)} » déposé : traité dans l'heure (ou tout de suite via « Run workflow » sur GitHub). Cliquez ensuite sur Actualiser.`; await demarrer(); }
@@ -1313,9 +1334,15 @@ Diagnostic : ${E(JSON.stringify({familles:Object.keys(D.acad||{}),groupes_nation
   document.querySelectorAll(".syn sup").forEach(x=>x.onclick=()=>{const ids=(x.textContent.match(/[IJRN]\d/g)||[]);document.querySelectorAll(".ind").forEach(i=>i.classList.toggle("hl",ids.includes(i.id.slice(4))));});
   v.querySelectorAll("#tf tr[data-g]").forEach(r=>r.onclick=()=>{selF=r.dataset.g;fpOpen=true;fpHide=false;const sc=r.closest(".wb")?.scrollTop;render();const w=document.querySelector("#tf")?.closest(".wb");if(w&&sc!=null)w.scrollTop=sc;});
   v.querySelectorAll("[data-fpx]").forEach(b=>b.onclick=e=>{e.stopPropagation();fpOpen=false;fpHide=true;b.closest(".fp")?.classList.remove("open");b.closest(".fsplit")?.classList.add("sansfp");});
-  const fc=document.getElementById("fclr"); if(fc) fc.onclick=()=>{fAcad="";fType="";fFil="";fVoie="";fFam="";fQ="";render();};
+  const fc=document.getElementById("fclr"); if(fc) fc.onclick=()=>{fAcad="";fType="";fFil="";fVoie="";fFam="";fQ="";if(page==="pts"){CF={prio:null,regle:null,suivi:null};fCats=null;}render();};
+  document.querySelectorAll("[data-cfx]").forEach(b=>b.onclick=()=>{cfSet(b.dataset.cfx,null);render();});
+  document.querySelectorAll("[data-cf]").forEach(b=>b.onclick=e=>{e.stopPropagation();cfOpen=cfOpen===b.dataset.cf?null:b.dataset.cf;render();});
+  document.querySelectorAll(".cfm").forEach(m=>m.onclick=e=>e.stopPropagation());
+  document.querySelectorAll("[data-cfk]").forEach(x=>x.onchange=()=>{const k=x.dataset.cfk,boxes=[...document.querySelectorAll(`[data-cfk="${k}"]`)],on=boxes.filter(b=>b.checked).map(b=>b.value);cfSet(k,on.length===boxes.length?null:new Set(on));selP=null;render();});
+  document.querySelectorAll("[data-cfall]").forEach(b=>b.onclick=()=>{cfSet(b.dataset.cfall,null);render();});
+  document.querySelectorAll("[data-cfnone]").forEach(b=>b.onclick=()=>{cfSet(b.dataset.cfnone,new Set());render();});
   const cr=document.getElementById("clrRegle"); if(cr) cr.onclick=()=>{fRegle=null;render();};
-  v.querySelectorAll("[data-rf]").forEach(b=>b.onclick=()=>{fRegle=+b.dataset.rf;fCat="";selP=null;page="pts";render();document.getElementById("view").scrollTop=0;});
+  v.querySelectorAll("[data-rf]").forEach(b=>b.onclick=()=>{fRegle=+b.dataset.rf;fCats=null;selP=null;page="pts";render();document.getElementById("view").scrollTop=0;});
   majMenu(); redimensionnable(v);
   v.querySelectorAll("table.g").forEach(t=>{const r=t.tBodies[0]&&t.tBodies[0].rows[0], h=t.tHead&&t.tHead.rows[0]; if(!r||!h||r.cells.length!==h.cells.length) return; [...r.cells].forEach((c,i)=>{if(c.classList.contains("num")) h.cells[i].classList.add("nh");});});
   v.querySelectorAll("[data-ps]").forEach(h=>h.onclick=()=>{const k=h.dataset.ps; if(pSort.k!==k) pSort={k,dir:1}; else if(pSort.dir===1) pSort.dir=-1; else pSort={k:null,dir:1}; render();});
@@ -1348,7 +1375,7 @@ document.getElementById("btog").onclick=()=>{bOpen=!bOpen;document.getElementByI
     else if(e.key==="Escape"){l.hidden=true;} });
   q.addEventListener("blur",()=>setTimeout(()=>{l.hidden=true;},150));
 })();
-const VERSION_WIDGET="03/12/2026 13:52";
+const VERSION_WIDGET="04/12/2026 15:13";
 function synEcrire(k,statut,note){
   if(k.startsWith("I:")){const ch=[];if(statut!=null)ch.push([["Relecture"],statut]);if(note!=null)ch.push([["Note de relecture","Note"],note]);ecrire("Syntheses_familles",GX.synf&&GX.synf[k.slice(2)],ch);return;}
   const g=k.slice(2), r=D.reg[g]; if(!r) return; const nat=k.startsWith("N:");
