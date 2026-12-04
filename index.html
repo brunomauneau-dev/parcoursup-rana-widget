@@ -1284,12 +1284,17 @@ function redimensionnable(root){
 }
 document.addEventListener("click",e=>{if(cfOpen&&!e.target.closest(".cfm,.cfb")){cfOpen=null;render();}});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&cfOpen){cfOpen=null;render();}});
+// Sur la même page, on garde la position de défilement (liste des points, fiche, page) : changer un suivi ne ramène plus en haut
+let lastPage=null;
+const scrollMemo=v=>lastPage===page?{v:v.scrollTop,w:[...v.querySelectorAll(".wb")].map(x=>x.scrollTop)}:null;
+const scrollBack=(v,m)=>{lastPage=page; if(!m) return; v.scrollTop=m.v; v.querySelectorAll(".wb").forEach((x,k)=>{if(m.w[k]) x.scrollTop=m.w[k];});};
 function render(){
-  const v=document.getElementById("view");
+  const v=document.getElementById("view"), memo=scrollMemo(v);
   try{ v.innerHTML=PAGES[page][1](); }
   catch(e){ v.innerHTML=`<div class="w"><div class="wt">Affichage impossible</div><div class="cw"><p style="margin:0">La page « ${PAGES[page][0]} » n'a pas pu s'afficher avec les données du document. Envoyez ce message à l'administrateur de l'outil :</p><pre style="white-space:pre-wrap;font-size:11px;background:#f4f4f6;padding:8px;border-radius:4px">${E(String(e&&e.stack||e))}
 
 Diagnostic : ${E(JSON.stringify({familles:Object.keys(D.acad||{}),groupes_nationaux:Object.fromEntries(Object.entries(D.nat||{}).map(([k,x])=>[k,x.length])),comparaisons_regionales:Object.keys(D.reg||{}).length,colonnes_nationales:Object.keys(GX.tables.Grilles_nationales||{})}))}</pre></div></div>`; console.error(e); }
+  scrollBack(v,memo);
   document.getElementById("crumb").textContent="› "+PAGES[page][0];
   document.querySelectorAll(".left button").forEach(b=>b.setAttribute("aria-current",b.dataset.p===page?"page":"false"));
   bindFilters();
@@ -1375,7 +1380,7 @@ document.getElementById("btog").onclick=()=>{bOpen=!bOpen;document.getElementByI
     else if(e.key==="Escape"){l.hidden=true;} });
   q.addEventListener("blur",()=>setTimeout(()=>{l.hidden=true;},150));
 })();
-const VERSION_WIDGET="04/12/2026 15:13";
+const VERSION_WIDGET="04/12/2026 15:18";
 function synEcrire(k,statut,note){
   if(k.startsWith("I:")){const ch=[];if(statut!=null)ch.push([["Relecture"],statut]);if(note!=null)ch.push([["Note de relecture","Note"],note]);ecrire("Syntheses_familles",GX.synf&&GX.synf[k.slice(2)],ch);return;}
   const g=k.slice(2), r=D.reg[g]; if(!r) return; const nat=k.startsWith("N:");
