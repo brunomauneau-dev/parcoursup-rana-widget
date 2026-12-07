@@ -531,6 +531,14 @@ async function deposerExport(fichier) {
   if (!DANS_GRIST) throw new Error("Dépôt possible seulement dans Grist.");
   if (!/\.xlsx?$/i.test(fichier.name)) throw new Error("Le fichier doit être un export Excel (.xls ou .xlsx).");
   if (fichier.size > 15e6) throw new Error("Fichier trop volumineux (plus de 15 Mo).");
+  { // .xls : un export Suivi_CGEV contient toujours les colonnes « Poids - … » de la grille d'analyse
+    const b = new Uint8Array(await fichier.arrayBuffer());
+    if (b[0] === 0xD0 && b[1] === 0xCF) {
+      const cherche = m => { outer: for (let i = 0; i + m.length <= b.length; i++) { for (let j = 0; j < m.length; j++) if (b[i + j] !== m[j]) continue outer; return true; } return false; };
+      const l1 = [..."Poids"].map(c => c.charCodeAt(0)), u16 = l1.flatMap(c => [c, 0]);
+      if (!cherche(l1) && !cherche(u16)) throw new Error("ce fichier n'est pas un export « Suivi_CGEV » : il ne contient pas les colonnes de la grille d'analyse (poids des critères). Téléchargez l'export Suivi_CGEV et déposez-le ; rien n'a été enregistré.");
+    }
+  }
   if (!GX.tables.Depots_exports || !colId("Depots_exports", "Contenu")) throw new Error("La table Depots_exports n'est pas prête : prévenez l'administrateur de l'outil.");
   const gz = await new Response(fichier.stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer();
   let bin = ""; const u = new Uint8Array(gz); for (let i = 0; i < u.length; i += 32768) bin += String.fromCharCode.apply(null, u.subarray(i, i + 32768));
@@ -1405,7 +1413,7 @@ document.getElementById("btog").onclick=()=>{bOpen=!bOpen;document.getElementByI
     else if(e.key==="Escape"){l.hidden=true;} });
   q.addEventListener("blur",()=>setTimeout(()=>{l.hidden=true;},150));
 })();
-const VERSION_WIDGET="04/12/2026 15:55";
+const VERSION_WIDGET="07/12/2026 09:19";
 function synEcrire(k,statut,note){
   if(k.startsWith("I:")){const ch=[];if(statut!=null)ch.push([["Relecture"],statut]);if(note!=null)ch.push([["Note de relecture","Note"],note]);ecrire("Syntheses_familles",GX.synf&&GX.synf[k.slice(2)],ch);return;}
   const g=k.slice(2), r=D.reg[g]; if(!r) return; const nat=k.startsWith("N:");
