@@ -443,7 +443,7 @@ async function chargerGrist() {
     const f = formDe("Historique", i); if (!f) return; const dt = iso(V("Historique", i, "Date"));
     const ev = V("Historique", i, "Événement", "Evenement") || "";
     if (ev === "Champ modifié") f.nmod++;
-    hist.push({_dt: dt, d: dt ? dt.slice(8, 10) + "/" + dt.slice(5, 7) : "", g: f.g, e: f.e, a: f.a, ev, det: V("Historique", i, "Détail", "Detail") || V("Historique", i, "Champ") || "", tf: f.tf, fl: f.fl,
+    hist.push({_dt: dt, d: dt ? dt.slice(8, 10) + "/" + dt.slice(5, 7) : "", g: f.g, e: f.e, a: f.a, ev, det: V("Historique", i, "Détail", "Detail") || V("Historique", i, "Champ") || "", tf: f.tf, fl: f.fl, voie: f.voie, min: f.min,
       chg: (() => { try { return JSON.parse(V("Historique", i, "Changements") || "null"); } catch (e) { return null; } })()});
   });
   hist.sort((x, y) => y._dt.localeCompare(x._dt));
@@ -1481,7 +1481,7 @@ document.getElementById("btog").onclick=()=>{bOpen=!bOpen;document.getElementByI
     else if(e.key==="Escape"){l.hidden=true;} });
   q.addEventListener("blur",()=>setTimeout(()=>{l.hidden=true;},150));
 })();
-const VERSION_WIDGET="07/12/2026 14:04";
+const VERSION_WIDGET="07/12/2026 16:07";
 function synEcrire(k,statut,note){
   if(k.startsWith("I:")){const ch=[];if(statut!=null)ch.push([["Relecture"],statut]);if(note!=null)ch.push([["Note de relecture","Note"],note]);ecrire("Syntheses_familles",GX.synf&&GX.synf[k.slice(2)],ch);return;}
   const g=k.slice(2), r=D.reg[g]; if(!r) return; const nat=k.startsWith("N:");
