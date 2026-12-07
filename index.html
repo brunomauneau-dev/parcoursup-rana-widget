@@ -127,7 +127,17 @@ details.jrn>summary{cursor:pointer;list-style:none}details.jrn>summary::-webkit-
 .ets.on{background:#000091;color:#fff}.ets.on b{background:rgba(255,255,255,.25);color:#fff}
 .etbar{flex:1;min-width:180px;display:flex;align-items:center;gap:10px;font-size:12.5px;font-weight:600;color:#18753c}.etb{flex:1;display:flex;height:9px;border-radius:5px;overflow:hidden;background:#eee}.etb i{display:block}
 .etb .o{background:#c9c9c9}.etb .v{background:#6a6af4}.etb .c{background:#18753c}
-tr.ptr.et-clos td:first-child{box-shadow:inset 4px 0 #18753c}tr.ptr.et-verif td:first-child{box-shadow:inset 4px 0 #6a6af4}tr.ptr.et-clos td{color:var(--muted)}.nbp .tt{color:#18753c;font-weight:600}
+tr.ptr.et-clos td{color:var(--muted)}
+.tb{display:flex;align-items:center;gap:18px;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px 12px;margin:0 0 10px}
+.dos{display:inline-flex;border:1px solid #c1c1fb;border-radius:6px;overflow:hidden}.dos button{all:unset;cursor:pointer;padding:5px 12px;font-size:13px;color:#000091}.dos button.on{background:#000091;color:#fff;font-weight:600}.dos button:focus-visible,.ul button:focus-visible{outline:2px solid #000091;outline-offset:-2px}
+.dos button small{opacity:.75;margin-left:5px}
+.ul{display:flex;gap:4px;flex-wrap:wrap}.ul button{all:unset;cursor:pointer;padding:8px 10px 6px;font-size:13.5px;color:#3a3a3a;border-bottom:3px solid transparent}.ul button.on{color:#000091;font-weight:600;border-bottom-color:#000091}
+.ul button b{font-weight:600;margin-left:6px;background:#eee;border-radius:9px;padding:0 7px;font-size:12px}.ul button.on b{background:#e3e3fd}
+.ring{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:12.5px;color:#18753c;font-weight:600}.ring .etb{width:160px;flex:none}
+.tb .sep{width:1px;align-self:stretch;background:var(--line)}
+.clore{all:unset;cursor:pointer;font-size:12px;border:1px solid #18753c;color:#18753c;border-radius:4px;padding:2px 9px;margin-left:8px;background:#fff}.clore:hover{background:#eaf6ee}.clore:focus-visible{outline:2px solid #18753c}
+.dep{font-size:12px;color:var(--muted);margin-top:2px;white-space:normal}
+.nbp .o{color:#3a3a3a}.nbp .v{color:#000091}.nbp .c{color:#18753c}
 select.cell.sel-ok{background:#d8f3dc;color:#0b5d1e;font-weight:600;border-color:#8fd19e}select.cell.sel-blue{background:#e3e3fd;color:#000091;border-color:#b9b9f7}select.cell.sel-mid{background:#fff1d6;color:#7a4b00;border-color:#f1c97a}
 #tp td{height:auto;padding:7px 12px;border-right:0;border-bottom:1px solid #eef0f3}#tp th{padding:8px 12px;border-right:0;background:#fff;border-bottom:2px solid #e3e3fd}
 #tp tr.grp td{background:#fff;padding:12px 12px 4px;border-bottom:0;white-space:normal}#tp tr.grp b{font-size:14px;color:#161616}
@@ -892,11 +902,12 @@ function cfMenu(k,L){
   return `<div class="cfm" data-cfm="${k}"><div class="cfh"><b>${CFK[k].l}</b><span><button type="button" data-cfall="${k}">Tout</button> · <button type="button" data-cfnone="${k}">Aucun</button></span></div>
    <div class="cfl">${vals.map(v=>`<label><input type="checkbox" data-cfk="${k}" value="${E(v)}"${!sel||sel.has(v)?" checked":""}><span>${E(CFK[k].lab(v))}</span><i>${c[v]}</i></label>`).join("")||'<p class="s">Aucune valeur</p>'}</div></div>`;
 }
-// Sous-onglets par état + barre d'avancement du dossier
-function barreEtat(n,tot){
+// Barre d'outils des points : dossier (2027 / hérités de 2026) | état | avancement
+function barrePts(dos,n,tot){
   const w=k=>tot&&n[k]?Math.max(0.8,100*n[k]/tot):0;
-  return `<div class="etbox"><div class="etseg" role="tablist" aria-label="État des points">${[["ouvert","À traiter",n.ouvert,"Points encore constatés et pas clos (À voir ou échange)"],["verif","↺ Plus constatés · à vérifier",n.verif,"Le problème n'apparaît plus : vérifier, puis clore"],["clos","✓ Clos",n.clos,"Points clos par un agent"],["tous","Tous",tot,"Tous les points du dossier"]].map(([k,l,c,t])=>`<button type="button" role="tab" class="ets ${k}${fEtat===k?" on":""}" data-etat="${k}" title="${t}" aria-selected="${fEtat===k}">${l}<b>${nbF(c)}</b></button>`).join("")}</div>
-   <div class="etbar" title="${nbF(n.ouvert)} à traiter · ${n.verif} plus constatés · ${n.clos} clos"><div class="etb"><i class="o" style="width:${w("ouvert")}%"></i><i class="v" style="width:${w("verif")}%"></i><i class="c" style="width:${w("clos")}%"></i></div><span>${tot?Math.round(100*n.clos/tot):0} % clos</span></div></div>`;
+  return `<div class="tb"><div class="dos" role="tablist" aria-label="Dossier">${dos.map(([k,l,c,t])=>`<button type="button" role="tab" data-ptab="${k}" class="${pTab===k?"on":""}" aria-selected="${pTab===k}" title="${t}">${l}<small>${nbF(c)}</small></button>`).join("")}</div><span class="sep"></span>
+   <div class="ul" role="tablist" aria-label="État des points">${[["ouvert","À traiter",n.ouvert,"Points encore constatés et pas clos (À voir ou échange)"],["verif","↺ Plus constatés",n.verif,"Le problème n'apparaît plus : vérifier, puis clore"],["clos","✓ Clos",n.clos,"Points clos par un agent"],["tous","Tous",tot,"Tous les points du dossier"]].map(([k,l,c,t])=>`<button type="button" role="tab" class="${fEtat===k?"on":""}" data-etat="${k}" title="${t}" aria-selected="${fEtat===k}">${l}<b>${nbF(c)}</b></button>`).join("")}</div>
+   <div class="ring" title="${nbF(n.ouvert)} à traiter · ${n.verif} plus constatés · ${n.clos} clos"><div class="etb"><i class="o" style="width:${w("ouvert")}%"></i><i class="v" style="width:${w("verif")}%"></i><i class="c" style="width:${w("clos")}%"></i></div><span>${tot?Math.round(100*n.clos/tot):0} % clos</span></div></div>`;
 }
 let PTSV=[];  // points affichés, pour l'export Excel
 // Petit générateur .xlsx (zip non compressé, texte en ligne), sans bibliothèque externe
@@ -951,10 +962,7 @@ function pts(){
   const L27=base0.filter(p=>!is26(p)), L26=base0.filter(is26);
   if(pTab==null||(TABV!==3&&pTab==="all")) pTab=L27.length?"27":"26";
   const base=pTab==="all"?base0:pTab==="26"?L26:L27;
-  const voir=L=>L.filter(p=>ETAT(p)==="ouvert").length;
-  const tabs=TABV===3?[["all","Tous les points",base0,""],["27","2027",L27,""],["26","Hérités de 2026",L26,""]]
-    :[["27","Points 2027",L27,"paramétrage validé (export) ou fiche publiée"],["26","Hérités de 2026",L26,"anticipation : fiche 2027 pas encore disponible"]];
-  const onglets=`<div class="ftabs v${TABV}" role="tablist">${tabs.map(([k,l,L0,sub])=>{const L=L0.filter(p=>cfOK(p));return `<button type="button" role="tab" class="ftab${pTab===k?" on":""}" data-ptab="${k}" aria-selected="${pTab===k}"><span>${l}<span class="n">${nbF(L.length)}</span></span>${TABV===2?`<small>${sub} · ${nbF(voir(L))} à traiter</small>`:""}</button>`}).join("")}</div>`;  // le compteur de chaque dossier suit tous les filtres, y compris « Par rapport à »
+  const dos=(TABV===3?[["all","Tous",base0,"Tous les points"]]:[]).concat([["27","Points 2027",L27,"Paramétrage validé (export) ou fiche publiée"],["26","Hérités de 2026",L26,"Anticipation : fiche 2027 pas encore disponible"]]).map(([k,l,L,t])=>[k,l,L.filter(p=>cfOK(p)).length,t]);  // le compteur suit tous les filtres
   const P0=base.filter(p=>cfOK(p));
   const nE={ouvert:0,verif:0,clos:0}; P0.forEach(p=>nE[ETAT(p)]++);
   const sp=D.pts[selP];  // point ouvert depuis une autre page : bon état
@@ -966,13 +974,13 @@ function pts(){
   const G=[], gi=new Map();
   P.forEach(x=>{ if(!gi.has(x.p.g)){gi.set(x.p.g,G.length);G.push([]);} G[gi.get(x.p.g)].push(x); });
   const fl=g=>(D.forms.find(f=>f.g===g)||{}).fl||""; PTSV=P.map(x=>x.p);
-  const ligne=({p,i})=>`<tr class="ptr${i===selP&&!fpHide?" on":""} et-${ETAT(p)}" data-pt="${i}"><td class="ptp">${prioC(p.prio)}</td><td class="ptk">${catShort(p.cat)}</td><td class="ptc">${E(p.pt)}</td><td>${suiviSel(p,i)}${p.date?`<div style="font-size:11px;color:var(--muted);white-space:normal">${E(p.date)}${p.agent?" · "+E(p.agent):""}</div>`:""}${p.corrige?`<div style="font-size:11px;color:#000091;font-weight:600;white-space:normal">Plus constaté depuis le ${E(p.corrige)}</div>`:""}</td></tr>`;
-  const corps=G.map(L=>{const p=L[0].p; return `<tr class="grp" data-pt="${L[0].i}"><td colspan="4"><b>${E(p.e)}</b> <span class="s" style="color:var(--muted)">· ${p.g} · ${p.a}${fl(p.g)?" · "+E(fl(p.g)):""}</span><span class="nbp">${(()=>{const T=base.filter(q=>q.g===p.g&&cfOK(q)),o=T.filter(q=>ETAT(q)==="ouvert").length;return o?pl(L.length,"point")+(T.length>L.length?` <span style="color:var(--muted)">sur ${T.length}</span>`:""):`<span class="tt">✓ tout traité</span>`})()}</span></td></tr>${L.map(ligne).join("")}`;}).join("");
+  const ligne=({p,i})=>`<tr class="ptr${i===selP&&!fpHide?" on":""} et-${ETAT(p)}" data-pt="${i}"><td class="ptp">${prioC(p.prio)}</td><td class="ptk">${catShort(p.cat)}</td><td class="ptc">${E(p.pt)}</td><td>${suiviSel(p,i)}${ETAT(p)==="verif"?`<button type="button" class="clore" data-clore="${i}" title="Le problème n'apparaît plus : passer le point en « Clos »">✓ Clore</button>`:""}${p.date?`<div style="font-size:11px;color:var(--muted);white-space:normal">${E(p.date)}${p.agent?" · "+E(p.agent):""}</div>`:""}${p.corrige&&p.suivi!=="Clos"?`<div class="dep">plus constaté depuis le ${E(p.corrige)}</div>`:""}</td></tr>`;
+  const corps=G.map(L=>{const p=L[0].p; return `<tr class="grp" data-pt="${L[0].i}"><td colspan="4"><b>${E(p.e)}</b> <span class="s" style="color:var(--muted)">· ${p.g} · ${p.a}${fl(p.g)?" · "+E(fl(p.g)):""}</span><span class="nbp">${(()=>{const n={ouvert:0,verif:0,clos:0};base.filter(q=>q.g===p.g&&cfOK(q)).forEach(q=>n[ETAT(q)]++);return [n.ouvert?`<span class="o">${n.ouvert} à traiter</span>`:"",n.verif?`<span class="v">${pl(n.verif,"plus constaté")}</span>`:"",n.clos?`<span class="c">${n.clos} clos</span>`:""].filter(Boolean).join(" · ")})()}</span></td></tr>${L.map(ligne).join("")}`;}).join("");
   const chipR=fRegle!=null&&RG[fRegle]?`<span style="display:inline-flex;gap:6px;align-items:center;font-size:12px;padding:2px 8px;border:1px solid var(--green);border-radius:10px;color:#000091;text-transform:none;letter-spacing:0;font-weight:500">Règle : ${E(RG[fRegle].nom.slice(0,70))}${RG[fRegle].nom.length>70?"…":""}<button type="button" class="fpx" style="display:inline;font-size:14px" id="clrRegle" aria-label="Retirer le filtre par règle">×</button></span>`:"";
   const pills=`<div class="wt" style="border-bottom:none;justify-content:flex-start;gap:6px;flex-wrap:wrap"><span>Par rapport à</span>${["",...Object.keys(CATN)].map(k=>`<button type="button" class="catb${(k?fCats&&fCats.size===1&&fCats.has(k):!fCats)?" on":""}" data-k="${k}">${k?catChip(k):"Tous"} <span style="color:var(--muted)">${k?base.filter(p=>p.cat===k&&cfOK(p,"cat")).length:base.filter(p=>cfOK(p,"cat")).length}</span></button>`).join("")}${chipR}</div>`;
   return `${fbar(chipR?`<div class="wt" style="border-bottom:none;justify-content:flex-start;gap:6px">${chipR}</div>`:"")}
   <div class="split fsplit${fpHide?" sansfp":""}" style="grid-template-columns:minmax(0,2.2fr) minmax(0,1fr);align-items:start">
-    <div class="fdos${pTab==="26"&&TABV===2?" d26":""}">${onglets}${barreEtat(nE,P0.length)}<div class="w" style="max-height:74vh"><div class="wt"><span>Points d'attention · ${pl(P.length,"point")} · ${pl(G.length,"formation")}</span><span class="ctl"><button type="button" class="xlb" id="xlsx" title="Exporter les points affichés dans un fichier Excel"${P.length?"":" disabled"}>⇩ Exporter en Excel (${P.length})</button>Ordre des formations : <button type="button" class="nbr${pSort.k==="e"?" r":""}" data-ps="e" title="Trier les formations par nom d'établissement (clic : A→Z, Z→A, puis priorité)">${pSort.k==="e"?(pSort.dir>0?"établissement A → Z":"établissement Z → A"):"priorité d'abord"}</button></span></div><div class="wb"><table class="g" id="tp"><thead><tr>${THP("prio","Priorité")}${THP("cat","Par rapport à")}${THP("regle","Constat")}${THP("suivi","Suivi")}</tr></thead><tbody>${corps}</tbody></table></div></div></div>
+    <div class="fdos">${barrePts(dos,nE,P0.length)}<div class="w" style="max-height:74vh"><div class="wt"><span>Points d'attention · ${pl(P.length,"point")} · ${pl(G.length,"formation")}</span><span class="ctl"><button type="button" class="xlb" id="xlsx" title="Exporter les points affichés dans un fichier Excel"${P.length?"":" disabled"}>⇩ Exporter en Excel (${P.length})</button>Ordre des formations : <button type="button" class="nbr${pSort.k==="e"?" r":""}" data-ps="e" title="Trier les formations par nom d'établissement (clic : A→Z, Z→A, puis priorité)">${pSort.k==="e"?(pSort.dir>0?"établissement A → Z":"établissement Z → A"):"priorité d'abord"}</button></span></div><div class="wb"><table class="g" id="tp"><thead><tr>${THP("prio","Priorité")}${THP("cat","Par rapport à")}${THP("regle","Constat")}${THP("suivi","Suivi")}</tr></thead><tbody>${corps}</tbody></table></div></div></div>
     <div class="w fp fpsticky${fpOpen?" open":""}"><div class="wt"><span>Fiche de la formation</span><button type="button" class="fpx" data-fpx aria-label="Fermer la fiche">×</button></div><div class="wb" id="wid">${widget(D.pts[selP])}</div></div></div>`;
 }
 let DEPOTS=[], depMsg="", JOURNAL=[];
@@ -1428,6 +1436,7 @@ Diagnostic : ${E(JSON.stringify({familles:Object.keys(D.acad||{}),groupes_nation
   document.querySelectorAll("[data-ptab]").forEach(b=>b.onclick=()=>{pTab=b.dataset.ptab;selP=null;fpHide=true;garder.clear();render();});
   const xb=document.getElementById("xlsx"); if(xb) xb.onclick=()=>{try{exporterPoints();}catch(e){xb.textContent="Export impossible : "+(e.message||e);}};
   document.querySelectorAll("[data-etat]").forEach(b=>b.onclick=()=>{fEtat=b.dataset.etat;selP=null;fpHide=true;garder.clear();render();});
+  document.querySelectorAll("[data-clore]").forEach(b=>b.onclick=e=>{e.stopPropagation();const sl=document.querySelector(`select.cell[data-i="${b.dataset.clore}"]`);if(sl){sl.value="Clos";sl.dispatchEvent(new Event("change"));}});
   const c2=document.getElementById("ca2");
   const at=document.getElementById("ac-t"); if(at) at.onchange=()=>{acType=at.value; const fs=D.forms.filter(f=>f.tf===acType); const m=new Map(); fs.forEach(f=>m.set(f.fl,(m.get(f.fl)||0)+1)); const ent=[...m.entries()].sort((a,b)=>b[1]-a[1]); acFil=(ent.find(([f])=>FIL2FAM[f])||ent[0])[0]; acForm=""; ctx=null; render();};
   const af=document.getElementById("ac-f"); if(af) af.onchange=()=>{acFil=af.value; acForm=""; ctx=null; render();};
@@ -1481,7 +1490,7 @@ document.getElementById("btog").onclick=()=>{bOpen=!bOpen;document.getElementByI
     else if(e.key==="Escape"){l.hidden=true;} });
   q.addEventListener("blur",()=>setTimeout(()=>{l.hidden=true;},150));
 })();
-const VERSION_WIDGET="07/12/2026 16:07";
+const VERSION_WIDGET="07/12/2026 16:26";
 function synEcrire(k,statut,note){
   if(k.startsWith("I:")){const ch=[];if(statut!=null)ch.push([["Relecture"],statut]);if(note!=null)ch.push([["Note de relecture","Note"],note]);ecrire("Syntheses_familles",GX.synf&&GX.synf[k.slice(2)],ch);return;}
   const g=k.slice(2), r=D.reg[g]; if(!r) return; const nat=k.startsWith("N:");
