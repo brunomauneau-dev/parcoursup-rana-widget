@@ -137,6 +137,9 @@ tr.ptr.et-clos td{color:var(--muted)}
 .tb .sep{width:1px;align-self:stretch;background:var(--line)}
 .clore{all:unset;cursor:pointer;font-size:12px;border:1px solid #18753c;color:#18753c;border-radius:4px;padding:2px 9px;margin-left:8px;background:#fff}.clore:hover{background:#eaf6ee}.clore:focus-visible{outline:2px solid #18753c}
 .dep{font-size:12px;color:var(--muted);margin-top:2px;white-space:normal}
+.ordb{all:unset;cursor:pointer;font-size:11.5px;border:1px solid var(--line);border-radius:12px;padding:1px 9px;margin-left:4px;color:#3a3a3a;text-transform:none;letter-spacing:0;background:#fff}.ordb.on{background:#000091;color:#fff;border-color:#000091;font-weight:600}.ordb:focus-visible{outline:2px solid #000091;outline-offset:1px}
+.drel{font-size:11.5px;color:var(--muted);margin-top:2px}.nv{display:inline-block;font-size:10.5px;font-weight:700;color:#fff;background:#000091;border-radius:3px;padding:0 5px;margin-left:6px;vertical-align:1px;letter-spacing:.02em}
+tr.grp.gd td{background:#f5f5fe;color:#000091;font-weight:700;font-size:13px}.etl{font-size:12.5px;font-weight:600;color:#161616;margin-bottom:2px}.etl span{font-weight:400;color:var(--muted)}
 .nbp .o{color:#3a3a3a}.nbp .v{color:#000091}.nbp .c{color:#18753c}
 select.cell.sel-ok{background:#d8f3dc;color:#0b5d1e;font-weight:600;border-color:#8fd19e}select.cell.sel-blue{background:#e3e3fd;color:#000091;border-color:#b9b9f7}select.cell.sel-mid{background:#fff1d6;color:#7a4b00;border-color:#f1c97a}
 #tp td{height:auto;padding:7px 12px;border-right:0;border-bottom:1px solid #eef0f3}#tp th{padding:8px 12px;border-right:0;background:#fff;border-bottom:2px solid #e3e3fd}
@@ -441,7 +444,7 @@ async function chargerGrist() {
       suivi: V("Points", i, "Suivi") || "À voir", absent: BOOL(V("Points", i, "Critère absent de la grille", "Critere_absent")),
       agent: V("Points", i, "Modifié par", "Modifie_par") || "", date: jourHeure(V("Points", i, "Modifié le", "Modifie_le")),
       avis: V("Points", i, "Avis de l'IA", "Avis_IA") || "", avisDemo: /d[ée]mo/i.test(GX.mode),
-      session: String(V("Points", i, "Session") || ""), origine: V("Points", i, "Origine") || "", rid: String(V("Points", i, "Clé", "Cle") || "").split("·")[1] || "", corrige: V("Points", i, "Toujours constaté", "Toujours_constate") === false ? jourHeure(V("Points", i, "Corrigé le", "Corrige_le")) || "oui" : ""});
+      session: String(V("Points", i, "Session") || ""), origine: V("Points", i, "Origine") || "", rid: String(V("Points", i, "Clé", "Cle") || "").split("·")[1] || "", releve: iso(V("Points", i, "Relevé le", "Releve_le")).slice(0, 10), corrige: V("Points", i, "Toujours constaté", "Toujours_constate") === false ? jourHeure(V("Points", i, "Corrigé le", "Corrige_le")) || "oui" : ""});
   });
   // Points masqués (session vide) : jamais affichés. Un point suit la formation d'une session à l'autre (même clé) :
   // il passe en session 2027 quand il est retrouvé sur l'export des paramétrages validés ou la fiche publiée, il est marqué corrigé sinon.
@@ -909,6 +912,7 @@ function barrePts(dos,n,tot){
    <div class="ul" role="tablist" aria-label="État des points">${[["ouvert","À traiter",n.ouvert,"Points encore constatés et pas clos (À voir ou échange)"],["verif","↺ Plus constatés",n.verif,"Le problème n'apparaît plus : vérifier, puis clore"],["clos","✓ Clos",n.clos,"Points clos par un agent"],["tous","Tous",tot,"Tous les points du dossier"]].map(([k,l,c,t])=>`<button type="button" role="tab" class="${fEtat===k?"on":""}" data-etat="${k}" title="${t}" aria-selected="${fEtat===k}">${l}<b>${nbF(c)}</b></button>`).join("")}</div>
    <div class="ring" title="${nbF(n.ouvert)} à traiter · ${n.verif} plus constatés · ${n.clos} clos"><div class="etb"><i class="o" style="width:${w("ouvert")}%"></i><i class="v" style="width:${w("verif")}%"></i><i class="c" style="width:${w("clos")}%"></i></div><span>${tot?Math.round(100*n.clos/tot):0} % clos</span></div></div>`;
 }
+const RELEVE_DEBUT="2026-11-30";  // date de la plus ancienne sauvegarde Grist : les points déjà là sont « relevés le 30/11 ou avant »
 let PTSV=[];  // points affichés, pour l'export Excel
 // Petit générateur .xlsx (zip non compressé, texte en ligne), sans bibliothèque externe
 function fichierXlsx(nomFeuille,entetes,lignes,largeurs){
@@ -941,8 +945,8 @@ function fichierXlsx(nomFeuille,entetes,lignes,largeurs){
 }
 function exporterPoints(){
   const rel=p=>!p.session?"":String(p.session)==="2026"?"Fiche 2026":/^Export/.test(p.origine||"")?"Paramétrage 2027 validé (export)":"Fiche 2027 publiée";
-  const C=[["Académie",11],["Code",9],["Établissement",34],["Formation",40],["Type",14],["Voie",14],["Dossier",14],["Priorité",10],["Par rapport à",20],["Constat",42],["Détail du constat",42],["Référence",40],["Règle",40],["Relevé sur",22],["Suivi",17],["Plus constaté depuis",14],["Date du suivi",13],["Suivi par",16]];
-  const L=PTSV.map(p=>{const f=D.forms.find(x=>x.g===p.g)||{};return [p.a,+p.g||String(p.g),p.e,f.form||f.fl||"",f.tf||"",f.voie||"",IS26(p)?"Hérité de 2026":"2027",(PR[p.prio]||[""])[0],CATN[p.cat]||"",p.pt,p.val||"",p.ref||"",p.regle||"",rel(p),p.suivi||"À voir",p.corrige||"",p.date||"",p.agent||""];});
+  const C=[["Académie",11],["Code",9],["Établissement",34],["Formation",40],["Type",14],["Voie",14],["Dossier",14],["Priorité",10],["Par rapport à",20],["Constat",42],["Détail du constat",42],["Référence",40],["Règle",40],["Relevé sur",22],["Relevé le",11],["Suivi",17],["Plus constaté depuis",14],["Date du suivi",13],["Suivi par",16]];
+  const L=PTSV.map(p=>{const f=D.forms.find(x=>x.g===p.g)||{};return [p.a,+p.g||String(p.g),p.e,f.form||f.fl||"",f.tf||"",f.voie||"",IS26(p)?"Hérité de 2026":"2027",(PR[p.prio]||[""])[0],CATN[p.cat]||"",p.pt,p.val||"",p.ref||"",p.regle||"",rel(p),p.releve?`${p.releve.slice(8,10)}/${p.releve.slice(5,7)}/${p.releve.slice(0,4)}`:"",p.suivi||"À voir",p.corrige||"",p.date||"",p.agent||""];});
   const b=fichierXlsx("Points d'attention",C.map(x=>x[0]),L,C.map(x=>x[1]));
   const j=new Date(), d=`${j.getFullYear()}-${String(j.getMonth()+1).padStart(2,"0")}-${String(j.getDate()).padStart(2,"0")}`;
   const a=document.createElement("a"); a.href=URL.createObjectURL(b); a.download=`points_attention_${d}.xlsx`; document.body.appendChild(a); a.click();
@@ -951,7 +955,9 @@ function exporterPoints(){
 function pts(){
   const PRK={hi:0,mid:1,lo:2}, SUK={"À voir":0,"Échange à prévoir":1,"Échange en cours":2,"Clos":3};
   const defP=(a,b)=>PRK[a.p.prio]-PRK[b.p.prio]||a.p.e.localeCompare(b.p.e,"fr");
-  const PK={prio:(a,b)=>PRK[a.p.prio]-PRK[b.p.prio],cat:(a,b)=>CATN[a.p.cat].localeCompare(CATN[b.p.cat],"fr"),e:(a,b)=>a.p.e.localeCompare(b.p.e,"fr"),
+  const AUJ=(()=>{const j=new Date();return `${j.getFullYear()}-${String(j.getMonth()+1).padStart(2,"0")}-${String(j.getDate()).padStart(2,"0")}`;})();
+  const jm=d=>d?`${d.slice(8,10)}/${d.slice(5,7)}`:"", relTxt=d=>!d?"":d<=RELEVE_DEBUT?`${jm(d)} ou avant`:jm(d);
+  const PK={date:(a,b)=>(b.p.releve||"").localeCompare(a.p.releve||""),prio:(a,b)=>PRK[a.p.prio]-PRK[b.p.prio],cat:(a,b)=>CATN[a.p.cat].localeCompare(CATN[b.p.cat],"fr"),e:(a,b)=>a.p.e.localeCompare(b.p.e,"fr"),
     pt:(a,b)=>a.p.pt.localeCompare(b.p.pt,"fr"),suivi:(a,b)=>(SUK[a.p.suivi]??0)-(SUK[b.p.suivi]??0)};
   if(fRegle!=null) initRG();
   const pr=fRegle!=null?predRegle(RG[fRegle]):null;
@@ -970,17 +976,17 @@ function pts(){
   const P=P0.filter(p=>fEtat==="tous"||ETAT(p)===fEtat||garder.has(D.pts.indexOf(p))).map(p=>({p,i:D.pts.indexOf(p)})).sort(pSort.k?(a,b)=>pSort.dir*PK[pSort.k](a,b)||defP(a,b):defP);
   const THP=(k,l)=>`<th class="cfth${cfGet(k)?" on":""}"><button type="button" class="cfb" data-cf="${k}" title="Filtrer sur cette colonne" aria-expanded="${cfOpen===k}">${l} <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M0 1h10L6 5.5V10L4 9V5.5z" fill="currentColor"/></svg></button>${cfOpen===k?cfMenu(k,base):""}</th>`;
   if(selP==null||!P.find(x=>x.i===selP)) selP=P[0]?.i;
-  // regroupement par formation, dans l'ordre du tri choisi
-  const G=[], gi=new Map();
-  P.forEach(x=>{ if(!gi.has(x.p.g)){gi.set(x.p.g,G.length);G.push([]);} G[gi.get(x.p.g)].push(x); });
+  // regroupement par formation (ou par date de relevé), dans l'ordre du tri choisi
+  const parDate=pSort.k==="date", G=[], gi=new Map(), cleG=x=>parDate?(x.p.releve||""):x.p.g;
+  P.forEach(x=>{ const k=cleG(x); if(!gi.has(k)){gi.set(k,G.length);G.push([]);} G[gi.get(k)].push(x); });
   const fl=g=>(D.forms.find(f=>f.g===g)||{}).fl||""; PTSV=P.map(x=>x.p);
-  const ligne=({p,i})=>`<tr class="ptr${i===selP&&!fpHide?" on":""} et-${ETAT(p)}" data-pt="${i}"><td class="ptp">${prioC(p.prio)}</td><td class="ptk">${catShort(p.cat)}</td><td class="ptc">${E(p.pt)}</td><td>${suiviSel(p,i)}${ETAT(p)==="verif"?`<button type="button" class="clore" data-clore="${i}" title="Le problème n'apparaît plus : passer le point en « Clos »">✓ Clore</button>`:""}${p.date?`<div style="font-size:11px;color:var(--muted);white-space:normal">${E(p.date)}${p.agent?" · "+E(p.agent):""}</div>`:""}${p.corrige&&p.suivi!=="Clos"?`<div class="dep">plus constaté depuis le ${E(p.corrige)}</div>`:""}</td></tr>`;
-  const corps=G.map(L=>{const p=L[0].p; return `<tr class="grp" data-pt="${L[0].i}"><td colspan="4"><b>${E(p.e)}</b> <span class="s" style="color:var(--muted)">· ${p.g} · ${p.a}${fl(p.g)?" · "+E(fl(p.g)):""}</span><span class="nbp">${(()=>{const n={ouvert:0,verif:0,clos:0};base.filter(q=>q.g===p.g&&cfOK(q)).forEach(q=>n[ETAT(q)]++);return [n.ouvert?`<span class="o">${n.ouvert} à traiter</span>`:"",n.verif?`<span class="v">${pl(n.verif,"plus constaté")}</span>`:"",n.clos?`<span class="c">${n.clos} clos</span>`:""].filter(Boolean).join(" · ")})()}</span></td></tr>${L.map(ligne).join("")}`;}).join("");
+  const ligne=({p,i})=>`<tr class="ptr${i===selP&&!fpHide?" on":""} et-${ETAT(p)}" data-pt="${i}"><td class="ptp">${prioC(p.prio)}</td><td class="ptk">${catShort(p.cat)}</td><td class="ptc">${parDate?`<div class="etl">${E(p.e)} <span>· ${p.g}</span></div>`:""}${E(p.pt)}${!parDate&&p.releve?`<div class="drel">relevé le ${relTxt(p.releve)}${p.releve===AUJ?'<span class="nv">NOUVEAU</span>':""}</div>`:""}</td><td>${suiviSel(p,i)}${ETAT(p)==="verif"?`<button type="button" class="clore" data-clore="${i}" title="Le problème n'apparaît plus : passer le point en « Clos »">✓ Clore</button>`:""}${p.date?`<div style="font-size:11px;color:var(--muted);white-space:normal">${E(p.date)}${p.agent?" · "+E(p.agent):""}</div>`:""}${p.corrige&&p.suivi!=="Clos"?`<div class="dep">plus constaté depuis le ${E(p.corrige)}</div>`:""}</td></tr>`;
+  const corps=parDate?G.map(L=>{const d=L[0].p.releve; return `<tr class="grp gd" data-pt="${L[0].i}"><td colspan="4">${d?`Relevés le ${relTxt(d)}`:"Date de relevé inconnue"}${d===AUJ?' <span class="nv">NOUVEAUX</span>':""} · ${pl(L.length,"point")}</td></tr>${L.map(ligne).join("")}`;}).join(""):G.map(L=>{const p=L[0].p; return `<tr class="grp" data-pt="${L[0].i}"><td colspan="4"><b>${E(p.e)}</b> <span class="s" style="color:var(--muted)">· ${p.g} · ${p.a}${fl(p.g)?" · "+E(fl(p.g)):""}</span><span class="nbp">${(()=>{const n={ouvert:0,verif:0,clos:0};base.filter(q=>q.g===p.g&&cfOK(q)).forEach(q=>n[ETAT(q)]++);return [n.ouvert?`<span class="o">${n.ouvert} à traiter</span>`:"",n.verif?`<span class="v">${pl(n.verif,"plus constaté")}</span>`:"",n.clos?`<span class="c">${n.clos} clos</span>`:""].filter(Boolean).join(" · ")})()}</span></td></tr>${L.map(ligne).join("")}`;}).join("");
   const chipR=fRegle!=null&&RG[fRegle]?`<span style="display:inline-flex;gap:6px;align-items:center;font-size:12px;padding:2px 8px;border:1px solid var(--green);border-radius:10px;color:#000091;text-transform:none;letter-spacing:0;font-weight:500">Règle : ${E(RG[fRegle].nom.slice(0,70))}${RG[fRegle].nom.length>70?"…":""}<button type="button" class="fpx" style="display:inline;font-size:14px" id="clrRegle" aria-label="Retirer le filtre par règle">×</button></span>`:"";
   const pills=`<div class="wt" style="border-bottom:none;justify-content:flex-start;gap:6px;flex-wrap:wrap"><span>Par rapport à</span>${["",...Object.keys(CATN)].map(k=>`<button type="button" class="catb${(k?fCats&&fCats.size===1&&fCats.has(k):!fCats)?" on":""}" data-k="${k}">${k?catChip(k):"Tous"} <span style="color:var(--muted)">${k?base.filter(p=>p.cat===k&&cfOK(p,"cat")).length:base.filter(p=>cfOK(p,"cat")).length}</span></button>`).join("")}${chipR}</div>`;
   return `${fbar(chipR?`<div class="wt" style="border-bottom:none;justify-content:flex-start;gap:6px">${chipR}</div>`:"")}
   <div class="split fsplit${fpHide?" sansfp":""}" style="grid-template-columns:minmax(0,2.2fr) minmax(0,1fr);align-items:start">
-    <div class="fdos">${barrePts(dos,nE,P0.length)}<div class="w" style="max-height:74vh"><div class="wt"><span>Points d'attention · ${pl(P.length,"point")} · ${pl(G.length,"formation")}</span><span class="ctl"><button type="button" class="xlb" id="xlsx" title="Exporter les points affichés dans un fichier Excel"${P.length?"":" disabled"}>⇩ Exporter en Excel (${P.length})</button>Ordre des formations : <button type="button" class="nbr${pSort.k==="e"?" r":""}" data-ps="e" title="Trier les formations par nom d'établissement (clic : A→Z, Z→A, puis priorité)">${pSort.k==="e"?(pSort.dir>0?"établissement A → Z":"établissement Z → A"):"priorité d'abord"}</button></span></div><div class="wb"><table class="g" id="tp"><thead><tr>${THP("prio","Priorité")}${THP("cat","Par rapport à")}${THP("regle","Constat")}${THP("suivi","Suivi")}</tr></thead><tbody>${corps}</tbody></table></div></div></div>
+    <div class="fdos">${barrePts(dos,nE,P0.length)}<div class="w" style="max-height:74vh"><div class="wt"><span>Points d'attention · ${pl(P.length,"point")} · ${pl(new Set(P.map(x=>x.p.g)).size,"formation")}</span><span class="ctl"><button type="button" class="xlb" id="xlsx" title="Exporter les points affichés dans un fichier Excel"${P.length?"":" disabled"}>⇩ Exporter en Excel (${P.length})</button>Ordre : <button type="button" class="ordb${!pSort.k?" on":""}" data-ps="" title="Formations aux points les plus prioritaires d'abord">priorité</button><button type="button" class="ordb${parDate?" on":""}" data-ps="date" title="Points regroupés par jour de relevé, les plus récents d'abord">date de relevé</button><button type="button" class="ordb${pSort.k==="e"?" on":""}" data-ps="e" title="Ordre alphabétique des établissements (nouveau clic : sens inverse)">${pSort.k==="e"&&pSort.dir<0?"établissement Z → A":"établissement A → Z"}</button></span></div><div class="wb"><table class="g" id="tp"><thead><tr>${THP("prio","Priorité")}${THP("cat","Par rapport à")}${THP("regle","Constat")}${THP("suivi","Suivi")}</tr></thead><tbody>${corps}</tbody></table></div></div></div>
     <div class="w fp fpsticky${fpOpen?" open":""}"><div class="wt"><span>Fiche de la formation</span><button type="button" class="fpx" data-fpx aria-label="Fermer la fiche">×</button></div><div class="wb" id="wid">${widget(D.pts[selP])}</div></div></div>`;
 }
 let DEPOTS=[], depMsg="", JOURNAL=[];
@@ -1460,7 +1466,7 @@ Diagnostic : ${E(JSON.stringify({familles:Object.keys(D.acad||{}),groupes_nation
   v.querySelectorAll("[data-rf]").forEach(b=>b.onclick=()=>{fRegle=+b.dataset.rf;fCats=null;selP=null;page="pts";render();document.getElementById("view").scrollTop=0;});
   majMenu(); redimensionnable(v);
   v.querySelectorAll("table.g").forEach(t=>{const r=t.tBodies[0]&&t.tBodies[0].rows[0], h=t.tHead&&t.tHead.rows[0]; if(!r||!h||r.cells.length!==h.cells.length) return; [...r.cells].forEach((c,i)=>{if(c.classList.contains("num")) h.cells[i].classList.add("nh");});});
-  v.querySelectorAll("[data-ps]").forEach(h=>h.onclick=()=>{const k=h.dataset.ps; if(pSort.k!==k) pSort={k,dir:1}; else if(pSort.dir===1) pSort.dir=-1; else pSort={k:null,dir:1}; render();});
+  v.querySelectorAll("[data-ps]").forEach(h=>h.onclick=()=>{const k=h.dataset.ps||null; if(k==="e"&&pSort.k==="e") pSort.dir=-pSort.dir; else pSort={k,dir:1}; render();});
   v.querySelectorAll("th[data-fs]").forEach(h=>h.onclick=()=>{const k=h.dataset.fs; if(fSort.k!==k) fSort={k,dir:1}; else if(fSort.dir===1) fSort.dir=-1; else fSort={k:null,dir:1}; render();});
   v.querySelectorAll("tr[data-pt]").forEach(r=>r.onclick=e=>{if(e.target.closest("select,input"))return; selP=+r.dataset.pt; fpHide=false; if(page!=="pts"){page="pts";render();return;} v.querySelectorAll("#tp tr.ptr").forEach(x=>x.classList.toggle("on",x.dataset.pt===r.dataset.pt)); const W=document.getElementById("wid"); expOuvert=null; W.innerHTML=widget(D.pts[selP]); bindNav(W); bindExp();
     W.querySelectorAll("select.cell").forEach(sel=>sel.onchange=()=>{const t=v.querySelector(`#tp select.cell[data-i="${sel.dataset.i}"]`); if(t){t.value=sel.value; t.dispatchEvent(new Event("change"));}});
@@ -1490,7 +1496,7 @@ document.getElementById("btog").onclick=()=>{bOpen=!bOpen;document.getElementByI
     else if(e.key==="Escape"){l.hidden=true;} });
   q.addEventListener("blur",()=>setTimeout(()=>{l.hidden=true;},150));
 })();
-const VERSION_WIDGET="07/12/2026 16:26";
+const VERSION_WIDGET="09/12/2026 10:09";
 function synEcrire(k,statut,note){
   if(k.startsWith("I:")){const ch=[];if(statut!=null)ch.push([["Relecture"],statut]);if(note!=null)ch.push([["Note de relecture","Note"],note]);ecrire("Syntheses_familles",GX.synf&&GX.synf[k.slice(2)],ch);return;}
   const g=k.slice(2), r=D.reg[g]; if(!r) return; const nat=k.startsWith("N:");
