@@ -736,11 +736,11 @@ function predRegle(r){
 function majMenu(){
   if(!D) return;
   const g=id=>document.getElementById(id);
-  const par=D.forms.filter(f=>f.st==="Paramétrée").length, voir=D.pts.filter(p=>ETAT(p)==="ouvert"&&!IS26(p)).length;
+  const par=D.forms.filter(f=>f.st==="Paramétrée").length, voir=D.pts.filter(p=>ETAT(p)==="ouvert"&&!IS26(p)&&p.prio==="hi").length;
   const dates=D.hist.map(h=>h._dt||"").filter(Boolean).sort(), last=dates.length?dates[dates.length-1].slice(0,10):"";
   const nuit=last?D.hist.filter(h=>(h._dt||"").slice(0,10)===last).length:0;
   g("nb-forms").textContent=par?`${nbF(par)} / ${nbF(D.forms.length)}`:"";
-  g("nb-pts").textContent=voir?`${nbF(voir)} à traiter`:""; g("nb-pts").title="Points 2027 à traiter : encore constatés et pas clos (les points hérités des fiches 2026 sont dans le second dossier)"; g("nb-pts").className="nb"+(voir?" r":"");
+  g("nb-pts").textContent=voir?`${nbF(voir)} haute`:""; g("nb-pts").title="Points 2027 de priorité haute à traiter : encore constatés et pas clos (les autres priorités et les points hérités des fiches 2026 sont dans la page)"; g("nb-pts").className="nb"+(voir?" r":"");
   g("nb-hist").textContent=nuit?`+${nbF(nuit)}`:""; g("nb-hist").className="nb"+(nuit?" g":"");
   const fd=d=>d?`${d.slice(8,10)}/${d.slice(5,7)}/${d.slice(0,4)}`:"";
   const lastF=(D.forms.map(f=>f.dt).filter(Boolean).sort().pop()||"").slice(0,10)||last;
@@ -1655,7 +1655,7 @@ document.getElementById("btog").onclick=()=>{bOpen=!bOpen;document.getElementByI
     else if(e.key==="Escape"){l.hidden=true;} });
   q.addEventListener("blur",()=>setTimeout(()=>{l.hidden=true;},150));
 })();
-const VERSION_WIDGET="09/12/2026 11:44";
+const VERSION_WIDGET="09/12/2026 12:12";
 function synEcrire(k,statut,note){
   if(k.startsWith("I:")){const ch=[];if(statut!=null)ch.push([["Relecture"],statut]);if(note!=null)ch.push([["Note de relecture","Note"],note]);ecrire("Syntheses_familles",GX.synf&&GX.synf[k.slice(2)],ch);return;}
   const g=k.slice(2), r=D.reg[g]; if(!r) return; const nat=k.startsWith("N:");
