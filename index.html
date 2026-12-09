@@ -350,6 +350,8 @@ table.g th:last-child .rz{display:none}
 table.g th .rz::after{content:"";position:absolute;top:25%;bottom:25%;left:3px;width:2px;border-radius:1px;background:transparent}
 table.g th:hover .rz::after,table.g th .rz.on::after{background:#9aa1ab}
 table.g.rzd{table-layout:auto}
+.mcwarn{background:#fff4e5;border:1px solid #f0c5a8;border-left:4px solid #b34000;border-radius:4px;padding:7px 10px;font-size:13px;margin-bottom:8px}
+.mcdj{font-size:11.5px;color:#b34000;margin-bottom:2px}
 .md.mc{color:#7a4a00;border-color:#e6c48a}
 .rgbar{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:1px solid var(--line);margin-bottom:12px;gap:10px;flex-wrap:wrap}
 .mcgrid{display:grid;grid-template-columns:minmax(320px,440px) 1fr;gap:14px;align-items:start}@media(max-width:900px){.mcgrid{grid-template-columns:1fr}}
@@ -367,7 +369,7 @@ table.g.rzd{table-layout:auto}
 .mcbig .n{font-size:30px;font-weight:700;color:#000091;line-height:1}.mcbig .n small{font-size:13px;font-weight:400;margin-left:5px;color:#3a3a3a}
 .mcbar{display:flex;align-items:center;gap:6px;font-size:12.5px}.mcbar span{width:62px}.mcbar i{height:9px;background:#6a6af4;border-radius:2px;display:inline-block}
 .mcres{list-style:none;margin:0 0 8px;padding:0}.mcres li{border-top:1px solid var(--grid);padding:7px 0}.mcres li.ec{opacity:.45}.mcres li.ec .pa{text-decoration:line-through}
-.mcres .lh{display:flex;gap:6px;align-items:baseline;font-size:13px}.mcres .lh span{color:var(--muted);font-size:12px;flex:1}
+.mcres .lh{display:flex;gap:4px 6px;align-items:baseline;font-size:13px;flex-wrap:wrap}.mcres .lh b{flex:0 1 auto}.mcres .lh span{color:var(--muted);font-size:12px;flex:1 1 220px}
 .mcres .lf{font-size:12px;color:#3a3a3a}.mcres .pa{font-size:12.5px;margin-top:3px}.mcres .rb{font-size:11px;background:#eef;border-radius:3px;padding:0 5px;color:#000091;margin-right:4px}
 .mcres mark{background:#ffe08a;padding:0 1px}
 .mcec{all:unset;cursor:pointer;font-size:12px;color:#b34000;padding:1px 6px;border:1px solid #f0c5a8;border-radius:4px}.mcec.on{color:#000091;border-color:#c1c1fb}.mcec:focus-visible{outline:2px solid #000091}
@@ -1417,7 +1419,11 @@ function creerRegle(){
   const tps={}; D.forms.filter(f=>EXP[f.g]&&(!F.acad.size||F.acad.has(f.a))&&(F.voie==="Toutes"||f.voie===F.voie)).forEach(f=>{ if(f.tf) tps[f.tf]=(tps[f.tf]||0)+1; });
   const chips=(k,L,cls)=>`<div class="mcchips" data-mcbox="${k}">${L.map((m,i)=>`<span class="mcchip${cls}">${E(m)}<button type="button" data-mcx="${k}" data-i="${i}" aria-label="Retirer ${E(m)}">×</button></span>`).join("")}<input id="mc-${k}" placeholder="${k==="mots"?"tapez un mot puis Entrée":"tapez une expression puis Entrée"}" aria-label="${k==="mots"?"Ajouter un mot-clé":"Ajouter une exclusion"}"></div>`;
   const ok=F.lib.trim()&&F.mots.length;
-  const liste=(F.tout?R:R.slice(0,15)).map(x=>{const ec=F.ecart.has(x.g);return `<li class="${ec?"ec":""}"><div class="lh"><b>${E(x.f.e)}</b> <span>· ${x.g} · ${E(x.f.a)} · ${E(x.f.voie)}${x.f.tf?" · "+E(x.f.tf):""}</span><button type="button" class="mcec${ec?" on":""}" data-mce="${x.g}" title="${ec?"Remettre cette formation":"Faux positif : pas de point pour cette formation"}">${ec?"↺ remettre":"✗ écarter"}</button></div><div class="lf">${E(x.f.form||x.f.fl||"")}</div><div class="pa"><span class="rb">${E(MC_RUB[x.rub])}${x.rub==="grille"?" · "+E(String(x.champ).split(",")[0]):""}</span> ${mcSurligne(mcExtrait(x.ligne,F.mots),F.mots)}</div></li>`;}).join("");
+  const base=m=>mcNorm(m).replace(/\*+$/,"").trim();
+  const dejaR=RG.filter(r=>r.mode==="mc"&&r.actif&&(r.mots||[]).some(m=>F.mots.some(x=>base(x)===base(m)||base(x).startsWith(base(m))&&/\*$/.test(m)||base(m).startsWith(base(x))&&/\*$/.test(x))));
+  const dejaP=x=>D.pts.filter(p=>p.g===x.g&&ETAT(p)!=="clos"&&mcNorm(p.passage||"").includes(base(x.mot)));
+  const nDeja=R.filter(x=>!F.ecart.has(x.g)&&dejaP(x).length).length;
+  const liste=(F.tout?R:R.slice(0,15)).map(x=>{const ec=F.ecart.has(x.g);return `<li class="${ec?"ec":""}">${(()=>{const d=dejaP(x);return d.length?`<div class="mcdj">Déjà signalé sur ce passage : ${d.slice(0,2).map(p=>"« "+E(p.pt)+" »").join(", ")}${ec?"":" · à écarter ?"}</div>`:"";})()}<div class="lh"><b>${E(x.f.e)}</b> <span>· ${x.g} · ${E(x.f.a)} · ${E(x.f.voie)}${x.f.tf?" · "+E(x.f.tf):""}</span><button type="button" class="mcec${ec?" on":""}" data-mce="${x.g}" title="${ec?"Remettre cette formation":"Faux positif : pas de point pour cette formation"}">${ec?"↺ remettre":"✗ écarter"}</button></div><div class="lf">${E(x.f.form||x.f.fl||"")}</div><div class="pa"><span class="rb">${E(MC_RUB[x.rub])}${x.rub==="grille"?" · "+E(String(x.champ).split(",")[0]):""}</span> ${mcSurligne(mcExtrait(x.ligne,F.mots),F.mots)}</div></li>`;}).join("");
   return `${mcMsg?`<div class="mcmsg">${mcMsg}</div>`:""}<div class="mcgrid"><div class="w"><div class="wt">Nouvelle règle par mots-clés</div><div class="cw mcf">
    <p class="s" style="margin:0 0 6px">L'outil cherche les mots-clés dans les fiches et crée un point d'attention par formation trouvée.</p>
    <label class="mcl" for="mc-lib">Ce qui s'affichera comme point d'attention</label><input id="mc-lib" class="mcin" value="${E(F.lib)}" placeholder="Exemple : Absences prises en compte dans l'examen des vœux">
@@ -1433,6 +1439,8 @@ function creerRegle(){
    <div style="display:flex;gap:8px;margin-top:10px"><button type="button" class="navb" id="mc-ok"${ok&&n&&F.vu?"":" disabled"}>Enregistrer la règle (${pl(n,"point")})</button><button type="button" class="navb ghost" id="mc-raz">Effacer</button></div>
    <p class="s mcnote">${ok?"":"Indiquez le point affiché et au moins un mot-clé. "}La règle est active dès l'enregistrement : les points arrivent dans la page Points d'attention au prochain import (toutes les heures en journée, sinon la nuit suivante), datés du jour.</p></div></div>
    <div class="w"><div class="wt">Aperçu · ${E(mcPerim(F))}</div><div class="cw">
+    ${dejaR.length?`<div class="mcwarn"><b>Mot-clé déjà cherché</b> par ${dejaR.map(r=>`la règle « ${E(r.nom)} » (${(r.mots||[]).map(m=>"« "+E(m)+" »").join(", ")}${r.auteur&&r.auteur!=="Paramétrage initial"?", ajoutée par "+E(r.auteur):""})`).join(" et ")}. Vérifiez qu'il ne s'agit pas d'un doublon avant d'enregistrer.</div>`:""}
+    ${nDeja?`<div class="mcwarn">${pl(nDeja,"formation trouvée a","formations trouvées ont")} déjà un point d'attention sur le même passage : elles sont signalées dans la liste. <button type="button" class="mcec" id="mc-ecdj">✗ les écarter</button></div>`:""}
     <p class="s" style="margin:0 0 10px">Simulation sur les paramétrages validés (${nbF(nExp)} formations des exports) · mise à jour à chaque modification</p>
     ${!F.mots.length?'<p class="s">Ajoutez un mot-clé pour voir les formations trouvées.</p>':`<div class="mcbig"><div class="n">${nbF(n)}<small>${n>1?"formations":"formation"}</small></div><div>${["Bordeaux","Limoges","Poitiers"].filter(a=>ca[a]).map(a=>`<div class="mcbar"><span>${a}</span><i style="width:${Math.round(130*ca[a]/mx)}px"></i><b>${ca[a]}</b></div>`).join("")}</div><div class="s">${cv.Scolaire} scolaire · ${cv.Apprentissage} apprentissage${F.ecart.size?`<br>${pl(F.ecart.size,"formation écartée","formations écartées")} à la main`:""}</div></div>
     <ul class="mcres">${liste||'<li class="s">Aucune formation trouvée.</li>'}</ul>${R.length>15?`<button type="button" class="navb ghost" id="mc-tout">${F.tout?"Réduire la liste":`Tout afficher (${R.length})`}</button>`:""}`}
@@ -1458,6 +1466,8 @@ function bindMC(v){
   const pr=document.getElementById("mc-prio"); if(pr) pr.onchange=()=>{F.prio=pr.value;re();};
   v.querySelectorAll("[data-mce]").forEach(b=>b.onclick=()=>{const g=b.dataset.mce; F.ecart.has(g)?F.ecart.delete(g):F.ecart.add(g); F.vu=false; re();});
   const vu=document.getElementById("mc-vu"); if(vu) vu.onchange=()=>{F.vu=vu.checked;re();};
+  const ed=document.getElementById("mc-ecdj"); if(ed) ed.onclick=()=>{const base=m=>mcNorm(m).replace(/\*+$/,"").trim();
+    simMC(F).forEach(x=>{ if(D.pts.some(p=>p.g===x.g&&ETAT(p)!=="clos"&&mcNorm(p.passage||"").includes(base(x.mot)))) F.ecart.add(x.g); }); F.vu=false; re();};
   const to=document.getElementById("mc-tout"); if(to) to.onclick=()=>{F.tout=!F.tout;re();};
   const rz=document.getElementById("mc-raz"); if(rz) rz.onclick=()=>{MCF=mcNeuf();re();};
   const ok=document.getElementById("mc-ok"); if(ok) ok.onclick=()=>{
@@ -1645,7 +1655,7 @@ document.getElementById("btog").onclick=()=>{bOpen=!bOpen;document.getElementByI
     else if(e.key==="Escape"){l.hidden=true;} });
   q.addEventListener("blur",()=>setTimeout(()=>{l.hidden=true;},150));
 })();
-const VERSION_WIDGET="09/12/2026 11:11";
+const VERSION_WIDGET="09/12/2026 11:44";
 function synEcrire(k,statut,note){
   if(k.startsWith("I:")){const ch=[];if(statut!=null)ch.push([["Relecture"],statut]);if(note!=null)ch.push([["Note de relecture","Note"],note]);ecrire("Syntheses_familles",GX.synf&&GX.synf[k.slice(2)],ch);return;}
   const g=k.slice(2), r=D.reg[g]; if(!r) return; const nat=k.startsWith("N:");
