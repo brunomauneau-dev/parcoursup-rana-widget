@@ -350,6 +350,28 @@ table.g th:last-child .rz{display:none}
 table.g th .rz::after{content:"";position:absolute;top:25%;bottom:25%;left:3px;width:2px;border-radius:1px;background:transparent}
 table.g th:hover .rz::after,table.g th .rz.on::after{background:#9aa1ab}
 table.g.rzd{table-layout:auto}
+.md.mc{color:#7a4a00;border-color:#e6c48a}
+.rgbar{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:1px solid var(--line);margin-bottom:12px;gap:10px;flex-wrap:wrap}
+.mcgrid{display:grid;grid-template-columns:minmax(320px,440px) 1fr;gap:14px;align-items:start}@media(max-width:900px){.mcgrid{grid-template-columns:1fr}}
+.mcf .mcl{display:block;font-weight:600;font-size:13px;margin:12px 0 4px}.mcf .mcl .s{font-weight:400}
+.mcin{width:100%;box-sizing:border-box;padding:6px 8px;border:1px solid #c4c4cf;border-radius:4px;font:inherit}
+.mcchips{display:flex;flex-wrap:wrap;gap:5px;padding:5px;border:1px solid #c4c4cf;border-radius:4px;min-height:24px;cursor:text}
+.mcchips input{flex:1;min-width:140px;border:0;outline:0;font:inherit;padding:2px}
+.mcchip{background:#fff1d6;border:1px solid #e6c48a;border-radius:12px;padding:1px 4px 1px 9px;font-size:13px;display:inline-flex;align-items:center;gap:2px}.mcchip.ex{background:#f0f0f3;border-color:#c4c4cf}
+.mcchip button{all:unset;cursor:pointer;padding:0 5px;color:#666;font-size:14px}.mcchip button:focus-visible{outline:2px solid #000091}
+.mck{display:inline-flex;gap:5px;align-items:center;margin:2px 14px 2px 0;font-size:13px}
+.mctypes summary{cursor:pointer;padding:5px 8px;border:1px solid #c4c4cf;border-radius:4px;font-size:13px}
+.mctl{max-height:190px;overflow:auto;border:1px solid var(--grid);border-top:0;padding:4px 8px}.mctl label{display:flex;gap:6px;align-items:center;font-size:12.5px;padding:2px 0}.mctl label span{flex:1}.mctl i{font-style:normal;color:var(--muted)}
+.mcnote{margin:10px 0 0;font-size:12px}
+.mcbig{display:flex;gap:22px;align-items:center;flex-wrap:wrap;padding:10px 12px;background:#f6f6fb;border-radius:6px;margin-bottom:10px}
+.mcbig .n{font-size:30px;font-weight:700;color:#000091;line-height:1}.mcbig .n small{font-size:13px;font-weight:400;margin-left:5px;color:#3a3a3a}
+.mcbar{display:flex;align-items:center;gap:6px;font-size:12.5px}.mcbar span{width:62px}.mcbar i{height:9px;background:#6a6af4;border-radius:2px;display:inline-block}
+.mcres{list-style:none;margin:0 0 8px;padding:0}.mcres li{border-top:1px solid var(--grid);padding:7px 0}.mcres li.ec{opacity:.45}.mcres li.ec .pa{text-decoration:line-through}
+.mcres .lh{display:flex;gap:6px;align-items:baseline;font-size:13px}.mcres .lh span{color:var(--muted);font-size:12px;flex:1}
+.mcres .lf{font-size:12px;color:#3a3a3a}.mcres .pa{font-size:12.5px;margin-top:3px}.mcres .rb{font-size:11px;background:#eef;border-radius:3px;padding:0 5px;color:#000091;margin-right:4px}
+.mcres mark{background:#ffe08a;padding:0 1px}
+.mcec{all:unset;cursor:pointer;font-size:12px;color:#b34000;padding:1px 6px;border:1px solid #f0c5a8;border-radius:4px}.mcec.on{color:#000091;border-color:#c1c1fb}.mcec:focus-visible{outline:2px solid #000091}
+.mcmsg{background:#e6f4ea;border:1px solid #8fd3b0;color:#14532d;padding:8px 12px;border-radius:4px;margin-bottom:10px;font-size:13.5px}
 .banner.err{background:#fde8e6;border-color:#e8a29b;color:#8a1c12}
 .banner.ent{background:#efe7fb;border-color:#c3b1e1;color:#3b2470}
 .banner .rl{all:unset;cursor:pointer;font-weight:600;text-decoration:underline;margin-left:6px}
@@ -429,12 +451,18 @@ async function chargerGrist() {
     const ty = GX.types[GX.real[t] + "." + c] || ""; if (ty.startsWith("Ref:")) return fById[v] || null; return fByCode[String(v)] || null; };
   // Règles en pause : leurs points sont masqués (comptés pour la page des règles)
   const PAUSE = new Set(); GX.nPause = {};
-  (GX.tables.Regles ? GX.tables.Regles.id : []).forEach((_, i) => { if (/pause/i.test(V("Regles", i, "Statut") || "")) PAUSE.add(String(V("Regles", i, "Identifiant technique", "Id_technique") || "")); });
+  // Règles par mots-clés : désactivées, leurs points sont masqués ; formations écartées par l'agent, pas de point
+  const ECART = new Set(), LST = x => String(x || "").split(/\n|;/).map(y => y.trim()).filter(Boolean);
+  (GX.tables.Regles ? GX.tables.Regles.id : []).forEach((_, i) => { const st = V("Regles", i, "Statut") || "", id = String(V("Regles", i, "Identifiant technique", "Id_technique") || "");
+    const mc = /mots/i.test(V("Regles", i, "Application", "Mode") || "");
+    if (/pause/i.test(st) || (mc && /d[ée]sactiv/i.test(st))) PAUSE.add(id);
+    if (mc) LST(V("Regles", i, "Formations écartées", "Formations_ecartees")).forEach(g => ECART.add(g + "·" + id)); });
   // Points
   const pts = [];
   (GX.tables.Points ? GX.tables.Points.id : []).forEach((rid, i) => {
     const f = formDe("Points", i); if (!f) return;
     const rid0 = String(V("Points", i, "Clé", "Cle") || "").split("·")[1] || "";
+    if (ECART.has(f.g + "·" + rid0)) return;
     if (PAUSE.has(rid0)) { if (V("Points", i, "Session")) GX.nPause[rid0] = (GX.nPause[rid0] || 0) + 1; return; }
     const val = V("Points", i, "Constat") || "";
     pts.push({_rid: rid, g: f.g, e: f.e, a: f.a, fam: f.fam, tf: f.tf, fl: f.fl, voie: f.voie, pt: V("Points", i, "Point") || val, val,
@@ -526,9 +554,10 @@ async function chargerGrist() {
     const m = V("Regles", i, "Application", "Mode") || "";
     const statut = V("Regles", i, "Statut") || "Active";
     return {_rid: rid, id: V("Regles", i, "Identifiant technique", "Id_technique") || "", cat: CAT_INV[V("Regles", i, "Catégorie", "Categorie")] || "A", nom: V("Regles", i, "Règle", "Intitule") || "",
-      mode: /IA/i.test(m) ? "ia" : /admin/i.test(m) ? "admin" : "calc", labs: [], actif: statut !== "Désactivée", statut: statut === "Désactivée" ? "Active" : statut,
+      mode: /mots/i.test(m) ? "mc" : /IA/i.test(m) ? "ia" : /admin/i.test(m) ? "admin" : "calc", labs: [], actif: statut !== "Désactivée", statut: statut === "Désactivée" ? "Active" : statut,
       auteur: V("Regles", i, "Ajoutée par", "Auteur") || "Paramétrage initial", per: V("Regles", i, "Formations concernées", "Perimetre") || "Toutes",
-      f: (V("Regles", i, "Catégorie", "Categorie") || "").startsWith("Évolution")};
+      f: (V("Regles", i, "Catégorie", "Categorie") || "").startsWith("Évolution"),
+      mots: LST(V("Regles", i, "Mots-clés", "Mots_cles")), excl: LST(V("Regles", i, "Exclusions")), ecart: LST(V("Regles", i, "Formations écartées", "Formations_ecartees"))};
   }) : null;
   // Familles disponibles pour la comparaison inter-académique : déduites des données (filière → famille)
   const famGrp = Object.fromEntries(Object.entries(parFam).map(([fam, x]) => [fam, x.grp]));
@@ -1327,12 +1356,130 @@ let triRes=null;
 function nbRegle(r,i){
   const pr=predRegle(r); if(!pr) return r.mode==="ia"?'<span class="s" title="Ces règles seront appliquées par Albert une fois branché">non appliquée</span>':"";
   const n=D.pts.filter(pr).length;
+  if(!n&&r.mode==="mc") return '<span class="s" title="Les points sont créés par l\'import des exports et le relevé de nuit">au prochain import</span>';
   if(!n&&r.mode==="ia") return '<span class="s" title="Ces règles seront appliquées par Albert une fois branché">non appliquée</span>';
   return n?`<button type="button" class="nbr${n>=100?" r":""}" data-rf="${i}" title="Voir ces points">${pl(n,"point")}</button>`:'<span class="s">0 point</span>';
 }
+// ===== Règles par mots-clés créées par les agents (onglet « Créer une règle ») =====
+// La recherche est la même que celle de l'import (grist/mots_cles.py) : les deux doivent rester identiques.
+let rgTab="actives", MCF=null, mcMsg="", mcFocus=null;
+const MC_RUB={grille:"Grille d'analyse",conseils:"Conseils aux candidats",attendus:"Attendus locaux",lm:"Lettre de motivation"};
+const mcNorm=s=>String(s??"").toLowerCase().replace(/’/g,"'").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/\s+/g," ").trim();
+function mcMotif(mot){
+  let m=mcNorm(mot); const pref=m.endsWith("*"); m=m.replace(/\*+$/,"").trim(); if(!m) return null;
+  return new RegExp("(?<![a-z0-9])"+m.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+(pref?"":"(?![a-z0-9])"));
+}
+function mcRubExport(h){
+  h=mcNorm(h); if(h.startsWith("poids")||h.includes("non utilise")) return null;
+  if(["resultats academiques","competences academiques","savoir-etre","motivation, connaissance","engagements, activites"].some(x=>h.startsWith(x))) return "grille";
+  if(h.startsWith("enseignements de la session et conseils")) return "conseils";
+  if(h.startsWith("attendu local")) return "attendus";
+  if(h.startsWith("description d'utilisaton de la lm")||h.startsWith("description d'utilisation de la lm")) return "lm";
+  return null;
+}
+function mcNeuf(){ return {lib:"",mots:[],excl:[],rub:new Set(["grille","conseils","attendus"]),acad:new Set(),voie:"Toutes",types:new Set(),cat:"B",prio:"Moyenne",ecart:new Set(),tout:false,vu:false,typesOuvert:false}; }
+const mcDans=(F,f)=>(!F.acad.size||F.acad.has(f.a))&&(F.voie==="Toutes"||f.voie===F.voie)&&(!F.types.size||F.types.has(f.tf));
+// Simulation sur les lignes d'export (paramétrages validés) : une ligne trouvée par formation
+function simMC(F){
+  const mots=F.mots.map(m=>[m,mcMotif(m)]).filter(x=>x[1]), excl=F.excl.map(mcNorm).filter(Boolean), R=[];
+  if(!mots.length) return R;
+  for(const [g,x] of Object.entries(EXP)){
+    const f=D.forms.find(y=>String(y.g)===String(g)); if(!f||!mcDans(F,f)) continue;
+    let t=null;
+    for(const [,h,v] of (x.cols||[])){ const rub=mcRubExport(h); if(!rub||!F.rub.has(rub)) continue;
+      for(const l of String(v??"").split("\n")){ const n=mcNorm(l); if(!n||excl.some(e=>n.includes(e))) continue;
+        const m=mots.find(([,re])=>re.test(n)); if(m){ t={g:String(g),f,mot:m[0].replace(/\*+$/,""),rub,champ:h,ligne:l.trim()}; break; } }
+      if(t) break; }
+    if(t) R.push(t);
+  }
+  return R.sort((a,b)=>a.f.a.localeCompare(b.f.a)||a.f.e.localeCompare(b.f.e,"fr"));
+}
+function mcSurligne(l,mots){
+  // surligne les mots-clés dans la ligne d'origine (comparaison sans accents ni majuscules, positions conservées)
+  const src=String(l), n=[...src].map(c=>mcNorm(c)||" ").join(""); const marques=new Array(src.length).fill(false);
+  for(const m of mots){ const re=mcMotif(m); if(!re) continue; const g=new RegExp(re.source,"g"); let k;
+    while((k=g.exec(n))){ const fin=m.trim().endsWith("*")?(n.slice(k.index).search(/[^a-z0-9]/)+1||n.length-k.index+1)-1+k.index:k.index+k[0].length; for(let i=k.index;i<fin&&i<src.length;i++) marques[i]=true; if(!k[0].length) g.lastIndex++; } }
+  let o="",on=false; [...src].forEach((c,i)=>{ if(marques[i]&&!on){o+="<mark>";on=true;} if(!marques[i]&&on){o+="</mark>";on=false;} o+=E(c); }); return o+(on?"</mark>":"");
+}
+function mcExtrait(l,mots){
+  // passage centré sur le premier mot trouvé (les lignes longues étaient coupées avant le mot)
+  const src=String(l), n=[...src].map(c=>mcNorm(c)||" ").join(""); let i=-1;
+  for(const m of mots){ const re=mcMotif(m); if(!re) continue; const k=n.search(re); if(k>=0&&(i<0||k<i)) i=k; }
+  if(src.length<=260||i<100) return src.length>260?src.slice(0,260)+"…":src;
+  const d=Math.max(0,i-100); return "…"+src.slice(d,d+260)+(d+260<src.length?"…":"");
+}
+const mcPerim=F=>[F.acad.size?[...F.acad].join(", "):"toutes académies",F.voie==="Toutes"?"toutes voies":"voie "+F.voie.toLowerCase(),F.types.size?[...F.types].join(", "):"tous types"].join(" · ");
+function creerRegle(){
+  if(!MCF) MCF=mcNeuf(); const F=MCF;
+  const R=simMC(F), garde=R.filter(x=>!F.ecart.has(x.g)), n=garde.length;
+  const ca={}, cv={Scolaire:0,Apprentissage:0}; garde.forEach(x=>{ca[x.f.a]=(ca[x.f.a]||0)+1; cv[x.f.voie]=(cv[x.f.voie]||0)+1;});
+  const mx=Math.max(1,...Object.values(ca)), nExp=Object.keys(EXP).length;
+  const tps={}; D.forms.filter(f=>EXP[f.g]&&(!F.acad.size||F.acad.has(f.a))&&(F.voie==="Toutes"||f.voie===F.voie)).forEach(f=>{ if(f.tf) tps[f.tf]=(tps[f.tf]||0)+1; });
+  const chips=(k,L,cls)=>`<div class="mcchips" data-mcbox="${k}">${L.map((m,i)=>`<span class="mcchip${cls}">${E(m)}<button type="button" data-mcx="${k}" data-i="${i}" aria-label="Retirer ${E(m)}">×</button></span>`).join("")}<input id="mc-${k}" placeholder="${k==="mots"?"tapez un mot puis Entrée":"tapez une expression puis Entrée"}" aria-label="${k==="mots"?"Ajouter un mot-clé":"Ajouter une exclusion"}"></div>`;
+  const ok=F.lib.trim()&&F.mots.length;
+  const liste=(F.tout?R:R.slice(0,15)).map(x=>{const ec=F.ecart.has(x.g);return `<li class="${ec?"ec":""}"><div class="lh"><b>${E(x.f.e)}</b> <span>· ${x.g} · ${E(x.f.a)} · ${E(x.f.voie)}${x.f.tf?" · "+E(x.f.tf):""}</span><button type="button" class="mcec${ec?" on":""}" data-mce="${x.g}" title="${ec?"Remettre cette formation":"Faux positif : pas de point pour cette formation"}">${ec?"↺ remettre":"✗ écarter"}</button></div><div class="lf">${E(x.f.form||x.f.fl||"")}</div><div class="pa"><span class="rb">${E(MC_RUB[x.rub])}${x.rub==="grille"?" · "+E(String(x.champ).split(",")[0]):""}</span> ${mcSurligne(mcExtrait(x.ligne,F.mots),F.mots)}</div></li>`;}).join("");
+  return `${mcMsg?`<div class="mcmsg">${mcMsg}</div>`:""}<div class="mcgrid"><div class="w"><div class="wt">Nouvelle règle par mots-clés</div><div class="cw mcf">
+   <p class="s" style="margin:0 0 6px">L'outil cherche les mots-clés dans les fiches et crée un point d'attention par formation trouvée.</p>
+   <label class="mcl" for="mc-lib">Ce qui s'affichera comme point d'attention</label><input id="mc-lib" class="mcin" value="${E(F.lib)}" placeholder="Exemple : Absences prises en compte dans l'examen des vœux">
+   <label class="mcl">Mots-clés recherchés <span class="s">(un seul suffit · « absen* » trouve aussi absence, absentéisme…)</span></label>${chips("mots",F.mots,"")}
+   <label class="mcl">Sauf si la ligne contient</label>${chips("excl",F.excl," ex")}
+   <label class="mcl">Où chercher</label><div>${Object.entries(MC_RUB).map(([k,l])=>`<label class="mck"><input type="checkbox" data-mcr="${k}"${F.rub.has(k)?" checked":""}> ${l}</label>`).join("")}</div>
+   <label class="mcl">Académies <span class="s">(aucune cochée : toutes)</span></label><div>${["Bordeaux","Limoges","Poitiers"].map(a=>`<label class="mck"><input type="checkbox" data-mca="${a}"${F.acad.has(a)?" checked":""}> ${a}</label>`).join("")}</div>
+   <label class="mcl">Voie</label><div class="dos">${["Toutes","Scolaire","Apprentissage"].map(v=>`<button type="button" data-mcv="${v}" class="${F.voie===v?"on":""}">${v}</button>`).join("")}</div>
+   <label class="mcl">Types de formation</label><details class="mctypes"${F.typesOuvert?" open":""}><summary>${F.types.size?E([...F.types].join(", ")):"Tous les types"}</summary><div class="mctl">${Object.entries(tps).sort((a,b)=>b[1]-a[1]).map(([t,c])=>`<label><input type="checkbox" data-mct="${E(t)}"${F.types.has(t)?" checked":""}> <span>${E(t)}</span><i>${c}</i></label>`).join("")}${F.types.size?'<button type="button" class="navb ghost" data-mctall>Tous les types</button>':""}</div></details>
+   <div style="display:flex;gap:16px;flex-wrap:wrap"><div><label class="mcl" for="mc-cat">Par rapport à</label><select id="mc-cat">${CATORD.filter(c=>c!=="F").map(c=>`<option value="${c}"${F.cat===c?" selected":""}>${CATN[c]}</option>`).join("")}</select></div>
+    <div><label class="mcl" for="mc-prio">Priorité</label><select id="mc-prio">${["Haute","Moyenne","Basse"].map(p=>`<option${F.prio===p?" selected":""}>${p}</option>`).join("")}</select></div></div>
+   <label class="mck" style="margin-top:14px"><input type="checkbox" id="mc-vu"${F.vu?" checked":""}${n?"":" disabled"}> J'ai relu l'aperçu : les ${pl(n,"formation")} trouvées sont pertinentes</label>
+   <div style="display:flex;gap:8px;margin-top:10px"><button type="button" class="navb" id="mc-ok"${ok&&n&&F.vu?"":" disabled"}>Enregistrer la règle (${pl(n,"point")})</button><button type="button" class="navb ghost" id="mc-raz">Effacer</button></div>
+   <p class="s mcnote">${ok?"":"Indiquez le point affiché et au moins un mot-clé. "}La règle est active dès l'enregistrement : les points arrivent dans la page Points d'attention au prochain import (toutes les heures en journée, sinon la nuit suivante), datés du jour.</p></div></div>
+   <div class="w"><div class="wt">Aperçu · ${E(mcPerim(F))}</div><div class="cw">
+    <p class="s" style="margin:0 0 10px">Simulation sur les paramétrages validés (${nbF(nExp)} formations des exports) · mise à jour à chaque modification</p>
+    ${!F.mots.length?'<p class="s">Ajoutez un mot-clé pour voir les formations trouvées.</p>':`<div class="mcbig"><div class="n">${nbF(n)}<small>${n>1?"formations":"formation"}</small></div><div>${["Bordeaux","Limoges","Poitiers"].filter(a=>ca[a]).map(a=>`<div class="mcbar"><span>${a}</span><i style="width:${Math.round(130*ca[a]/mx)}px"></i><b>${ca[a]}</b></div>`).join("")}</div><div class="s">${cv.Scolaire} scolaire · ${cv.Apprentissage} apprentissage${F.ecart.size?`<br>${pl(F.ecart.size,"formation écartée","formations écartées")} à la main`:""}</div></div>
+    <ul class="mcres">${liste||'<li class="s">Aucune formation trouvée.</li>'}</ul>${R.length>15?`<button type="button" class="navb ghost" id="mc-tout">${F.tout?"Réduire la liste":`Tout afficher (${R.length})`}</button>`:""}`}
+   </div></div></div>`;
+}
+function bindMC(v){
+  const F=MCF; if(!F) return;
+  const re=()=>{mcMsg="";render();};
+  const lib=document.getElementById("mc-lib"); if(lib) lib.onchange=()=>{F.lib=lib.value;re();};
+  for(const k of ["mots","excl"]){ const inp=document.getElementById("mc-"+k); if(!inp) continue;
+    const ajoute=()=>{const t=inp.value.split(/[;,]/).map(x=>x.trim()).filter(Boolean); if(!t.length) return false; t.forEach(x=>{if(!F[k].some(y=>mcNorm(y)===mcNorm(x))) F[k].push(x);}); F.vu=false; inp.value=""; mcFocus="mc-"+k; re(); return true;};
+    inp.onkeydown=e=>{ if(e.key==="Enter"||e.key===","||e.key===";"){e.preventDefault();ajoute();} else if(e.key==="Backspace"&&!inp.value&&F[k].length){F[k].pop();F.vu=false;mcFocus="mc-"+k;re();} };
+    inp.onblur=()=>{ if(inp.value.trim()) ajoute(); }; }
+  v.querySelectorAll("[data-mcbox]").forEach(b=>b.onclick=e=>{ if(e.target===b) b.querySelector("input")?.focus(); });
+  v.querySelectorAll("[data-mcx]").forEach(b=>b.onclick=()=>{F[b.dataset.mcx].splice(+b.dataset.i,1);F.vu=false;re();});
+  v.querySelectorAll("[data-mcr]").forEach(x=>x.onchange=()=>{x.checked?F.rub.add(x.dataset.mcr):F.rub.delete(x.dataset.mcr);F.vu=false;re();});
+  v.querySelectorAll("[data-mca]").forEach(x=>x.onchange=()=>{x.checked?F.acad.add(x.dataset.mca):F.acad.delete(x.dataset.mca);F.vu=false;re();});
+  v.querySelectorAll("[data-mcv]").forEach(b=>b.onclick=()=>{F.voie=b.dataset.mcv;F.vu=false;re();});
+  v.querySelectorAll("[data-mct]").forEach(x=>x.onchange=()=>{x.checked?F.types.add(x.dataset.mct):F.types.delete(x.dataset.mct);F.typesOuvert=true;F.vu=false;re();});
+  const ta=v.querySelector("[data-mctall]"); if(ta) ta.onclick=()=>{F.types.clear();F.vu=false;re();};
+  const dt=v.querySelector(".mctypes"); if(dt) dt.ontoggle=()=>{F.typesOuvert=dt.open;};
+  const cat=document.getElementById("mc-cat"); if(cat) cat.onchange=()=>{F.cat=cat.value;re();};
+  const pr=document.getElementById("mc-prio"); if(pr) pr.onchange=()=>{F.prio=pr.value;re();};
+  v.querySelectorAll("[data-mce]").forEach(b=>b.onclick=()=>{const g=b.dataset.mce; F.ecart.has(g)?F.ecart.delete(g):F.ecart.add(g); F.vu=false; re();});
+  const vu=document.getElementById("mc-vu"); if(vu) vu.onchange=()=>{F.vu=vu.checked;re();};
+  const to=document.getElementById("mc-tout"); if(to) to.onclick=()=>{F.tout=!F.tout;re();};
+  const rz=document.getElementById("mc-raz"); if(rz) rz.onclick=()=>{MCF=mcNeuf();re();};
+  const ok=document.getElementById("mc-ok"); if(ok) ok.onclick=()=>{
+    const R=simMC(F).filter(x=>!F.ecart.has(x.g)), id="mc_"+Date.now().toString(36);
+    const r={id,cat:F.cat,nom:F.lib.trim(),mode:"mc",labs:[],actif:true,statut:"Active",auteur:"vous, aujourd'hui",per:mcPerim(F),prio:F.prio,f:false,
+      mots:[...F.mots],excl:[...F.excl],rub:[...F.rub],acad:[...F.acad],voie:F.voie,types:[...F.types],ecart:[...F.ecart]};
+    initRG(); RG.push(r); enregistrerMC(r);
+    mcMsg=`Règle « ${E(r.nom)} » enregistrée et active : ${pl(R.length,"point")} arriveront au prochain import.`; MCF=mcNeuf(); rgTab="actives"; render(); };
+  if(mcFocus){ const el=document.getElementById(mcFocus); if(el) el.focus(); mcFocus=null; }
+}
+function enregistrerMC(r){
+  const L=x=>x.join("\n");
+  ajouter("Regles",[[["Catégorie","Categorie"],CATN[r.cat]],[["Règle","Regle","Intitule"],r.nom],[["Point affiché","Point_affiche"],r.nom],[["Application","Mode"],"Mots-clés"],[["Statut"],"Active"],
+    [["Identifiant technique","Identifiant_technique","Id_technique"],r.id],[["Mots-clés","Mots_cles"],L(r.mots)],[["Exclusions"],L(r.excl)],[["Rubriques"],L(r.rub)],
+    [["Académies","Academies"],L(r.acad)],[["Voies","Voie"],r.voie],[["Types de formation","Types_formation"],L(r.types)],[["Formations écartées","Formations_ecartees"],L(r.ecart)],
+    [["Formations concernées","Perimetre"],r.per],[["Priorité","Priorite"],r.prio],[["Ajoutée le","Ajoutee_le"],Math.floor(Date.now()/86400000)*86400]]);
+}
 function regles(){
   initRG();
-  const mode=m=>m==="ia"?'<span class="md ia" title="Appliquée par Albert, qui lit le texte des fiches ; chaque point cite le passage exact">lue par l’IA</span>':m==="admin"?'<span class="md ad">demandée à l’administrateur</span>':'<span class="md ca" title="Appliquée par l’outil, sans IA, de façon reproductible">calculée</span>';
+  const tabs=`<div class="rgbar"><div class="ul" role="tablist"><button type="button" role="tab" data-rgt="actives" class="${rgTab==="actives"?"on":""}" aria-selected="${rgTab==="actives"}">Règles actives<b>${RG.filter(r=>r.actif).length}</b></button><button type="button" role="tab" data-rgt="creer" class="${rgTab==="creer"?"on":""}" aria-selected="${rgTab==="creer"}">+ Créer une règle</button></div></div>`;
+  if(rgTab==="creer") return tabs+creerRegle();
+  const mode=m=>m==="mc"?'<span class="md mc" title="Recherche de mots-clés dans les fiches, sans IA : règle créée par un agent">mots-clés</span>':m==="ia"?'<span class="md ia" title="Appliquée par Albert, qui lit le texte des fiches ; chaque point cite le passage exact">lue par l’IA</span>':m==="admin"?'<span class="md ad">demandée à l’administrateur</span>':'<span class="md ca" title="Appliquée par l’outil, sans IA, de façon reproductible">calculée</span>';
   const st=r=>/pause/i.test(r.statut||"")?`<span class="ch grey" title="Les points de cette règle sont calculés mais masqués dans l'outil. Remettre le statut « Active » dans la table Regles pour les afficher.">en pause${typeof GX!=="undefined"&&GX.nPause&&GX.nPause[r.id]?` · ${nbF(GX.nPause[r.id])} points masqués`:""}</span>`:r.statut==="En essai"?'<span class="ch blue">en essai</span>':r.statut==="Demandée"?'<span class="ch grey">en attente</span>':r.f?'<span class="s">à partir de la session 2027</span>':"";
   const lab=c=>c==="F"?"Évolution 2026 → 2027":CATN[c];
   const chip=c=>`<strong>${catChip(c)}</strong>`;
@@ -1345,11 +1492,11 @@ function regles(){
      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><label class="s" for="nr-per">Formations concernées</label><select id="nr-per"><option>Toutes</option><option>BTS MCO</option><option>Licences de droit</option><option>Formations en apprentissage</option><option>Formations sous statut scolaire</option></select>
       <label class="s" for="nr-pr">Priorité</label><select id="nr-pr"><option>Moyenne</option><option>Haute</option><option>Basse</option></select></div>
      ${tri||`<div style="display:flex;gap:8px"><button type="button" class="navb" id="nr-ok" data-c="${c}">Vérifier la règle</button><button type="button" class="navb ghost" id="nr-cancel">Annuler</button></div>`}</div>`;
-  return `<div class="w"><div class="wt">Comment les points d'attention sont produits</div><div class="cw">
-   <p style="margin:0">Les règles sont rangées par catégorie, avec les mêmes couleurs que dans la page Points d'attention : chacune dit <strong>par rapport à quoi</strong> une fiche est examinée. Une règle <span class="md ca">calculée</span> est appliquée par l'outil, sans IA. Une règle <span class="md ia">lue par l'IA</span> est appliquée par Albert, qui lit les fiches et cite le passage exact. Une règle ajoutée est d'abord vérifiée : question de texte, elle part en essai ; règle à calculer, elle est transmise à l'administrateur.</p></div></div>
+  return `${tabs}${mcMsg?`<div class="mcmsg">${mcMsg}</div>`:""}<div class="w"><div class="wt">Comment les points d'attention sont produits</div><div class="cw">
+   <p style="margin:0">Les règles sont rangées par catégorie, avec les mêmes couleurs que dans la page Points d'attention : chacune dit <strong>par rapport à quoi</strong> une fiche est examinée. Une règle <span class="md ca">calculée</span> est appliquée par l'outil, sans IA. Une règle <span class="md ia">lue par l'IA</span> est appliquée par Albert, qui lit les fiches et cite le passage exact. Une règle <span class="md mc">mots-clés</span> est créée par un agent dans l'onglet « Créer une règle » : l'outil cherche les mots indiqués dans les fiches.</p></div></div>
   ${CATORD.map(c=>{const L=RG.filter(r=>r.cat===c);return `<details class="cat c-${c}"${openCats.has(c)?" open":""} data-c="${c}"><summary>${chip(c)}<span class="cd">${CATDESC[c]}</span><span class="cn">${L.length} règle${L.length>1?"s":""}</span></summary>
-    <div class="cb"><ul class="rl">${L.map(r=>{const i=RG.indexOf(r);return `<li class="${r.actif?"":"off"}"><input type="checkbox" class="rg-act" data-i="${i}" ${r.actif?"checked":""} aria-label="Activer la règle"><span class="rt">${E(r.nom)}${r.auteur!=="Paramétrage initial"?`<span class="s"> · ajoutée par ${E(r.auteur)}, ${E(r.per)}</span>`:""}</span>${st(r)}${nbRegle(r,i)}${mode(r.mode)}</li>`}).join("")}</ul>
-    ${addCat===c?form(c):`<button type="button" class="navb addb" data-c="${c}">+ Ajouter une règle</button>`}</div></details>`}).join("")}
+    <div class="cb"><ul class="rl">${L.map(r=>{const i=RG.indexOf(r);return `<li class="${r.actif?"":"off"}"><input type="checkbox" class="rg-act" data-i="${i}" ${r.actif?"checked":""} aria-label="Activer la règle"><span class="rt">${E(r.nom)}${r.mode==="mc"?`<span class="s"> · ${r.mots.map(m=>"« "+E(m)+" »").join(", ")}${r.excl&&r.excl.length?" sauf "+r.excl.map(m=>"« "+E(m)+" »").join(", "):""}</span>`:""}${r.auteur!=="Paramétrage initial"?`<span class="s"> · ajoutée par ${E(r.auteur)}, ${E(r.per)}</span>`:""}</span>${st(r)}${nbRegle(r,i)}${mode(r.mode)}</li>`}).join("")}</ul>
+    </div></details>`}).join("")}
   <p class="s" style="color:var(--muted);font-size:12px">Les réglages techniques des règles calculées restent gérés par l'administrateur de l'outil. ${EN_GRIST()?"L'activation des règles et les règles ajoutées sont enregistrées dans le document.":"Dans la maquette, rien n'est enregistré."}</p>`;
 }
 let openCats=new Set();
@@ -1415,6 +1562,8 @@ Diagnostic : ${E(JSON.stringify({familles:Object.keys(D.acad||{}),groupes_nation
   v.querySelectorAll("[data-chg]").forEach(b=>b.onclick=e=>{e.stopPropagation(); const h=HISTV[+b.dataset.chg]; if(h&&h.chg) fenetreChangements(h);});
   v.querySelectorAll("tr[data-g5]").forEach(r=>r.onclick=()=>{fAcad="";fType="";fFil="";fVoie="";fFam="";fQ="";selF=r.dataset.g5;page="forms";render();
     document.getElementById("view").scrollTop=0; document.querySelector("#tf tr.on")?.scrollIntoView({block:"center"});});
+  v.querySelectorAll("[data-rgt]").forEach(b=>b.onclick=()=>{rgTab=b.dataset.rgt;mcMsg="";render();});
+  if(page==="regles"&&rgTab==="creer") bindMC(v);
   v.querySelectorAll(".rg-act").forEach(x=>x.onchange=()=>{const r=RG[+x.dataset.i];r.actif=x.checked;ecrire("Regles",r._rid,[[["Statut"],x.checked?(r.statut||"Active"):"Désactivée"]]);render();});
   v.querySelectorAll("details.cat").forEach(d=>d.ontoggle=()=>{d.open?openCats.add(d.dataset.c):openCats.delete(d.dataset.c);});
   v.querySelectorAll(".addb").forEach(x=>x.onclick=()=>{addCat=x.dataset.c;openCats.add(addCat);triRes=null;render();setTimeout(()=>document.getElementById("nr-txt")?.focus(),0);});
@@ -1496,7 +1645,7 @@ document.getElementById("btog").onclick=()=>{bOpen=!bOpen;document.getElementByI
     else if(e.key==="Escape"){l.hidden=true;} });
   q.addEventListener("blur",()=>setTimeout(()=>{l.hidden=true;},150));
 })();
-const VERSION_WIDGET="09/12/2026 10:09";
+const VERSION_WIDGET="09/12/2026 11:11";
 function synEcrire(k,statut,note){
   if(k.startsWith("I:")){const ch=[];if(statut!=null)ch.push([["Relecture"],statut]);if(note!=null)ch.push([["Note de relecture","Note"],note]);ecrire("Syntheses_familles",GX.synf&&GX.synf[k.slice(2)],ch);return;}
   const g=k.slice(2), r=D.reg[g]; if(!r) return; const nat=k.startsWith("N:");
