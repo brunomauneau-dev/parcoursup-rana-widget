@@ -278,6 +278,7 @@ table.g td.num{width:1%;white-space:nowrap}
 .depa{display:flex;flex-direction:column;gap:8px}
 .depb{display:flex;flex-direction:column;gap:2px;border:2px dashed #a3a3f5;border-radius:6px;padding:14px;text-align:center;cursor:pointer;background:#f5f5fe;color:#000091}
 .depb:hover{background:#e3e3fd}.depb span{font-size:11.5px;color:var(--muted)}.depb.off{cursor:default;border-style:solid;border-color:var(--line);background:#f6f6f8;color:var(--muted)}
+.deplt{display:block;text-align:center;padding:8px 12px;border-radius:6px;background:#000091;color:#fff;font-weight:600;text-decoration:none}.deplt:hover{background:#1212ff}
 .depm{font-size:12px;padding:6px 10px;border-radius:4px;background:#e3e3fd;color:#000091}
 .depl{min-width:0;overflow:auto}
 @media (max-width:900px){.depz{grid-template-columns:1fr}}
@@ -1044,15 +1045,18 @@ function blocJournal(){
    <p class="s" style="margin:6px 10px;color:var(--muted)">Entrées des 7 derniers jours${lien?" ; le journal complet est dans le Google Doc":""}.</p></div></details>`;
 }
 document.addEventListener("toggle",e=>{if(e.target.classList&&e.target.classList.contains("jrn")){try{localStorage.setItem("jrnOuvert",e.target.open?"1":"0");}catch(x){}}},true);
+// Lien « Lancer le traitement » (application web Apps Script) : table Parametres, ligne « Lien lancement traitement »
+const lienTraitement=()=>{try{const v=String((GX.params&&GX.params.lienlancementtraitement)||"").trim(); return /^https:\/\/script\.google\.com\//.test(v)?v:"";}catch(e){return "";}};
 function blocDepots(){
   const lim=PDATE("datedernierexport","2026-12-17"), auj=new Date().toISOString().slice(0,10), ouvert=auj<=lim, fd=d=>d?`${d.slice(8,10)}/${d.slice(5,7)}`:"";
-  const L=DEPOTS.slice(0,6);
-  return `<div class="w"><div class="wt"><span>Dépôts des exports (paramétrages validés)</span><span class="s" style="text-transform:none;letter-spacing:0;font-weight:400">${ouvert?`dépôts jusqu'au ${fd(lim)} inclus · traités dans l'heure`:`dépôts clos depuis le ${fd(lim)} : la fiche publiée fait foi`}</span></div>
+  const L=DEPOTS.slice(0,6), lienT=lienTraitement();
+  return `<div class="w"><div class="wt"><span>Dépôts des exports (paramétrages validés)</span><span class="s" style="text-transform:none;letter-spacing:0;font-weight:400">${ouvert?`dépôts jusqu'au ${fd(lim)} inclus · ${lienT?"traités dans les 3 minutes":"traités dans le quart d'heure"}`:`dépôts clos depuis le ${fd(lim)} : la fiche publiée fait foi`}</span></div>
    <div class="depz">
     <div class="depa">${ouvert?`<label class="depb"><input type="file" id="depf" accept=".xls,.xlsx" hidden><b>⇪ Déposer un export</b><span>fichier Excel « Suivi_CGEV » (.xls ou .xlsx)</span></label>`:`<div class="depb off"><b>Dépôts clos</b><span>depuis le ${fd(lim)}</span></div>`}
      ${depMsg?`<div class="depm">${depMsg}</div>`:""}
+     ${ouvert&&lienT?`<a class="deplt" href="${E(lienT)}" target="_blank" rel="noopener">▶ Lancer le traitement</a><p class="s" style="margin:0;color:var(--muted)">Le traitement est lancé automatiquement à chaque dépôt. Ce bouton sert si un dépôt reste « en attente ».</p>`:""}
      <p class="s" style="margin:0;color:var(--muted)">Le dernier dépôt de chaque académie fait foi. Les contacts présents dans le fichier ne sont jamais repris.</p></div>
-    <div class="depl">${L.length?`<table class="g"><thead><tr><th>Déposé le</th><th>Par</th><th>Traitement</th><th>Bilan</th></tr></thead><tbody>${L.map(d=>`<tr><td>${E(d.depose?d.depose.slice(0,5):"—")}</td><td>${E(d.par||"—")}</td><td>${d.traite?`<span class="ch ok">traité le ${E(d.traite)}</span>`:d.fichier?'<span class="ch blue">en attente (dans l\'heure)</span>':'<span class="ch grey">sans fichier</span>'}</td><td class="wrap2">${d.nom?`<span class="s" style="color:var(--muted)">${E(d.nom)}</span><br>`:""}${/illisible|non traité/i.test(d.bilan)?`<span class="ch hi">${E(d.bilan)}</span>`:E(d.bilan||"—")}</td></tr>`).join("")}</tbody></table>`:'<p class="empty">Aucun dépôt pour l\'instant.</p>'}</div>
+    <div class="depl">${L.length?`<table class="g"><thead><tr><th>Déposé le</th><th>Par</th><th>Traitement</th><th>Bilan</th></tr></thead><tbody>${L.map(d=>`<tr><td>${E(d.depose?d.depose.slice(0,5):"—")}</td><td>${E(d.par||"—")}</td><td>${d.traite?`<span class="ch ok">traité le ${E(d.traite)}</span>`:d.fichier?'<span class="ch blue">en attente</span>':'<span class="ch grey">sans fichier</span>'}</td><td class="wrap2">${d.nom?`<span class="s" style="color:var(--muted)">${E(d.nom)}</span><br>`:""}${/illisible|non traité/i.test(d.bilan)?`<span class="ch hi">${E(d.bilan)}</span>`:E(d.bilan||"—")}</td></tr>`).join("")}</tbody></table>`:'<p class="empty">Aucun dépôt pour l\'instant.</p>'}</div>
    </div></div>`;
 }
 // Comparaison avant / après d'une modification (mots ajoutés en vert, retirés barrés en rouge)
@@ -1614,7 +1618,11 @@ Diagnostic : ${E(JSON.stringify({familles:Object.keys(D.acad||{}),groupes_nation
   document.querySelectorAll("tr[data-rg]").forEach(r=>r.onclick=()=>{initRG(); const i=RG.findIndex(x=>x.id===r.dataset.rg||x.labs&&x.labs.includes(r.dataset.rg)); fRegle=i>=0?i:null; fCats=null; pTab="27"; selP=null; fpHide=true; page="pts"; render(); const v=document.getElementById("view"); if(v) v.scrollTop=0;});
   bindExp();
   const dfi=document.getElementById("depf"); if(dfi) dfi.onchange=async()=>{const f=dfi.files[0]; if(!f) return; depMsg=`Envoi de « ${E(f.name)} »…`; render();
-    try{ await deposerExport(f); depMsg=`« ${E(f.name)} » déposé : traité dans le quart d'heure, de 7 h à 18 h en semaine. Cliquez ensuite sur Actualiser.`; await demarrer(); }
+    try{ await deposerExport(f); const lt=lienTraitement();
+      if(lt){ try{ await fetch(lt,{mode:"no-cors"}); depMsg=`« ${E(f.name)} » déposé : traitement lancé, résultat d'ici 3 minutes. Cliquez ensuite sur Actualiser.`; }
+              catch(x){ depMsg=`« ${E(f.name)} » déposé. Cliquez sur « Lancer le traitement » ci-dessous, puis sur Actualiser d'ici 3 minutes.`; } }
+      else depMsg=`« ${E(f.name)} » déposé : traité dans le quart d'heure, de 7 h à 18 h en semaine. Cliquez ensuite sur Actualiser.`;
+      await demarrer(); }
     catch(e){ depMsg=`Dépôt impossible : ${E(e.message||e)}`; render(); }};
   document.querySelectorAll(".calt").forEach(b=>b.onclick=()=>{calFerme=!calFerme; try{localStorage.setItem("calFerme",calFerme?"1":"0");}catch(e){} render();});
   document.querySelectorAll("[data-et]").forEach(b=>b.onclick=()=>{etTab=b.dataset.et;render();});
@@ -1676,7 +1684,7 @@ document.getElementById("btog").onclick=()=>{bOpen=!bOpen;document.getElementByI
     else if(e.key==="Escape"){l.hidden=true;} });
   q.addEventListener("blur",()=>setTimeout(()=>{l.hidden=true;},150));
 })();
-const VERSION_WIDGET="11/12/2026 14:49";
+const VERSION_WIDGET="11/12/2026 16:14";
 function synEcrire(k,statut,note){
   if(k.startsWith("I:")){const ch=[];if(statut!=null)ch.push([["Relecture"],statut]);if(note!=null)ch.push([["Note de relecture","Note"],note]);ecrire("Syntheses_familles",GX.synf&&GX.synf[k.slice(2)],ch);return;}
   const g=k.slice(2), r=D.reg[g]; if(!r) return; const nat=k.startsWith("N:");
