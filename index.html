@@ -457,12 +457,11 @@ async function chargerGrist() {
   // Règles en pause : leurs points sont masqués (comptés pour la page des règles)
   const PAUSE = new Set(); GX.nPause = {};
   // Règles en pause ou désactivées (calculées, lues par l'IA ou par mots-clés) : leurs points sont masqués ;
-  // formations écartées par l'agent (règles par mots-clés) : pas de point
+  // formations écartées (colonne « Formations écartées » de la règle, toutes règles) : point masqué
   const ECART = new Set(), LST = x => String(x || "").split(/\n|;/).map(y => y.trim()).filter(Boolean);
   (GX.tables.Regles ? GX.tables.Regles.id : []).forEach((_, i) => { const st = V("Regles", i, "Statut") || "", id = String(V("Regles", i, "Identifiant technique", "Id_technique") || "");
-    const mc = /mots/i.test(V("Regles", i, "Application", "Mode") || "");
     if (/pause|d[ée]sactiv/i.test(st)) PAUSE.add(id);
-    if (mc) LST(V("Regles", i, "Formations écartées", "Formations_ecartees")).forEach(g => ECART.add(g + "·" + id)); });
+    LST(V("Regles", i, "Formations écartées", "Formations_ecartees")).forEach(g => ECART.add(g + "·" + id)); });
   // Points
   const pts = [];
   (GX.tables.Points ? GX.tables.Points.id : []).forEach((rid, i) => {
@@ -1677,7 +1676,7 @@ document.getElementById("btog").onclick=()=>{bOpen=!bOpen;document.getElementByI
     else if(e.key==="Escape"){l.hidden=true;} });
   q.addEventListener("blur",()=>setTimeout(()=>{l.hidden=true;},150));
 })();
-const VERSION_WIDGET="11/12/2026 09:54";
+const VERSION_WIDGET="11/12/2026 14:49";
 function synEcrire(k,statut,note){
   if(k.startsWith("I:")){const ch=[];if(statut!=null)ch.push([["Relecture"],statut]);if(note!=null)ch.push([["Note de relecture","Note"],note]);ecrire("Syntheses_familles",GX.synf&&GX.synf[k.slice(2)],ch);return;}
   const g=k.slice(2), r=D.reg[g]; if(!r) return; const nat=k.startsWith("N:");
