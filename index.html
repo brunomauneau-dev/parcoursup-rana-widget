@@ -805,7 +805,7 @@ function bindFilters(){
 const PDATE=(k,d)=>{try{const v=GX.params&&GX.params[k]; if(v==null||v==="") return d; if(typeof v==="number") return new Date(v*1000).toISOString().slice(0,10); return String(v).slice(0,10);}catch(e){return d;}};
 let calFerme=false; try{calFerme=localStorage.getItem("calFerme")==="1";}catch(e){}
 function calendrier(){
-  const J=[["datedernierexport","2026-12-16"],["datepublication","2026-12-17"],["datefinparametrage","2027-01-14"],["dateouverturevoeux","2027-01-18"]].map(([k,d])=>PDATE(k,d));
+  const J=[["datedernierexport","2026-12-17"],["datepublication","2026-12-17"],["datefinparametrage","2027-01-14"],["dateouverturevoeux","2027-01-18"]].map(([k,d])=>PDATE(k,d));
   const [exp,pub,fin,ouv]=J, t=x=>Date.parse(x+"T12:00:00Z"), auj=new Date().toISOString().slice(0,10), jour=86400000;
   const deb=Math.min(t(auj),t(exp))-7*jour, end=t(ouv), pos=x=>Math.max(0,Math.min(100,100*(t(x)-deb)/(end-deb)));
   const fd=d=>`${d.slice(8,10)}/${d.slice(5,7)}`, n=Math.round((t(pub)-t(auj))/jour), nv=Math.round((t(ouv)-t(auj))/jour);
@@ -1046,7 +1046,7 @@ function blocJournal(){
 }
 document.addEventListener("toggle",e=>{if(e.target.classList&&e.target.classList.contains("jrn")){try{localStorage.setItem("jrnOuvert",e.target.open?"1":"0");}catch(x){}}},true);
 function blocDepots(){
-  const lim=PDATE("datedernierexport","2026-12-16"), auj=new Date().toISOString().slice(0,10), ouvert=auj<=lim, fd=d=>d?`${d.slice(8,10)}/${d.slice(5,7)}`:"";
+  const lim=PDATE("datedernierexport","2026-12-17"), auj=new Date().toISOString().slice(0,10), ouvert=auj<=lim, fd=d=>d?`${d.slice(8,10)}/${d.slice(5,7)}`:"";
   const L=DEPOTS.slice(0,6);
   return `<div class="w"><div class="wt"><span>Dépôts des exports (paramétrages validés)</span><span class="s" style="text-transform:none;letter-spacing:0;font-weight:400">${ouvert?`dépôts jusqu'au ${fd(lim)} inclus · traités dans l'heure`:`dépôts clos depuis le ${fd(lim)} : la fiche publiée fait foi`}</span></div>
    <div class="depz">
@@ -1458,7 +1458,7 @@ function creerRegle(){
     <div><label class="mcl" for="mc-prio">Priorité</label><select id="mc-prio">${["Haute","Moyenne","Basse"].map(p=>`<option${F.prio===p?" selected":""}>${p}</option>`).join("")}</select></div></div>
    <label class="mck" style="margin-top:14px"><input type="checkbox" id="mc-vu"${F.vu?" checked":""}${n?"":" disabled"}> J'ai relu l'aperçu : les ${pl(n,"formation")} trouvées sont pertinentes</label>
    <div style="display:flex;gap:8px;margin-top:10px"><button type="button" class="navb" id="mc-ok"${ok&&n&&F.vu?"":" disabled"}>Enregistrer la règle (${pl(n,"point")})</button><button type="button" class="navb ghost" id="mc-raz">Effacer</button></div>
-   <p class="s mcnote">${ok?"":"Indiquez le point affiché et au moins un mot-clé. "}La règle est active dès l'enregistrement : les points arrivent dans la page Points d'attention au prochain import (toutes les heures en journée, sinon la nuit suivante), datés du jour.</p></div></div>
+   <p class="s mcnote">${ok?"":"Indiquez le point affiché et au moins un mot-clé. "}La règle est active dès l'enregistrement : les points arrivent dans la page Points d'attention au prochain import (tous les quarts d'heure en journée, sinon la nuit suivante), datés du jour.</p></div></div>
    <div class="w"><div class="wt">Aperçu · ${E(mcPerim(F))}</div><div class="cw">
     ${dejaR.length?`<div class="mcwarn"><b>Mot-clé déjà cherché</b> par ${dejaR.map(r=>`la règle « ${E(r.nom)} » (${(r.mots||[]).map(m=>"« "+E(m)+" »").join(", ")}${r.auteur&&r.auteur!=="Paramétrage initial"?", ajoutée par "+E(r.auteur):""})`).join(" et ")}. Vérifiez qu'il ne s'agit pas d'un doublon avant d'enregistrer.</div>`:""}
     ${nDeja?`<div class="mcwarn">${pl(nDeja,"formation trouvée a","formations trouvées ont")} déjà un point d'attention sur le même passage : elles sont signalées dans la liste. <button type="button" class="mcec" id="mc-ecdj">✗ les écarter</button></div>`:""}
@@ -1615,7 +1615,7 @@ Diagnostic : ${E(JSON.stringify({familles:Object.keys(D.acad||{}),groupes_nation
   document.querySelectorAll("tr[data-rg]").forEach(r=>r.onclick=()=>{initRG(); const i=RG.findIndex(x=>x.id===r.dataset.rg||x.labs&&x.labs.includes(r.dataset.rg)); fRegle=i>=0?i:null; fCats=null; pTab="27"; selP=null; fpHide=true; page="pts"; render(); const v=document.getElementById("view"); if(v) v.scrollTop=0;});
   bindExp();
   const dfi=document.getElementById("depf"); if(dfi) dfi.onchange=async()=>{const f=dfi.files[0]; if(!f) return; depMsg=`Envoi de « ${E(f.name)} »…`; render();
-    try{ await deposerExport(f); depMsg=`« ${E(f.name)} » déposé : traité dans l'heure (ou tout de suite via « Run workflow » sur GitHub). Cliquez ensuite sur Actualiser.`; await demarrer(); }
+    try{ await deposerExport(f); depMsg=`« ${E(f.name)} » déposé : traité dans le quart d'heure, de 7 h à 18 h en semaine. Cliquez ensuite sur Actualiser.`; await demarrer(); }
     catch(e){ depMsg=`Dépôt impossible : ${E(e.message||e)}`; render(); }};
   document.querySelectorAll(".calt").forEach(b=>b.onclick=()=>{calFerme=!calFerme; try{localStorage.setItem("calFerme",calFerme?"1":"0");}catch(e){} render();});
   document.querySelectorAll("[data-et]").forEach(b=>b.onclick=()=>{etTab=b.dataset.et;render();});
@@ -1677,7 +1677,7 @@ document.getElementById("btog").onclick=()=>{bOpen=!bOpen;document.getElementByI
     else if(e.key==="Escape"){l.hidden=true;} });
   q.addEventListener("blur",()=>setTimeout(()=>{l.hidden=true;},150));
 })();
-const VERSION_WIDGET="10/12/2026 16:58";
+const VERSION_WIDGET="11/12/2026 09:54";
 function synEcrire(k,statut,note){
   if(k.startsWith("I:")){const ch=[];if(statut!=null)ch.push([["Relecture"],statut]);if(note!=null)ch.push([["Note de relecture","Note"],note]);ecrire("Syntheses_familles",GX.synf&&GX.synf[k.slice(2)],ch);return;}
   const g=k.slice(2), r=D.reg[g]; if(!r) return; const nat=k.startsWith("N:");
