@@ -1465,7 +1465,7 @@ function creerRegle(){
    <label class="mcl" for="mc-lib">Ce qui s'affichera comme point d'attention</label><input id="mc-lib" class="mcin" value="${E(F.lib)}" placeholder="Exemple : Absences prises en compte dans l'examen des vœux">
    <label class="mcl">Mots-clés recherchés <span class="s">(un seul suffit · « absen* » trouve aussi absence, absentéisme…)</span></label>${chips("mots",F.mots,"")}
    <label class="mcl">Sauf si la ligne contient</label>${chips("excl",F.excl," ex")}
-   <label class="mcl">Où chercher</label><div>${Object.entries(MC_RUB).map(([k,l])=>`<label class="mck"><input type="checkbox" data-mcr="${k}"${F.rub.has(k)?" checked":""}> ${l}</label>`).join("")}<label class="mck dis" title="La présentation n'est pas dans l'export des paramétrages : elle sera lue sur la fiche publiée, chaque nuit à partir du 17/12."><input type="checkbox" disabled> Présentation de la formation <em>· à partir du 17/12</em></label></div>
+   <label class="mcl">Où chercher</label><div>${Object.entries(MC_RUB).map(([k,l])=>`<label class="mck"><input type="checkbox" data-mcr="${k}"${F.rub.has(k)?" checked":""}> ${l}</label>`).join("")}${HASP()?`<label class="mck" title="La présentation n'est pas dans l'export : elle est lue sur les fiches publiées, au relevé de nuit. L'aperçu ci-dessous ne la compte pas."><input type="checkbox" data-mcr="presentation"${F.rub.has("presentation")?" checked":""}> Présentation de la formation <em>· fiches publiées, hors aperçu</em></label>`:`<label class="mck dis" title="La présentation n'est pas dans l'export des paramétrages : elle sera lue sur la fiche publiée, chaque nuit, dès la publication des fiches."><input type="checkbox" disabled> Présentation de la formation <em>· dès la publication des fiches</em></label>`}</div>
    <label class="mcl">Académies <span class="s">(aucune cochée : toutes)</span></label><div>${["Bordeaux","Limoges","Poitiers"].map(a=>`<label class="mck"><input type="checkbox" data-mca="${a}"${F.acad.has(a)?" checked":""}> ${a}</label>`).join("")}</div>
    <label class="mcl">Voie</label><div class="dos">${["Toutes","Scolaire","Apprentissage"].map(v=>`<button type="button" data-mcv="${v}" class="${F.voie===v?"on":""}">${v}</button>`).join("")}</div>
    <label class="mcl">Types de formation</label><details class="mctypes"${F.typesOuvert?" open":""}><summary>${F.types.size?E([...F.types].join(", ")):"Tous les types"}</summary><div class="mctl">${Object.entries(tps).sort((a,b)=>b[1]-a[1]).map(([t,c])=>`<label><input type="checkbox" data-mct="${E(t)}"${F.types.has(t)?" checked":""}> <span>${E(t)}</span><i>${c}</i></label>`).join("")}${F.types.size?'<button type="button" class="navb ghost" data-mctall>Tous les types</button>':""}</div></details>
@@ -1696,7 +1696,7 @@ document.getElementById("btog").onclick=()=>{bOpen=!bOpen;document.getElementByI
     else if(e.key==="Escape"){l.hidden=true;} });
   q.addEventListener("blur",()=>setTimeout(()=>{l.hidden=true;},150));
 })();
-const VERSION_WIDGET="17/12/2026 11:22";
+const VERSION_WIDGET="17/12/2026 14:39";
 function synEcrire(k,statut,note){
   if(k.startsWith("I:")){const ch=[];if(statut!=null)ch.push([["Relecture"],statut]);if(note!=null)ch.push([["Note de relecture","Note"],note]);ecrire("Syntheses_familles",GX.synf&&GX.synf[k.slice(2)],ch);return;}
   const g=k.slice(2), r=D.reg[g]; if(!r) return; const nat=k.startsWith("N:");
