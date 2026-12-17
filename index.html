@@ -231,6 +231,8 @@ table.g.clist td{height:26px}
 table.g tr.natline td{border-top:3px solid #3f3f52;border-bottom:1px solid var(--grid);padding:3px 8px;height:auto;background:#f6f6f8}
 table.g tr.natline td span{font-size:11.5px;font-weight:600;color:#3f3f52}
 table.g td.wrap{white-space:normal;min-width:220px}
+.alia{display:flex;flex-direction:column;gap:2px;margin:0 0 10px;padding:9px 12px;border:1px solid #f3b2aa;border-left:4px solid #c9191e;border-radius:4px;background:var(--c-hi);color:var(--c-hi-fg);font-size:12.5px}
+.alia b{font-weight:600}
 .ch{display:inline-block;padding:1px 7px;border-radius:3px;font-size:11.5px;font-weight:500;line-height:17px}
 .ch.hi{background:var(--c-hi);color:var(--c-hi-fg)} .ch.mid{background:var(--c-mid);color:var(--c-mid-fg)} .ch.lo{background:var(--c-lo);color:var(--c-lo-fg)}
 .ch.ok{background:var(--c-ok);color:var(--c-ok-fg)} .ch.blue{background:var(--c-blue);color:var(--c-blue-fg)} .ch.grey{background:var(--c-grey);color:var(--c-grey-fg)}
@@ -836,6 +838,13 @@ function parRegle(P){
   const leg=`<span class="s rgleg">${["hi","mid","lo"].map(p=>`<span><i style="background:${PRC[p]}"></i>${PR[p][0]}</span>`).join("")}<span>· clic : points de la règle</span></span>`;
   return `<div class="w"><div class="wt"><span>Points 2027 à traiter, par règle</span>${leg}</div>${L.length?`<table class="g rgl"><tbody>${L.map(([k,n])=>`<tr data-rg="${E(k)}"><td class="wrap2"><span class="rgd" style="background:${PRC[["hi","mid","lo"][rang(k)]]}"></span>${E(RLAB[k]||k)}</td><td style="width:38%"><div class="bar">${barre(k,n)}</div></td><td class="num">${n} →</td></tr>`).join("")}</tbody></table>`:'<p class="empty">Aucun point 2027 à voir.</p>'}</div>`;
 }
+// État de la dernière lecture IA (table Parametres, ligne « Etat lecture IA », écrite par grist/lecture_ia.py) : bandeau si échec
+function alerteIA(){
+  const v=String((typeof GX!=="undefined"&&GX.params&&GX.params.etatlectureia)||"").trim();
+  if(!/^Échec/.test(v)) return "";
+  const [,quand,motif]=v.split(" · ");
+  return `<div class="alia" role="alert"><b>⚠ Lecture IA en échec lors du relevé du ${E(quand||"")}</b><span>${E((motif||"").replace(/^./,c=>c.toUpperCase()))}. Les autres contrôles du relevé ont bien été faits. Vérifier la clé Albert (secret ALBERT_API_KEY dans GitHub) ; le bandeau disparaît dès qu'une lecture réussit.</span></div>`;
+}
 function dash(){
   const F=filt(D.forms), P=filt(D.pts);
   const LASTD=(D.forms.map(f=>f.dt).filter(Boolean).sort().pop()||"").slice(0,10);
@@ -843,6 +852,7 @@ function dash(){
   const par=F.filter(f=>f.st==="Paramétrée").length, voir=P.filter(p=>ETAT(p)==="ouvert"&&!IS26(p)).length, voir26=P.filter(p=>ETAT(p)==="ouvert"&&IS26(p)).length, rel=P.filter(p=>p.suivi==="Échange en cours").length, prev=P.filter(p=>p.suivi==="Échange à prévoir").length;
   const acs=["Bordeaux","Poitiers","Limoges"].map(a=>{const fa=filt(D.forms).filter(f=>f.a===a);const pa=filt(D.pts).filter(p=>p.a===a);return {a,n:fa.length,p:fa.filter(f=>f.st==="Paramétrée").length,va:fa.filter(f=>f.st!=="Paramétrée"&&f.val==="Validée").length,v:pa.filter(p=>ETAT(p)==="ouvert"&&!IS26(p)).length,h:pa.filter(p=>ETAT(p)==="ouvert"&&IS26(p)).length,r:pa.filter(p=>p.suivi.startsWith("Échange")).length};});
   return `${fbar()}
+  ${alerteIA()}
   ${calendrier()}
   <div class="cards">
     ${HASV()?`<div class="w kpi"><b>${F.filter(f=>f.val==="Validée"||f.st==="Paramétrée").length} / ${nbF(F.length)}</b><span>paramétrages validés</span></div>`:""}
@@ -1686,7 +1696,7 @@ document.getElementById("btog").onclick=()=>{bOpen=!bOpen;document.getElementByI
     else if(e.key==="Escape"){l.hidden=true;} });
   q.addEventListener("blur",()=>setTimeout(()=>{l.hidden=true;},150));
 })();
-const VERSION_WIDGET="17/12/2026 11:10";
+const VERSION_WIDGET="17/12/2026 11:22";
 function synEcrire(k,statut,note){
   if(k.startsWith("I:")){const ch=[];if(statut!=null)ch.push([["Relecture"],statut]);if(note!=null)ch.push([["Note de relecture","Note"],note]);ecrire("Syntheses_familles",GX.synf&&GX.synf[k.slice(2)],ch);return;}
   const g=k.slice(2), r=D.reg[g]; if(!r) return; const nat=k.startsWith("N:");
