@@ -450,7 +450,8 @@ async function chargerGrist() {
       fam: V("Formations", i, "Famille d'analyse", "Famille") || "", pl: V("Formations", i, "Places"), pl26: V("Formations", i, "Places 2026", "Places_2026"),
       st: V("Formations", i, "Paramétrage 2027", "Parametrage") || "Non paramétrée", dt, d: dt ? dt.slice(8, 10) + "/" + dt.slice(5, 7) : "",
       np: 0, nmod: 0, suivi: "", val: V("Formations", i, "Paramétrage validé", "Parametrage_valide", "Validation SAIO", "Validation_SAIO") || "",
-      vd: jourHeure(V("Formations", i, "Validée le", "Validee_le")).slice(0, 10), min: V("Formations", i, "Ministère", "Ministere") || ""};
+      vd: jourHeure(V("Formations", i, "Validée le", "Validee_le")).slice(0, 10), min: V("Formations", i, "Ministère", "Ministere") || "",
+      ex: V("Formations", i, "Examen des dossiers", "Examen_des_dossiers") || ""};
     fById[rid] = f; fByCode[f.g] = f; return f;
   });
   // Colonne Formation : référence (identifiant de ligne) ou code de la formation, selon la conversion faite dans Grist
@@ -891,7 +892,7 @@ function ficheF(g){
    <table class="g kv"><tbody>
     <tr><th>Type · filière</th><td>${E(f.tf)} · ${E(f.fl)}</td></tr>
     <tr><th>Ministère</th><td>${f.min?E(f.min):'<span style="color:var(--muted)">non connu</span>'}</td></tr>
-    <tr><th>Académie · voie</th><td>${f.a} · ${f.voie}</td></tr>
+    <tr><th>Académie · voie</th><td>${f.a} · ${f.voie}${f.ex?` <span class="ch blue" title="Choix « Vous n'examinez pas les dossiers » : la grille est vide dans l'export. Les points relevés dans la grille 2026 sont clos, les autres sont gardés.">${E(f.ex)}</span>`:""}</td></tr>
     <tr><th>Places</th><td>${placesCell(f)}${f.pl!=null&&f.pl!==""&&f.pl26!=null&&f.pl26!==""&&+f.pl!==+f.pl26?` <span class="s" style="color:var(--muted)">(${nbF(f.pl26)} en 2026, ${+f.pl>+f.pl26?"+":"−"}${nbF(Math.abs(f.pl-f.pl26))})</span>`:""}</td></tr>
     ${HASV()?`<tr><th>Paramétrage validé</th><td>${f.val==="Validée"?`le ${E(f.vd)}${f.st==="Paramétrée"?"":" · en attente de publication"}`:f.val?'<span class="ch hi">Retiré du dernier export</span>':'<span class="muted">pas encore</span>'}</td></tr>`:""}
     <tr><th>Publiée le</th><td>${f.st==="Paramétrée"?FD(f.d):'<span class="muted">pas encore'+(HASP()?"":" (carte publiée le 17/12)")+'</span>'}</td></tr>
@@ -1685,7 +1686,7 @@ document.getElementById("btog").onclick=()=>{bOpen=!bOpen;document.getElementByI
     else if(e.key==="Escape"){l.hidden=true;} });
   q.addEventListener("blur",()=>setTimeout(()=>{l.hidden=true;},150));
 })();
-const VERSION_WIDGET="16/12/2026 16:58";
+const VERSION_WIDGET="17/12/2026 11:10";
 function synEcrire(k,statut,note){
   if(k.startsWith("I:")){const ch=[];if(statut!=null)ch.push([["Relecture"],statut]);if(note!=null)ch.push([["Note de relecture","Note"],note]);ecrire("Syntheses_familles",GX.synf&&GX.synf[k.slice(2)],ch);return;}
   const g=k.slice(2), r=D.reg[g]; if(!r) return; const nat=k.startsWith("N:");
