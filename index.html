@@ -824,7 +824,7 @@ function calendrier(){
    ${auj<=ouv?`<div class="auj${[pub,fin].some(d=>Math.abs(pos(d)-pos(auj))<9)?" bas":""}" style="left:${pos(auj)}%"><span>aujourd'hui</span></div>`:""}
   </div><span class="cd">${cd}</span></div>`;
 }
-const RLAB={ia_rubrique:"Critère rangé dans une autre rubrique (lecture IA)",oad_notes:"Classement 2026 fondé sur les notes (descriptif OAD)",oad_critere:"Critère de la grille non évalué en 2026 (descriptif OAD)",oad_seuil:"Non sélective : candidats refusés en 2026 (descriptif OAD)",scol_cv:"CV demandé ou évalué (hors apprentissage)",app_entretien:"Entretien en apprentissage",apprentissage:"Épreuves de sélection en apprentissage",conseils_courts:"Conseils très courts",
+const RLAB={ia_rubrique:"Critère rangé dans une autre rubrique (lecture IA)",oad_notes:"Classement 2026 fondé sur les notes (descriptif OAD)",oad_critere:"Critère de la grille non évalué en 2026 (descriptif OAD)",oad_seuil:"Non sélective : candidats refusés en 2026 (descriptif OAD)",desc_notes:"Classement 2026 fondé sur les notes (descriptif rédigé)",desc_cache:"Mécanisme de classement 2026 non annoncé (descriptif rédigé)",desc_seuil:"Non sélective : candidats non classés en 2026 (descriptif rédigé)",desc_apprentissage:"Apprentissage : classement en 2026 (descriptif rédigé)",scol_cv:"CV demandé ou évalué (hors apprentissage)",app_entretien:"Entretien en apprentissage",apprentissage:"Épreuves de sélection en apprentissage",conseils_courts:"Conseils très courts",
   lm_interdite:"Lettre de motivation citée sans être lue pour tous",lm_contradiction:"Réponses contradictoires sur la lettre de motivation",region_ecart:"Écart à la moyenne régionale",national_rare:"Poids rare dans les autres académies",session:"Information datée d'une session antérieure",
   evol_poids:"Évolution du poids 2026 → 2027",texte_copie:"Présentation copiée d'un autre établissement",petit_poids:"Critère à poids presque nul",epreuve_grille:"Épreuve absente de la grille",
   sites_differents:"Grille différente entre sites",element_vide:"Élément évalué vide",saio_ecart:"Grille publiée différente de l'export validé"};
@@ -1696,7 +1696,7 @@ document.getElementById("btog").onclick=()=>{bOpen=!bOpen;document.getElementByI
     else if(e.key==="Escape"){l.hidden=true;} });
   q.addEventListener("blur",()=>setTimeout(()=>{l.hidden=true;},150));
 })();
-const VERSION_WIDGET="17/12/2026 16:03";
+const VERSION_WIDGET="18/12/2026 09:50";
 function synEcrire(k,statut,note){
   if(k.startsWith("I:")){const ch=[];if(statut!=null)ch.push([["Relecture"],statut]);if(note!=null)ch.push([["Note de relecture","Note"],note]);ecrire("Syntheses_familles",GX.synf&&GX.synf[k.slice(2)],ch);return;}
   const g=k.slice(2), r=D.reg[g]; if(!r) return; const nat=k.startsWith("N:");
