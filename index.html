@@ -100,6 +100,9 @@ table.g th.sorted{color:#000091;font-weight:600}
 table.g th.fsort{cursor:pointer;user-select:none} table.g th.fsort:hover{background:#e9e9ee}
 table.g td.et2{max-width:340px}
 table.g td.wrap2{white-space:normal;max-width:none;line-height:1.35;padding-top:5px;padding-bottom:5px}
+.dsrc{margin:8px 0 4px}.dbl{border-left:3px solid #000091;background:#f0f0fb;padding:6px 10px;margin:6px 0;border-radius:0 4px 4px 0}
+.ddoc{font-weight:700;font-size:12.5px;color:#000091}.drub{font-size:11.5px;color:var(--muted);margin-top:1px}.dval{font-size:13px;line-height:1.45;margin-top:3px}
+.dlec{background:#fff1e8;padding:7px 10px;border-radius:4px;font-size:13px;line-height:1.45;margin-top:8px}
 table.g.kv th{position:static;width:110px;vertical-align:top;background:#f4f4f6}
 table.g.kv td{white-space:normal;max-width:none;line-height:1.4;padding:6px 8px}
 /* Onglets « dossiers » de la page des points */
@@ -420,7 +423,7 @@ function colId(t, ...noms) {
 }
 const V = (t, i, ...noms) => { const c = colId(t, ...noms); return c ? GX.tables[t][c][i] : undefined; };
 const nRows = t => (GX.tables[t] && GX.tables[t].id ? GX.tables[t].id.length : 0);
-const CAT_INV = {"Cadre de la procédure": "B", "La fiche elle-même": "A", "La région": "C", "Les autres académies": "D", "Les autres sites": "E", "Qualité de rédaction": "G", "Évolution 2026 → 2027": "F"};
+const CAT_INV = {"Cadre de la procédure": "B", "La fiche elle-même": "A", "Descriptif détaillé 2026": "H", "La région": "C", "Les autres académies": "D", "Les autres sites": "E", "Qualité de rédaction": "G", "Évolution 2026 → 2027": "F"};
 const PRIO_INV = {"Haute": "hi", "Moyenne": "mid", "Basse": "lo"};
 const C5 = ["Résultats scolaires", "Méthodes de travail", "Savoir-être", "Motivation", "Engagement et activités"];
 const round1 = x => Math.round(x * 10) / 10;
@@ -656,10 +659,10 @@ function goFromPoint(i,dest){
   else { fAcad="";fType="";fFil="";fVoie="";fFam="";fQ=""; selF=p.g; page="forms"; }
   render(); document.getElementById("view").scrollTop=0; if(dest==="reg") document.getElementById("cmp-reg")?.scrollIntoView();
 }
-const CATN={B:"Cadre de la procédure",A:"La fiche elle-même",C:"La région",D:"Les autres académies",E:"Les autres sites",G:"Qualité de rédaction",F:"Évolution 2026 → 2027"};
+const CATN={B:"Cadre de la procédure",A:"La fiche elle-même",H:"Descriptif détaillé 2026",C:"La région",D:"Les autres académies",E:"Les autres sites",G:"Qualité de rédaction",F:"Évolution 2026 → 2027"};
 const CATC={B:"hi",A:"blue",C:"ok",D:"mid",E:"grey",G:"lo"};
-const CATCOL={B:"#d8463b",A:"#3b6fd8",C:"#009081",D:"#e08a1a",E:"#8b6a3e",G:"#6d7a86",F:"#8a5bd0"};
-const CATK={B:"Procédure",A:"Fiche",C:"Région",D:"Académies",E:"Sites",G:"Rédaction",F:"Évolution"};
+const CATCOL={B:"#d8463b",A:"#3b6fd8",H:"#b3407a",C:"#009081",D:"#e08a1a",E:"#8b6a3e",G:"#6d7a86",F:"#8a5bd0"};
+const CATK={B:"Procédure",A:"Fiche",H:"Descriptif",C:"Région",D:"Académies",E:"Sites",G:"Rédaction",F:"Évolution"};
 const catShort=c=>`<span class="dot" style="--c:${CATCOL[c]}" title="${c==="F"?"Évolution 2026 → 2027":CATN[c]}">${CATK[c]}</span>`;
 const catChip=c=>`<span class="dot" style="--c:${CATCOL[c]}">${c==="F"?"Évolution 2026 → 2027":CATN[c]}</span>`;
 const PRC={hi:"#d8463b",mid:"#e3a21a",lo:"#b7bfbb"};
@@ -697,6 +700,14 @@ function celluleExport(c,p){
   if(p.rid==="lm_interdite"){ t=t.replace(/lettre de motivation|projet (?:de formation )?motiv\w*|\bLM\b|\bPFM\b/gi,m=>{hit=true;return `<mark>${m}</mark>`;}); }
   else parts.forEach(x=>{const e=E(x); if(t.includes(e)){t=t.split(e).join(`<mark>${e}</mark>`);hit=true;}});
   return {html:(t||'<span class="muted">vide</span>').replace(/\n/g,"<br>"),hit};
+}
+// Constat rédigé document par document (points des descriptifs 2026) : lignes « Document — rubrique : ce qu'on y lit »,
+// puis « Lecture : … ». Autres points : null (affichage habituel).
+function BLOCS(p){
+  const L=String(p.val||"").split("\n").filter(Boolean); if(L.length<2||!L.some(l=>/ — .+ : /.test(l))) return null;
+  return `<div class="dsrc">${L.map(l=>{ if(/^Lecture : /.test(l)) return `<div class="dlec"><b>Lecture :</b> ${E(l.slice(10))}</div>`;
+    const m=l.match(/^(.+?) — (.+?) : (.+)$/)||l.match(/^(.+?) — (.+)$/);
+    return m?`<div class="dbl"><div class="ddoc">${E(m[1])}</div>${m[3]?`<div class="drub">${E(m[2])}</div><div class="dval">${E(m[3])}</div>`:`<div class="dval">${E(m[2])}</div>`}</div>`:`<div class="dval">${E(l)}</div>`;}).join("")}</div>`;
 }
 function blocExport(p){
   const x=EXP[p.g]; if(!x) return "";
@@ -825,7 +836,7 @@ function calendrier(){
    ${auj<=ouv?`<div class="auj${[pub,fin].some(d=>Math.abs(pos(d)-pos(auj))<9)?" bas":""}" style="left:${pos(auj)}%"><span>aujourd'hui</span></div>`:""}
   </div><span class="cd">${cd}</span></div>`;
 }
-const RLAB={ia_rubrique:"Critère rangé dans une autre rubrique (lecture IA)",oad_notes:"Classement 2026 fondé sur les notes (descriptif OAD)",oad_critere:"Critère de la grille non évalué en 2026 (descriptif OAD)",oad_seuil:"Non sélective : candidats refusés en 2026 (descriptif OAD)",desc_notes:"Classement 2026 fondé sur les notes (descriptif rédigé)",desc_cache:"Mécanisme de classement 2026 non annoncé (descriptif rédigé)",desc_seuil:"Non sélective : candidats non classés en 2026 (descriptif rédigé)",desc_apprentissage:"Apprentissage : classement en 2026 (descriptif rédigé)",scol_cv:"CV demandé ou évalué (hors apprentissage)",app_entretien:"Entretien en apprentissage",apprentissage:"Épreuves de sélection en apprentissage",conseils_courts:"Conseils très courts",
+const RLAB={ia_rubrique:"Critère rangé dans une autre rubrique (lecture IA)",oad_notes:"Classement 2026 différent de la grille annoncée (descriptif OAD)",oad_seuil:"Non sélective : candidats refusés en 2026 (descriptif OAD)",desc_notes:"Classement 2026 fondé sur les notes (descriptif rédigé)",desc_cache:"Mécanisme de classement 2026 non annoncé (descriptif rédigé)",desc_seuil:"Non sélective : candidats non classés en 2026 (descriptif rédigé)",desc_apprentissage:"Apprentissage : classement en 2026 (descriptif rédigé)",scol_cv:"CV demandé ou évalué (hors apprentissage)",app_entretien:"Entretien en apprentissage",apprentissage:"Épreuves de sélection en apprentissage",conseils_courts:"Conseils très courts",
   lm_interdite:"Lettre de motivation citée sans être lue pour tous",lm_contradiction:"Réponses contradictoires sur la lettre de motivation",region_ecart:"Écart à la moyenne régionale",national_rare:"Poids rare dans les autres académies",session:"Information datée d'une session antérieure",
   evol_poids:"Évolution du poids 2026 → 2027",texte_copie:"Présentation copiée d'un autre établissement",petit_poids:"Critère à poids presque nul",epreuve_grille:"Épreuve absente de la grille",
   sites_differents:"Grille différente entre sites",element_vide:"Élément évalué vide",saio_ecart:"Grille publiée différente de l'export validé"};
@@ -929,19 +940,21 @@ function widget(p){
       <div class="ptl">${prioC(p.prio)}<b>${E(p.pt)}</b></div>
       <div>${catChip(p.cat)}</div>
       <table class="g kv"><tbody>
-        <tr><th>Constat</th><td>${E(p.val||p.pt)}</td></tr>
-        <tr><th>Référence</th><td>${E(p.ref)}</td></tr>
+        ${BLOCS(p)?"":`<tr><th>Constat</th><td>${E(p.val||p.pt)}</td></tr>
+        <tr><th>Référence</th><td>${E(p.ref)}</td></tr>`}
         <tr><th>Règle</th><td>${E(p.regle)}</td></tr>
         ${p.session?`<tr><th>Relevé sur</th><td>${String(p.session)==="2026"?"la fiche 2026 (en attente du paramétrage 2027)":/^Export/.test(p.origine||"")?"le paramétrage 2027 validé (export), pas encore publié":"la fiche 2027 publiée"}</td></tr>`:""}
         ${p.corrige?`<tr><th>Fiche</th><td style="color:#000091;font-weight:600">Plus constaté depuis le ${E(p.corrige)} : fiche corrigée par l'établissement, ou référence de comparaison qui a changé. À vérifier avant de clore.</td></tr>`:""}
       </tbody></table>
+      ${BLOCS(p)||""}
       <div class="sv"><span class="s" style="font-weight:600;color:var(--fg)">Suivi</span>${suiviSel(p,i)}${p.date?`<span class="s" style="color:var(--muted)">modifié le ${E(p.date)}${p.agent?" par "+E(p.agent):""}</span>`:""}</div>
     </div>
     ${p.avis?`<div class="ai"><strong>${p.avisDemo?"Exemple d'avis (démonstration)":"Avis de l'IA"}</strong> · ${renvoisSup(E(p.avis))}${p.avisDemo?`<div style="font-size:11px;color:var(--muted);margin-top:4px">Rédigé pour la démonstration à partir des données du point : Albert n'est pas encore branché.</div>`:""}${elemsIA(p,f)}</div>`
-      :`<div class="s" style="color:var(--muted)">Avis d'Albert : pas encore rédigé</div>`}
+      :""}
     ${p.absent?'<div class="s">Ce critère vaut 0 % : il n’apparaît pas dans la grille de la fiche.</div>':""}
     ${c?`<div class="fld"><h5>${E(c.champ.replace(/^Détail de la grille > /,"Détail de la grille › "))}</h5>${v}</div>`:""}
-    ${blocExport(p)}
+    ${/^Export/.test(p.origine||"")||/^lm_/.test(p.rid||"")?blocExport(p):""}
+    ${/^https:\/\/dossier\.parcoursup\.fr\//.test(p.ref||"")?`<div class="nav"><a class="navb" href="${E(p.ref)}" target="_blank" rel="noopener">Descriptif détaillé 2026 (PDF) ↗</a></div>`:""}
     ${navRow(p.g,i)}</div>`;
 }
 // Filtres par colonne du tableau des points (cases à cocher) : priorité, par rapport à, constat (par règle), suivi
@@ -1361,7 +1374,7 @@ function acadTout(){
 }
 let RG=null, addCat=null;
 const CATDESC={B:"Ce que la procédure Parcoursup impose ou garantit",A:"La cohérence de la fiche avec elle-même",C:"La fiche comparée aux formations comparables de la région (même filière)",D:"La fiche comparée aux formations comparables des autres académies",E:"La fiche comparée aux autres sites du même établissement",G:"La clarté et la qualité des textes destinés aux candidats",F:"Ce qui a changé par rapport à la fiche 2026"};
-const CATORD=["B","A","C","D","E","G","F"];
+const CATORD=["B","A","H","C","D","E","G","F"];
 function initRG(){ if(RG) return; if(RG_TABLE){RG=RG_TABLE;return;} const R=(cat,nom,mode,labs,extra={})=>({cat,nom,mode,labs,actif:true,statut:"Active",auteur:"Paramétrage initial",...extra}); RG=[
  R("B","Une formation en apprentissage ne présente pas d'épreuves de sélection : l'admission est garantie avec un contrat.","calc",["Tests écrits de sélection en apprentissage","Entretien présenté comme épreuve de sélection"]),
  R("B","Les informations destinées au candidat ne renvoient pas à une session antérieure.","calc",["Information datée de 2025"]),
@@ -1697,7 +1710,7 @@ document.getElementById("btog").onclick=()=>{bOpen=!bOpen;document.getElementByI
     else if(e.key==="Escape"){l.hidden=true;} });
   q.addEventListener("blur",()=>setTimeout(()=>{l.hidden=true;},150));
 })();
-const VERSION_WIDGET="18/12/2026 10:54";
+const VERSION_WIDGET="18/12/2026 17:05";
 function synEcrire(k,statut,note){
   if(k.startsWith("I:")){const ch=[];if(statut!=null)ch.push([["Relecture"],statut]);if(note!=null)ch.push([["Note de relecture","Note"],note]);ecrire("Syntheses_familles",GX.synf&&GX.synf[k.slice(2)],ch);return;}
   const g=k.slice(2), r=D.reg[g]; if(!r) return; const nat=k.startsWith("N:");
